@@ -52,3 +52,16 @@ export const getRange = (start: Date | null, end: Date | null): string[] => {
   }
   return [];
 };
+
+/**
+ * 返却受注機材ヘッダーの使用日（種別1）の範囲：返却日の翌日〜親の入庫日
+ *
+ * メインの入庫日はその日まで使用中で翌日から在庫が戻るのに合わせ、返却分も翌日から在庫を戻す。
+ * 返却ヘッダーの本番日数（請求の参考値）もこの範囲で数える。
+ * 返却日が親の入庫日と同じなら空配列（在庫は動かず、本番日数は0）。
+ * @param returnNyukoDate 返却日
+ * @param oyaNyukoDate 親の入庫日
+ * @returns 日付配列（YYYY/MM/DD）
+ */
+export const getReturnUseRange = (returnNyukoDate: Date | null, oyaNyukoDate: Date | null): string[] =>
+  getRange(returnNyukoDate, oyaNyukoDate).slice(1);

@@ -39,7 +39,7 @@ import { TextFieldElement } from 'react-hook-form-mui';
 import { BASHO_ID, JUCHU_KIZAI_HEAD_KBN, LOCK_SHUBETU } from '@/app/_lib/constants';
 import { dispColors } from '@/app/(main)/_lib/colors';
 import { toJapanTimeString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
-import { getNyukoDate, getRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
+import { getNyukoDate, getRange, getReturnUseRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
 import { useStableCallback, useSyncScroll, useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
 import { lockCheck, lockRelease } from '@/app/(main)/_lib/lock';
 import { permission } from '@/app/(main)/_lib/permission';
@@ -321,8 +321,8 @@ export const EquipmentReturnOrderDetail = (props: {
           returnJuchuKizaiHeadData.kicsNyukoDat && new Date(returnJuchuKizaiHeadData.kicsNyukoDat),
           returnJuchuKizaiHeadData.yardNyukoDat && new Date(returnJuchuKizaiHeadData.yardNyukoDat)
         );
-        // 出庫日から入庫日
-        const dateRange = getRange(returnNyukoDate, oyaNyukoDate);
+        // 使用日（返却日の翌日〜親の入庫日）
+        const dateRange = getReturnUseRange(returnNyukoDate, oyaNyukoDate);
 
         // 在庫を取得したときは、在庫テーブルの基準日も合わせる（fetchDetailData と同じ）
         if (updatedEqStockData.length > 0) {
@@ -447,8 +447,8 @@ export const EquipmentReturnOrderDetail = (props: {
 
     // 返却入庫日
     const updateNyukoDate = getNyukoDate(data.kicsNyukoDat, data.yardNyukoDat);
-    // 返却入庫日から親入庫日
-    const updateDateRange = getRange(updateNyukoDate, oyaNyukoDate);
+    // 使用日（返却日の翌日〜親の入庫日）
+    const updateDateRange = getReturnUseRange(updateNyukoDate, oyaNyukoDate);
 
     if (!updateNyukoDate) {
       setIsLoading(false);
@@ -1348,8 +1348,8 @@ export const EquipmentReturnOrderDetail = (props: {
           juchuKizaiHeadData.kicsNyukoDat && new Date(juchuKizaiHeadData.kicsNyukoDat),
           juchuKizaiHeadData.yardNyukoDat && new Date(juchuKizaiHeadData.yardNyukoDat)
         );
-        // 出庫日から入庫日
-        const dateRange = getRange(returnNyukoDate, oyaNyukoDate);
+        // 使用日（返却日の翌日〜親の入庫日）
+        const dateRange = getReturnUseRange(returnNyukoDate, oyaNyukoDate);
 
         // 返却受注機材明細データ、返却受注コンテナ明細データ、機材在庫データ
         const {

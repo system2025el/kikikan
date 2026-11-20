@@ -187,7 +187,7 @@ type NyukoDenMeisaiIdPicker = ReturnType<typeof createNyukoDenMeisaiIdPicker>;
 /**
  * [保存1] 返却受注機材ヘッダー・受注機材入出庫を更新し、使用日（種別1）と本番日数を作り直す
  * @param ctx
- * @param updateDateRange 返却日〜親の入庫日の全日
+ * @param updateDateRange 返却日の翌日〜親の入庫日の全日（getReturnUseRange）
  */
 const updReturnHeadAndHonbanbi = async (ctx: SaveReturnJuchuKizaiContext, updateDateRange: string[]) => {
   const { data, userNam, connection } = ctx;
@@ -219,7 +219,7 @@ const updReturnHeadAndHonbanbi = async (ctx: SaveReturnJuchuKizaiContext, update
   await delSiyouHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId, connection);
   await addAllHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId, addReturnJuchuSiyouHonbanbiData, userNam, connection);
 
-  // 返却日が変わると適用期間（返却日〜親の入庫日）が変わるため本番日数を計算し直す。
+  // 返却日が変わると適用期間（返却日の翌日〜親の入庫日）が変わるため本番日数を計算し直す。
   // 返却ヘッダーは本番日の行を持たないため、更新するのは本番日数だけ。
   const honbanbiTemplate = await getHonbanbiTemplate(data.juchuHeadId);
   await expandHonbanbiTemplate(
@@ -537,7 +537,7 @@ const rebuildReturnNyukoDen = async (
  * @param checkKicsDat KICS入庫日時が変わったか
  * @param checkYardDat YARD入庫日時が変わったか
  * @param data 返却受注機材ヘッダー
- * @param updateDateRange 返却日〜親の入庫日の全日
+ * @param updateDateRange 返却日の翌日〜親の入庫日の全日（getReturnUseRange）
  * @param returnJuchuKizaiMeisaiList 画面の返却受注機材明細（削除した明細を含む）
  * @param returnJuchuContainerMeisaiList 画面の返却受注コンテナ明細（削除したコンテナを含む）
  * @param userNam ユーザー名
