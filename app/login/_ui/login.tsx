@@ -97,9 +97,18 @@ const Login = () => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Stack direction="column" spacing={4} justifyContent="center" alignItems="center" width="100%" height="100vh">
+      <Stack
+        direction="column"
+        spacing={4}
+        justifyContent="center"
+        alignItems="center"
+        width="100%"
+        height="100vh"
+        px={2}
+        boxSizing="border-box"
+      >
         {authErrorMessage && (
-          <Box width="30%">
+          <Box width="100%" maxWidth={400}>
             <Alert severity="error" variant="outlined" sx={{ whiteSpace: 'pre-line' }}>
               <AlertTitle>{authErrorMessage.title}</AlertTitle>
               {authErrorMessage.body}
@@ -110,17 +119,17 @@ const Login = () => {
           {error}
         </Typography>
 
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>ログインID（メールアドレス）</Typography>
           <TextFieldElement name="email" control={control} type="email" required fullWidth />
           {/* <TextField type="email" fullWidth /> */}
         </Box>
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>パスワード</Typography>
           <TextFieldElement name="password" control={control} type="password" required fullWidth />
           {/* <TextField type="password" fullWidth /> */}
         </Box>
-        <Box display="flex" width={'30%'} justifyContent="flex-end">
+        <Box display="flex" width="100%" maxWidth={400} justifyContent="flex-end">
           <Button type="submit" loading={isLoading}>
             次へ
           </Button>
