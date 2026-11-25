@@ -27,6 +27,8 @@ export type LoanUseTableValues = {
   zaikoQty: number;
   planQty: number;
   juchuHonbanbiColor: string;
+  /** 翌日に使用数が減る日（返却日）。親子合体の取得（selectMergeUseListBulk）だけが返す */
+  decreaseFlg?: boolean;
 };
 
 export type LoanStockTableValues = {

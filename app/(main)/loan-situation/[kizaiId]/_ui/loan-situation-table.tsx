@@ -311,14 +311,10 @@ export const UseTable = (props: UseTableProps) => {
                     key={colIndex}
                     style={{
                       backgroundColor: cell.juchuHonbanbiColor,
-                      // 返却で使用数が減る日を赤にする。事前準備（事前数）から出庫日（合計数）のように増える日は赤にしない
+                      // 0以下と、返却日（翌日に使用数が減る日。判定は取得SQLの decreaseFlg）を赤にする。
+                      // 返却で0になった日は取得SQLで空欄・白にしてある。
                       // planQty は DB の SUM（bigint/numeric）で、node-pg が文字列で返すので数値にしてから比べる
-                      // （文字列のままだと "9" < "10" が偽になり、桁が変わる所で減った・増えたが逆になる）
-                      color:
-                        Number(cell.planQty) <= 0 ||
-                        (Number(row[colIndex - 1]?.planQty) && Number(cell.planQty) < Number(row[colIndex - 1].planQty))
-                          ? 'red'
-                          : 'black',
+                      color: Number(cell.planQty) <= 0 || cell.decreaseFlg ? 'red' : 'black',
                     }}
                   >
                     {cell.planQty}
