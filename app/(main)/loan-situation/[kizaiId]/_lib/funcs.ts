@@ -212,7 +212,15 @@ export const getLoanSituationData = async (kizaiId: number, strDat: Date) => {
         )
       : [];
 
-  return { eqStockData, loanJuchuData: uniqueData, loanUseData };
+  // 貸出受注は出庫日〜入庫日が表示期間と重なるもので選んでいるが、全数返却した後は使用数を空欄にするので、
+  // 表示期間がすべて返却後だと数字が1つも無い行になる。使用数が1日も出ない受注は一覧から外す
+  const shownKeys = new Set(
+    loanUseData.filter((d) => d.planQty !== null).map((d) => `${d.juchuHeadId}-${d.juchuKizaiHeadId}`)
+  );
+  const shownJuchuData = uniqueData.filter((d) => shownKeys.has(`${d.juchuHeadId}-${d.juchuKizaiHeadId}`));
+  const shownUseData = loanUseData.filter((d) => shownKeys.has(`${d.juchuHeadId}-${d.juchuKizaiHeadId}`));
+
+  return { eqStockData, loanJuchuData: shownJuchuData, loanUseData: shownUseData };
 };
 
 /**
