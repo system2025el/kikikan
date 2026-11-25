@@ -78,7 +78,7 @@ import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { logError } from '@/app/_lib/log-error';
 import { syncNyukoCtnAfterDelete } from '@/app/(main)/_lib/ctn-nyuko-funcs';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
-import { getRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
+import { getRange, getReturnUseRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
 import { expandHonbanbiTemplate, getHonbanbiTemplate } from '@/app/(main)/_lib/honbanbi-funcs';
 import {
   addAllHonbanbi,
@@ -3094,7 +3094,7 @@ const updJuchuKizaiHeadAndSiyouHonbanbi = async (ctx: SaveJuchuKizaiContext, upd
 };
 
 /**
- * [保存2] 返却ヘッダーの使用日（返却日〜親の入庫日）と本番日数を作り直す（入庫日時が変わったとき）
+ * [保存2] 返却ヘッダーの使用日（返却日の翌日〜親の入庫日）と本番日数を作り直す（入庫日時が変わったとき）
  * @param ctx
  * @param updateNyukoDate 親の入庫日
  */
@@ -3105,11 +3105,14 @@ const resetReturnHeadHonbanbi = async (ctx: SaveJuchuKizaiContext, updateNyukoDa
   const returnJuchuKizaiHeads = await getChildJuchuKizaiHead(data.juchuHeadId, data.juchuKizaiHeadId);
   if (returnJuchuKizaiHeads.length === 0) return;
 
-  // 返却ヘッダーの適用期間（返却日〜親の入庫日）も変わるため、本番日数を計算し直す
+  // 返却ヘッダーの適用期間（返却日の翌日〜親の入庫日）も変わるため、本番日数を計算し直す
   const returnHonbanbiTemplate = await getHonbanbiTemplate(data.juchuHeadId);
 
   for (const returnHead of returnJuchuKizaiHeads) {
-    const returnDateRange = getRange(returnHead.nyuko_dat ? new Date(returnHead.nyuko_dat) : null, updateNyukoDate);
+    const returnDateRange = getReturnUseRange(
+      returnHead.nyuko_dat ? new Date(returnHead.nyuko_dat) : null,
+      updateNyukoDate
+    );
     const returnJuchuSiyouHonbanbiData: JuchuKizaiHonbanbiValues[] = returnDateRange.map((d) => ({
       juchuHeadId: returnHead.juchu_head_id,
       juchuKizaiHeadId: returnHead.juchu_kizai_head_id,
