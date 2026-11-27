@@ -12,12 +12,13 @@ import {
   TextField,
 } from '@mui/material';
 import { grey, lightBlue } from '@mui/material/colors';
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback } from 'react';
 
 import { BASHO_ID } from '@/app/_lib/constants';
 import { dispColors } from '@/app/(main)/_lib/colors';
 import { toJapanMDString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
+import { useCellNavigation } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/use-cell-navigation';
 import { MemoTooltip } from '@/app/(main)/(juchu)/(eq-order-detail)/_ui/memo-tooltip';
 import { getDateHeaderBackgroundColor } from '@/app/(main)/(juchu)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/colorselect';
 import { StockTableValues } from '@/app/(main)/(juchu)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/types';
@@ -160,66 +161,12 @@ const ReturnEqTableComponent: React.FC<ReturnEqTableProps> = ({
   handleMemo2Change,
   ref,
 }) => {
-  const inputOrderRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const inputYobiRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const orderRefCallbacks = useRef(new Map<number, (el: HTMLInputElement | null) => void>());
-  const yobiRefCallbacks = useRef(new Map<number, (el: HTMLInputElement | null) => void>());
+  // 入力欄の移動（列：0 返却数。入力欄は1列だけ）
+  const { cellRef, onKeyDown } = useCellNavigation(1);
+  const handleOrderKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 0, r), [onKeyDown]);
+  const handleOrderRef = useCallback((r: number) => cellRef(0, r), [cellRef]);
 
   const visibleRows = rows.filter((row) => !row.delFlag);
-
-  const handleOrderKeyDown = useCallback((e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex]?.focus();
-    }
-  }, []);
-
-  const handleOrderRef = useCallback((rowIndex: number) => {
-    let callback = orderRefCallbacks.current.get(rowIndex);
-    if (!callback) {
-      callback = (el: HTMLInputElement | null) => {
-        inputOrderRefs.current[rowIndex] = el;
-      };
-      orderRefCallbacks.current.set(rowIndex, callback);
-    }
-    return callback;
-  }, []);
-
-  const handleYobiKeyDown = useCallback((e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex]?.focus();
-    }
-  }, []);
-
-  const handleYobiRef = useCallback((rowIndex: number) => {
-    let callback = yobiRefCallbacks.current.get(rowIndex);
-    if (!callback) {
-      callback = (el: HTMLInputElement | null) => {
-        inputYobiRefs.current[rowIndex] = el;
-      };
-      yobiRefCallbacks.current.set(rowIndex, callback);
-    }
-    return callback;
-  }, []);
 
   return (
     <TableContainer ref={ref} style={{ overflow: 'scroll', maxHeight: '80vh' }}>
@@ -311,11 +258,9 @@ const ReturnEqTableComponent: React.FC<ReturnEqTableProps> = ({
               nyukoFixFlag={nyukoFixFlag}
               returnNyukoDate={returnNyukoDate}
               handleOrderRef={handleOrderRef(rowIndex)}
-              handleYobiRef={handleYobiRef(rowIndex)}
               handleEqSelect={handleEqSelect}
               handleMemoChange={handleMemoChange}
               handleOrderKeyDown={handleOrderKeyDown}
-              handleYobiKeyDown={handleYobiKeyDown}
               handleCellChange={handleCellChange}
               handleMemo2Change={handleMemo2Change}
             />
@@ -336,13 +281,11 @@ type ReturnEqTableRowProps = {
   nyukoFixFlag: boolean;
   returnNyukoDate: Date | null;
   handleOrderRef: (el: HTMLInputElement | null) => void;
-  handleYobiRef: (el: HTMLInputElement | null) => void;
   handleEqSelect: (row: ReturnJuchuKizaiMeisaiValues) => void;
   handleMemoChange: (rowIndex: number, memo: string) => void;
   handleMemo2Change: (rowIndex: number, memo2: string) => void;
   handleCellChange: (rowIndex: number, kizaiId: number, planQty: number) => void;
   handleOrderKeyDown: (e: React.KeyboardEvent, rowIndex: number) => void;
-  handleYobiKeyDown: (e: React.KeyboardEvent, rowIndex: number) => void;
 };
 
 const ReturnEqTableRow = React.memo(
@@ -722,50 +665,14 @@ const ReturnContainerTableComponent = (props: {
     handleCtnAllSelect,
   } = props;
 
-  const inputKicsRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const inputYardRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // 入力欄の移動（列：0 KICS・1 YARD）
+  const { cellRef, onKeyDown } = useCellNavigation(2);
+  const handleKicsKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 0, r), [onKeyDown]);
+  const handleYardKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 1, r), [onKeyDown]);
+  const handleContainerKicsRef = useCallback((el: HTMLInputElement | null, r: number) => cellRef(0, r)(el), [cellRef]);
+  const handleContainerYardRef = useCallback((el: HTMLInputElement | null, r: number) => cellRef(1, r)(el), [cellRef]);
 
   const visibleRows = rows.filter((row) => !row.delFlag);
-
-  const handleKicsKeyDown = (e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex]?.focus();
-    }
-  };
-
-  const handleContainerKicsRef = (el: HTMLInputElement | null, rowIndex: number) => {
-    inputKicsRefs.current[rowIndex] = el;
-  };
-
-  const handleYardKeyDown = (e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex]?.focus();
-    }
-  };
-
-  const handleContainerYardRef = (el: HTMLInputElement | null, rowIndex: number) => {
-    inputYardRefs.current[rowIndex] = el;
-  };
 
   return (
     <TableContainer style={{ overflow: 'auto', maxHeight: '80vh' }}>

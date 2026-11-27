@@ -12,11 +12,12 @@ import {
   TextField,
 } from '@mui/material';
 import { grey } from '@mui/material/colors';
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback } from 'react';
 
 import { BASHO_ID } from '@/app/_lib/constants';
 import { dispColors } from '@/app/(main)/_lib/colors';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
+import { useCellNavigation } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/use-cell-navigation';
 import { MemoTooltip } from '@/app/(main)/(juchu)/(eq-order-detail)/_ui/memo-tooltip';
 
 import { KeepJuchuContainerMeisaiValues, KeepJuchuKizaiMeisaiValues } from '../_lib/types';
@@ -44,34 +45,12 @@ const KeepEqTableComponent: React.FC<KeepEqTableProps> = ({
   handleEqSelect,
   handleEqAllSelect,
 }) => {
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const keepRefCallbacks = useRef(new Map<number, (el: HTMLInputElement | null) => void>());
+  // 入力欄の移動（列：0 キープ数）
+  const { cellRef, onKeyDown } = useCellNavigation(1);
+  const handleKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 0, r), [onKeyDown]);
+  const handleKeepRef = useCallback((r: number) => cellRef(0, r), [cellRef]);
 
   const visibleRows = rows.filter((row) => !row.delFlag);
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputRefs.current[rowIndex - 1]?.focus();
-    }
-  }, []);
-
-  const handleKeepRef = useCallback((rowIndex: number) => {
-    let callback = keepRefCallbacks.current.get(rowIndex);
-    if (!callback) {
-      callback = (el: HTMLInputElement | null) => {
-        inputRefs.current[rowIndex] = el;
-      };
-      keepRefCallbacks.current.set(rowIndex, callback);
-    }
-    return callback;
-  }, []);
 
   return (
     <TableContainer style={{ overflow: 'scroll', maxHeight: '80vh' }}>
@@ -549,50 +528,14 @@ const KeepContainerTableComponent = (props: {
     handleCtnAllSelect,
   } = props;
 
-  const inputKicsRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const inputYardRefs = useRef<(HTMLInputElement | null)[]>([]);
+  // 入力欄の移動（列：0 KICS・1 YARD）
+  const { cellRef, onKeyDown } = useCellNavigation(2);
+  const handleKicsKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 0, r), [onKeyDown]);
+  const handleYardKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 1, r), [onKeyDown]);
+  const handleContainerKicsRef = useCallback((el: HTMLInputElement | null, r: number) => cellRef(0, r)(el), [cellRef]);
+  const handleContainerYardRef = useCallback((el: HTMLInputElement | null, r: number) => cellRef(1, r)(el), [cellRef]);
 
   const visibleRows = rows.filter((row) => !row.delFlag);
-
-  const handleKicsKeyDown = (e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex]?.focus();
-    }
-  };
-
-  const handleContainerKicsRef = (el: HTMLInputElement | null, rowIndex: number) => {
-    inputKicsRefs.current[rowIndex] = el;
-  };
-
-  const handleYardKeyDown = (e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputYardRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      inputKicsRefs.current[rowIndex]?.focus();
-    }
-  };
-
-  const handleContainerYardRef = (el: HTMLInputElement | null, rowIndex: number) => {
-    inputYardRefs.current[rowIndex] = el;
-  };
 
   return (
     <TableContainer style={{ overflow: 'auto', maxHeight: '80vh' }}>

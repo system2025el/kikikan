@@ -21,6 +21,7 @@ import { dispColors } from '@/app/(main)/_lib/colors';
 import { toJapanMDString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
 import { DateTime, FormDateX } from '@/app/(main)/_ui/date';
+import { useCellNavigation } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/use-cell-navigation';
 import { MemoTooltip } from '@/app/(main)/(juchu)/(eq-order-detail)/_ui/memo-tooltip';
 
 import {
@@ -229,115 +230,17 @@ const EqTableComponent: React.FC<EqTableProps> = ({
   handleMemo2Change,
   ref,
 }) => {
-  const inputOrderRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const inputYobiRefs = useRef<(HTMLInputElement | null)[]>([]);
-  const inputJizenRefs = useRef<(HTMLInputElement | null)[]>([]);
-  // rowIndexごとのref用コールバックをキャッシュし、React.memoが効くよう参照を固定する
-  const orderRefCallbacks = useRef(new Map<number, (el: HTMLInputElement | null) => void>());
-  const yobiRefCallbacks = useRef(new Map<number, (el: HTMLInputElement | null) => void>());
-  const jizenRefCallbacks = useRef(new Map<number, (el: HTMLInputElement | null) => void>());
+  // 入力欄の移動（列：0 受注・1 予備・2 事前。事前は準備日時が無い行で入力不可なので、上下の移動では飛ばし、→では移らない）
+  const { cellRef, onKeyDown } = useCellNavigation(3);
+  const handleOrderKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 0, r), [onKeyDown]);
+  const handleYobiKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 1, r), [onKeyDown]);
+  const handleJizenKeyDown = useCallback((e: React.KeyboardEvent, r: number) => onKeyDown(e, 2, r), [onKeyDown]);
+  const handleOrderRef = useCallback((r: number) => cellRef(0, r), [cellRef]);
+  const handleYobiRef = useCallback((r: number) => cellRef(1, r), [cellRef]);
+  const handleJizenRef = useCallback((r: number) => cellRef(2, r), [cellRef]);
 
   const visibleRows = rows.filter((row) => !row.delFlag);
 
-  const handleOrderKeyDown = useCallback((e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex]?.focus();
-    }
-  }, []);
-
-  const handleOrderRef = useCallback((rowIndex: number) => {
-    let callback = orderRefCallbacks.current.get(rowIndex);
-    if (!callback) {
-      callback = (el: HTMLInputElement | null) => {
-        inputOrderRefs.current[rowIndex] = el;
-      };
-      orderRefCallbacks.current.set(rowIndex, callback);
-    }
-    return callback;
-  }, []);
-
-  const handleYobiKeyDown = useCallback((e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex + 1]?.focus();
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex - 1]?.focus();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      inputOrderRefs.current[rowIndex]?.focus();
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      // 準備日時が無い行は準備が入力不可なので、移動しない
-      const jizenInput = inputJizenRefs.current[rowIndex];
-      if (jizenInput && !jizenInput.disabled) jizenInput.focus();
-    }
-  }, []);
-
-  const handleYobiRef = useCallback((rowIndex: number) => {
-    let callback = yobiRefCallbacks.current.get(rowIndex);
-    if (!callback) {
-      callback = (el: HTMLInputElement | null) => {
-        inputYobiRefs.current[rowIndex] = el;
-      };
-      yobiRefCallbacks.current.set(rowIndex, callback);
-    }
-    return callback;
-  }, []);
-
-  /**
-   * 準備の入力欄で上下に移動する
-   * 準備日時が無い行は入力不可なので飛ばし、次に入力できる行へ移る
-   * @param rowIndex 起点の行
-   * @param step 1:下 -1:上
-   */
-  const focusJizen = (rowIndex: number, step: 1 | -1) => {
-    const refs = inputJizenRefs.current;
-    for (let i = rowIndex + step; i >= 0 && i < refs.length; i += step) {
-      const el = refs[i];
-      if (el && !el.disabled) {
-        el.focus();
-        return;
-      }
-    }
-  };
-
-  const handleJizenKeyDown = useCallback((e: React.KeyboardEvent, rowIndex: number) => {
-    if (e.key === 'Enter' || e.key === 'ArrowDown') {
-      e.preventDefault();
-      focusJizen(rowIndex, 1);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      focusJizen(rowIndex, -1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      inputYobiRefs.current[rowIndex]?.focus();
-    }
-  }, []);
-
-  const handleJizenRef = useCallback((rowIndex: number) => {
-    let callback = jizenRefCallbacks.current.get(rowIndex);
-    if (!callback) {
-      callback = (el: HTMLInputElement | null) => {
-        inputJizenRefs.current[rowIndex] = el;
-      };
-      jizenRefCallbacks.current.set(rowIndex, callback);
-    }
-    return callback;
-  }, []);
   return (
     <TableContainer
       ref={ref}
