@@ -54,7 +54,7 @@ import {
 } from '@/app/(main)/_lib/nyushuko-fix-error';
 
 import { getJizenDetail, getJizenDetailTable, updJizenAdjust } from './jizen-funcs';
-import { calcShukoDiff, hasShukoDiff } from './shuko-diff';
+import { hasShukoDiff, toShukoDetailTableValues } from './shuko-diff';
 import { ShukoCtnSaveResult, ShukoCtnSelectionValues, ShukoDetailTableValues, ShukoDetailValues } from './types';
 
 /**
@@ -164,46 +164,6 @@ export const getShukoDetailTable = async (
     throw e;
   }
 };
-
-/**
- * 出庫明細の行（DB）を画面の形にする
- * @param data selectNyushukoDetail の結果
- * @returns
- */
-const toShukoDetailTableValues = (data: Awaited<ReturnType<typeof selectNyushukoDetail>>) =>
-  data.map(
-    (d): ShukoDetailTableValues => ({
-      juchuHeadId: d.juchu_head_id ?? 0,
-      juchuKizaiHeadId: d.juchu_kizai_head_id ?? 0,
-      juchuKizaiMeisaiId: d.juchu_kizai_meisai_id ?? 0,
-      juchuKizaiHeadKbn: d.juchu_kizai_head_kbnv ? parseInt(d.juchu_kizai_head_kbnv) : 0,
-      headNamv: d.head_namv,
-      kizaiId: d.kizai_id ?? 0,
-      kizaiNam: d.kizai_nam,
-      koenNam: d.koen_nam,
-      koenbashoNam: d.koenbasho_nam,
-      kokyakuNam: d.kokyaku_nam,
-      nyushukoBashoId: d.nyushuko_basho_id ?? 0,
-      nyushukoDat: d.nyushuko_dat ?? '',
-      nyushukoShubetuId: d.nyushuko_shubetu_id,
-      planQty: d.plan_qty,
-      planKizaiQty: d.plan_kizai_qty,
-      planYobiQty: d.plan_yobi_qty,
-      resultAdjQty: d.result_adj_qty,
-      resultQty: d.result_qty,
-      sagyoKbnId: d.sagyo_kbn_id,
-      diff: calcShukoDiff(d.plan_qty, d.result_qty, d.result_adj_qty),
-      ctnFlg: d.ctn_flg,
-      dspOrdNumMeisai: d.dsp_ord_num_meisai,
-      indentNum: d.indent_num ?? 0,
-      mem2: d.mem2 ?? '',
-      juchuMeisaiDelFlg: d.juchu_meisai_del_flg ?? 0,
-      planChgFlg: d.plan_chg_flg ?? 0,
-      sectionNum: d.section_num,
-      saveFlag: true,
-      delFlag: false,
-    })
-  );
 
 /**
  * 出庫明細画面に合体している受注機材ヘッダーid（画面のヘッダー一覧と明細行の両方から集める）

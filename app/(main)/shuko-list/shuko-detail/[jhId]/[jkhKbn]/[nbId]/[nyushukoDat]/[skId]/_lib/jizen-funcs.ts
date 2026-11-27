@@ -13,7 +13,7 @@ import { selectJizenNyushukoOne } from '@/app/_lib/db/tables/v-nyushuko-den2-hea
 import { selectJizenNyushukoDetail } from '@/app/_lib/db/tables/v-nyushuko-den2-lst';
 import { logError } from '@/app/_lib/log-error';
 
-import { calcShukoDiff } from './shuko-diff';
+import { toShukoDetailTableValues } from './shuko-diff';
 import { ShukoDetailTableValues, ShukoDetailValues } from './types';
 
 /**
@@ -95,39 +95,7 @@ export const getJizenDetailTable = async (
       nyushukoDat,
       sagyoKbnId
     );
-    return data.map(
-      (d): ShukoDetailTableValues => ({
-        juchuHeadId: d.juchu_head_id ?? 0,
-        juchuKizaiHeadId: d.juchu_kizai_head_id ?? 0,
-        juchuKizaiMeisaiId: d.juchu_kizai_meisai_id ?? 0,
-        juchuKizaiHeadKbn: d.juchu_kizai_head_kbnv ? parseInt(d.juchu_kizai_head_kbnv) : 0,
-        headNamv: d.head_namv,
-        kizaiId: d.kizai_id ?? 0,
-        kizaiNam: d.kizai_nam,
-        koenNam: d.koen_nam,
-        koenbashoNam: d.koenbasho_nam,
-        kokyakuNam: d.kokyaku_nam,
-        nyushukoBashoId: d.nyushuko_basho_id ?? 0,
-        nyushukoDat: d.nyushuko_dat ?? '',
-        nyushukoShubetuId: d.nyushuko_shubetu_id,
-        planQty: d.plan_qty,
-        planKizaiQty: d.plan_kizai_qty,
-        planYobiQty: d.plan_yobi_qty,
-        resultAdjQty: d.result_adj_qty,
-        resultQty: d.result_qty,
-        sagyoKbnId: d.sagyo_kbn_id,
-        diff: calcShukoDiff(d.plan_qty, d.result_qty, d.result_adj_qty),
-        ctnFlg: d.ctn_flg,
-        dspOrdNumMeisai: d.dsp_ord_num_meisai,
-        indentNum: d.indent_num ?? 0,
-        mem2: d.mem2 ?? '',
-        juchuMeisaiDelFlg: d.juchu_meisai_del_flg ?? 0,
-        planChgFlg: d.plan_chg_flg ?? 0,
-        sectionNum: d.section_num,
-        saveFlag: true,
-        delFlag: false,
-      })
-    );
+    return toShukoDetailTableValues(data);
   } catch (e) {
     logError(e);
     throw e;

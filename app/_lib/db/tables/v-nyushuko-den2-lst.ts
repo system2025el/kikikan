@@ -7,24 +7,10 @@ import { SCHEMA } from '../schema';
 import { createClient } from '../supabase-server';
 
 /**
- * 入出庫明細取得
- * @param juchuHeadId 受注ヘッダーid
- * @param juchuKizaiHeadKbn 受注機材ヘッダー区分
- * @param nyushukoBashoId 入出庫場所id
- * @param nyushukoDat 入出庫日時
- * @param sagyoKbnId 作業区分id
- * @param connection 渡したときはその接続（トランザクション内）で実行する
- * @returns
+ * 入出庫明細（本番 selectNyushukoDetail・事前 selectJizenNyushukoDetail）で取る列とテーブル
+ * WHERE・ORDER BY は呼び出す側で続けて書く
  */
-export const selectNyushukoDetail = async (
-  juchuHeadId: number,
-  juchuKizaiHeadKbn: number,
-  nyushukoBashoId: number,
-  nyushukoDat: string,
-  sagyoKbnId: number,
-  connection?: PoolClient
-) => {
-  const query = `
+const DETAIL_SELECT_FROM = `
     SELECT
       n.juchu_head_id,
       n.juchu_kizai_head_id,
@@ -64,6 +50,28 @@ export const selectNyushukoDetail = async (
       AND n.kizai_id = m.kizai_id
       LEFT JOIN ${SCHEMA}.m_kizai as k
       ON n.kizai_id = k.kizai_id
+`;
+
+/**
+ * 入出庫明細取得
+ * @param juchuHeadId 受注ヘッダーid
+ * @param juchuKizaiHeadKbn 受注機材ヘッダー区分
+ * @param nyushukoBashoId 入出庫場所id
+ * @param nyushukoDat 入出庫日時
+ * @param sagyoKbnId 作業区分id
+ * @param connection 渡したときはその接続（トランザクション内）で実行する
+ * @returns
+ */
+export const selectNyushukoDetail = async (
+  juchuHeadId: number,
+  juchuKizaiHeadKbn: number,
+  nyushukoBashoId: number,
+  nyushukoDat: string,
+  sagyoKbnId: number,
+  connection?: PoolClient
+) => {
+  const query = `
+    ${DETAIL_SELECT_FROM}
     WHERE
       n.juchu_head_id = $1
       AND n.juchu_kizai_head_kbnv = $2
@@ -86,7 +94,7 @@ export const selectNyushukoDetail = async (
 
 /**
  * 事前（事前ピッキング・事前最終確認）の明細画面の行
- * 列は selectNyushukoDetail と同じ。事前の行は機材ヘッダーごとなので機材ヘッダーidで絞る
+ * 列は selectNyushukoDetail と同じ（DETAIL_SELECT_FROM）。事前の行は機材ヘッダーごとなので機材ヘッダーidで絞る
  * @param juchuHeadId 受注ヘッダーid
  * @param juchuKizaiHeadId 受注機材ヘッダーid
  * @param nyushukoBashoId 作業場所
@@ -101,42 +109,7 @@ export const selectJizenNyushukoDetail = async (
   sagyoKbnId: number
 ) => {
   const query = `
-    SELECT
-      n.juchu_head_id,
-      n.juchu_kizai_head_id,
-      n.juchu_kizai_meisai_id,
-      n.juchu_kizai_head_kbnv,
-      n.head_namv,
-      n.kizai_id,
-      n.kizai_nam,
-      n.koen_nam,
-      n.koenbasho_nam,
-      n.kokyaku_nam,
-      n.nyushuko_basho_id,
-      n.nyushuko_dat,
-      n.nyushuko_shubetu_id,
-      n.plan_qty::integer,
-      m.plan_kizai_qty::integer,
-      m.plan_yobi_qty::integer,
-      n.result_adj_qty::integer,
-      n.result_qty::integer,
-      n.sagyo_kbn_id,
-      n.ctn_flg,
-      n.dsp_ord_num_meisai,
-      n.indent_num,
-      n.mem2,
-      n.juchu_meisai_del_flg,
-      n.plan_chg_flg,
-      k.section_num
-    FROM
-      ${SCHEMA}.v_nyushuko_den2_lst as n
-      LEFT JOIN ${SCHEMA}.t_juchu_kizai_meisai as m
-      ON n.juchu_head_id = m.juchu_head_id
-      AND n.juchu_kizai_head_id = m.juchu_kizai_head_id
-      AND n.juchu_kizai_meisai_id = m.juchu_kizai_meisai_id
-      AND n.kizai_id = m.kizai_id
-      LEFT JOIN ${SCHEMA}.m_kizai as k
-      ON n.kizai_id = k.kizai_id
+    ${DETAIL_SELECT_FROM}
     WHERE
       n.juchu_head_id = $1
       AND n.juchu_kizai_head_id = $2
