@@ -9,7 +9,6 @@ import { selectMeisaiEqts } from '@/app/_lib/db/tables/m-kizai';
 import {
   deleteJuchuContainerMeisai,
   insertJuchuContainerMeisai,
-  selectCtnMaxMeisaiIdTx,
   updateJuchuContainerMeisai,
 } from '@/app/_lib/db/tables/t-juchu-ctn-meisai';
 import {
@@ -20,24 +19,16 @@ import {
 import {
   deleteJuchuKizaiMeisai,
   insertJuchuKizaiMeisai,
-  selectJuchuKizaiMeisaiMaxIdWithDenTx,
   updateJuchuKizaiMeisai,
 } from '@/app/_lib/db/tables/t-juchu-kizai-meisai';
 import {
-  deleteKicsOrYardNyukoDen,
-  deleteNyushukoDen,
   deleteShukoDen,
   insertNyushukoDen,
   selectNyukoDenWithoutMeisaiTx,
   updateNyushukoDen,
   upsertNyushukoDen,
 } from '@/app/_lib/db/tables/t-nyushuko-den';
-import {
-  deleteKizaiIdNyushukoResult,
-  deleteNyukoResult,
-  deleteShukoResult,
-  updateShukoResult,
-} from '@/app/_lib/db/tables/t-nyushuko-result';
+import { deleteShukoResult, updateShukoResult } from '@/app/_lib/db/tables/t-nyushuko-result';
 import { selectJuchuContainerMeisai } from '@/app/_lib/db/tables/v-juchu-ctn-meisai';
 import { selectKeepJuchuKizaiMeisai, selectOyaJuchuKizaiMeisai } from '@/app/_lib/db/tables/v-juchu-kizai-meisai';
 import { JuchuCtnMeisai } from '@/app/_lib/db/types/t_juchu_ctn_meisai-type';
@@ -61,6 +52,14 @@ import {
   isOyaShukoFixedTx,
   updJuchuKizaiNyushuko,
 } from '@/app/(main)/(eq-order-detail)/_lib/funcs';
+import {
+  AssignedMeisai,
+  assignMeisaiIds,
+  delKicsOrYardNyukoDen,
+  delNyukoResult,
+  delNyushukoDen,
+  delNyushukoResult,
+} from '@/app/(main)/(eq-order-detail)/_lib/meisai-den-funcs';
 import { createNyukoDenMeisaiIdPicker } from '@/app/(main)/(eq-order-detail)/_lib/reuse-nyuko-den';
 import { SaveNewChildJuchuKizaiHeadResult } from '@/app/(main)/(eq-order-detail)/_lib/types';
 
@@ -150,11 +149,6 @@ type SaveKeepJuchuKizaiContext = {
 };
 
 /**
- * HT・ゲートが先に作った入庫伝票（受注明細なし）の明細idを使い回すための選び出し関数（機材・コンテナで共有する）
- */
-type NyukoDenMeisaiIdPicker = ReturnType<typeof createNyukoDenMeisaiIdPicker>;
-
-/**
  * [保存1] キープ受注機材ヘッダー・受注機材入出庫を更新する
  * @param ctx
  */
@@ -178,51 +172,14 @@ const updKeepHeadAndNyushuko = async (ctx: SaveKeepJuchuKizaiContext) => {
 };
 
 /**
- * [保存2] キープ受注機材明細の新規の行に明細idを割り振り、追加・更新・削除に分ける（DBには書かない）
- * @param ctx
- * @param keepJuchuKizaiMeisaiList 画面のキープ受注機材明細（削除した明細を含む）
- * @param pickNyukoDenMeisaiId 使い回す明細idの選び出し関数
- * @returns savedList 明細id割り振り済みの全明細（削除した明細を含む）、addList・updateList・deleteList
- */
-const assignKeepKizaiMeisaiIds = async (
-  ctx: SaveKeepJuchuKizaiContext,
-  keepJuchuKizaiMeisaiList: KeepJuchuKizaiMeisaiValues[],
-  pickNyukoDenMeisaiId: NyukoDenMeisaiIdPicker
-) => {
-  const { data, connection } = ctx;
-
-  // 受注機材明細id最大値（メイン明細と同じく入出庫伝票の明細idも含める。送信RPCが作った明細の無い伝票と重ならないように）
-  let newKeepJuchuKizaiMeisaiId =
-    (await selectJuchuKizaiMeisaiMaxIdWithDenTx(data.juchuHeadId, data.juchuKizaiHeadId, connection)) + 1;
-  // 新規機材に明細id割り振り
-  const newKeepJuchuKizaiMeisaiData = keepJuchuKizaiMeisaiList.map((d) =>
-    d.juchuKizaiMeisaiId === 0 && !d.delFlag
-      ? {
-          ...d,
-          juchuKizaiMeisaiId: pickNyukoDenMeisaiId(false, d.kizaiId, d.dspOrdNum) ?? newKeepJuchuKizaiMeisaiId++,
-        }
-      : d
-  );
-
-  return {
-    savedList: newKeepJuchuKizaiMeisaiData,
-    // 追加機材
-    addList: newKeepJuchuKizaiMeisaiData.filter((d) => !d.delFlag && !d.saveFlag),
-    // 更新機材
-    updateList: newKeepJuchuKizaiMeisaiData.filter((d) => !d.delFlag && d.saveFlag),
-    // 削除機材
-    deleteList: newKeepJuchuKizaiMeisaiData.filter((d) => d.delFlag && d.saveFlag),
-  };
-};
-
-/**
  * [保存2] キープ受注機材明細の削除・追加・更新
+ * （新規の行への明細idの割り振りは assignMeisaiIds で行う）
  * @param ctx
- * @param kizai assignKeepKizaiMeisaiIds の結果
+ * @param kizai assignMeisaiIds の結果
  */
 const writeKeepKizaiMeisai = async (
   ctx: SaveKeepJuchuKizaiContext,
-  kizai: Awaited<ReturnType<typeof assignKeepKizaiMeisaiIds>>
+  kizai: AssignedMeisai<KeepJuchuKizaiMeisaiValues>
 ) => {
   const { userNam, connection } = ctx;
 
@@ -241,52 +198,14 @@ const writeKeepKizaiMeisai = async (
 };
 
 /**
- * [保存3] キープ受注コンテナ明細の新規の行に明細idを割り振り、追加・更新・削除に分ける（DBには書かない）
- * @param ctx
- * @param keepJuchuContainerMeisaiList 画面のキープ受注コンテナ明細（削除したコンテナを含む）
- * @param pickNyukoDenMeisaiId 使い回す明細idの選び出し関数
- * @returns savedList 明細id割り振り済みの全コンテナ（削除したコンテナを含む）、addList・updateList・deleteList
- */
-const assignKeepCtnMeisaiIds = async (
-  ctx: SaveKeepJuchuKizaiContext,
-  keepJuchuContainerMeisaiList: KeepJuchuContainerMeisaiValues[],
-  pickNyukoDenMeisaiId: NyukoDenMeisaiIdPicker
-) => {
-  const { data, connection } = ctx;
-
-  // 受注コンテナ明細id最大値（出庫明細・送信RPCと同じく、受注コンテナ明細とコンテナの入出庫伝票の最大値。
-  // 送信RPCが作った明細の無いコンテナ伝票と重ならないように）
-  let newKeepJuchuContainerMeisaiId =
-    (await selectCtnMaxMeisaiIdTx(data.juchuHeadId, data.juchuKizaiHeadId, connection)) + 1;
-  // 新規コンテナに明細id割り振り
-  const newKeepJuchuContainerMeisaiData = keepJuchuContainerMeisaiList.map((d) =>
-    d.juchuKizaiMeisaiId === 0 && !d.delFlag
-      ? {
-          ...d,
-          juchuKizaiMeisaiId: pickNyukoDenMeisaiId(true, d.kizaiId, d.dspOrdNum) ?? newKeepJuchuContainerMeisaiId++,
-        }
-      : d
-  );
-
-  return {
-    savedList: newKeepJuchuContainerMeisaiData,
-    // 追加コンテナ
-    addList: newKeepJuchuContainerMeisaiData.filter((d) => !d.delFlag && !d.saveFlag),
-    // 更新コンテナ
-    updateList: newKeepJuchuContainerMeisaiData.filter((d) => !d.delFlag && d.saveFlag),
-    // 削除コンテナ
-    deleteList: newKeepJuchuContainerMeisaiData.filter((d) => d.delFlag && d.saveFlag),
-  };
-};
-
-/**
  * [保存3] キープ受注コンテナ明細の削除・追加・更新
+ * （新規の行への明細idの割り振りは assignMeisaiIds で行う）
  * @param ctx
- * @param ctn assignKeepCtnMeisaiIds の結果
+ * @param ctn assignMeisaiIds の結果
  */
 const writeKeepCtnMeisai = async (
   ctx: SaveKeepJuchuKizaiContext,
-  ctn: Awaited<ReturnType<typeof assignKeepCtnMeisaiIds>>
+  ctn: AssignedMeisai<KeepJuchuContainerMeisaiValues>
 ) => {
   const { data, userNam, connection } = ctx;
 
@@ -321,13 +240,13 @@ const delDeletedKeepNyushukoDen = async (
 
   // 削除処理された機材の入出庫伝票、入出庫実績削除
   if (deleteKizaiList.length > 0) {
-    await delKeepNyushukoDen(deleteKizaiList, connection);
+    await delNyushukoDen(deleteKizaiList, connection);
     await delNyushukoResult(deleteKizaiList, connection);
   }
 
   // コンテナ入出庫伝票、入出庫実績削除
   if (deleteCtnList.length > 0) {
-    await delCtnNyushukoDen(deleteCtnList, connection);
+    await delNyushukoDen(deleteCtnList, connection);
 
     const deleteIds = deleteCtnList.map((d) => d.kizaiId);
     if (deleteIds.length > 0) {
@@ -455,7 +374,7 @@ const delKeepNyukoDenForDatChange = async (
       const kicsNyukoData = savedList.filter((d) => !d.delFlag && d.shozokuId === BASHO_ID.kics);
 
       if (kicsNyukoData.length) {
-        await delKeepKicsOrYardNyukoDen(kicsNyukoData, BASHO_ID.yard, connection);
+        await delKicsOrYardNyukoDen(kicsNyukoData, BASHO_ID.yard, connection);
 
         await delNyukoResult(kicsNyukoData, BASHO_ID.yard, connection);
       }
@@ -483,7 +402,7 @@ const delKeepNyukoDenForDatChange = async (
       const yardNyukoData = savedList.filter((d) => !d.delFlag && d.shozokuId === BASHO_ID.yard);
 
       if (yardNyukoData.length) {
-        await delKeepKicsOrYardNyukoDen(yardNyukoData, BASHO_ID.kics, connection);
+        await delKicsOrYardNyukoDen(yardNyukoData, BASHO_ID.kics, connection);
 
         await delNyukoResult(yardNyukoData, BASHO_ID.kics, connection);
       }
@@ -663,11 +582,11 @@ export const saveKeepJuchuKizai = async (
       );
 
       // 2. キープ受注機材明細
-      const kizai = await assignKeepKizaiMeisaiIds(ctx, keepJuchuKizaiMeisaiList, pickNyukoDenMeisaiId);
+      const kizai = await assignMeisaiIds(false, data, keepJuchuKizaiMeisaiList, pickNyukoDenMeisaiId, connection);
       await writeKeepKizaiMeisai(ctx, kizai);
 
       // 3. キープ受注コンテナ明細
-      const ctn = await assignKeepCtnMeisaiIds(ctx, keepJuchuContainerMeisaiList, pickNyukoDenMeisaiId);
+      const ctn = await assignMeisaiIds(true, data, keepJuchuContainerMeisaiList, pickNyukoDenMeisaiId, connection);
       await writeKeepCtnMeisai(ctx, ctn);
 
       // 4. 削除した機材・コンテナの入出庫伝票・実績
@@ -1457,58 +1376,6 @@ const upsCtnNyukoDen = async (
 };
 
 /**
- * キープ入出庫伝票削除
- * @param juchuHeadId 受注ヘッダーid
- * @param juchuKizaiHeadId 受注機材ヘッダーid
- * @param kizaiId 機材id
- */
-const delKeepNyushukoDen = async (returnJuchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[], connection: PoolClient) => {
-  const deleteData = returnJuchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    kizai_id: d.kizaiId,
-  }));
-  try {
-    for (const data of deleteData) {
-      await deleteNyushukoDen(data, connection);
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * キープ入庫伝票削除(KICS/YARD)
- * @param juchuKizaiMeisaiData
- * @param sagyoId
- * @param connection
- */
-const delKeepKicsOrYardNyukoDen = async (
-  juchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[],
-  sagyoId: number,
-  connection: PoolClient
-) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    kizai_id: d.kizaiId,
-    sagyo_id: sagyoId,
-  }));
-
-  try {
-    for (const data of deleteData) {
-      await deleteKicsOrYardNyukoDen(data, connection);
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
  * 出庫伝票削除
  * @param keepJuchuKizaiMeisaiData キープ受注機材明細データ
  * @param connection
@@ -1524,33 +1391,6 @@ const delShukoDen = async (keepJuchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[
   try {
     for (const data of deleteData) {
       await deleteShukoDen(data, connection);
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * コンテナ入出庫伝票削除
- * @param juchuContainerMeisaiData 受注コンテナ明細データ
- * @param connection
- * @returns
- */
-const delCtnNyushukoDen = async (
-  juchuContainerMeisaiData: KeepJuchuContainerMeisaiValues[],
-  connection: PoolClient
-) => {
-  const deleteData = juchuContainerMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    kizai_id: d.kizaiId,
-  }));
-
-  try {
-    for (const data of deleteData) {
-      await deleteNyushukoDen(data, connection);
     }
   } catch (e) {
     logError(e);
@@ -1590,35 +1430,6 @@ const updShukoResult = async (
 };
 
 /**
- * 入出庫実績削除
- * @param juchuKizaiMeisaiData 受注機材明細データ
- * @param connection
- * @returns
- */
-const delNyushukoResult = async (juchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[], connection: PoolClient) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchuHeadId: d.juchuHeadId,
-    juchuKizaiHeadId: d.juchuKizaiHeadId,
-    juchuKizaiMeisaiId: d.juchuKizaiMeisaiId,
-    kizaiId: d.kizaiId,
-  }));
-  try {
-    for (const data of deleteData) {
-      await deleteKizaiIdNyushukoResult(
-        data.juchuHeadId,
-        data.juchuKizaiHeadId,
-        data.juchuKizaiMeisaiId,
-        data.kizaiId,
-        connection
-      );
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
  * 出庫実績削除
  * @param juchuKizaiMeisaiData 受注機材明細データ
  * @param connection
@@ -1638,41 +1449,6 @@ const delShukoResult = async (juchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[]
         data.juchuKizaiHeadId,
         data.juchuKizaiMeisaiId,
         data.kizaiId,
-        connection
-      );
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 入庫実績削除
- * @param juchuKizaiMeisaiData 受注機材明細データ
- * @param connection
- * @returns
- */
-const delNyukoResult = async (
-  juchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[],
-  sagyoId: number,
-  connection: PoolClient
-) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchuHeadId: d.juchuHeadId,
-    juchuKizaiHeadId: d.juchuKizaiHeadId,
-    juchuKizaiMeisaiId: d.juchuKizaiMeisaiId,
-    kizaiId: d.kizaiId,
-    sagyoId: sagyoId,
-  }));
-  try {
-    for (const data of deleteData) {
-      await deleteNyukoResult(
-        data.juchuHeadId,
-        data.juchuKizaiHeadId,
-        data.juchuKizaiMeisaiId,
-        data.kizaiId,
-        sagyoId,
         connection
       );
     }

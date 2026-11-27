@@ -40,7 +40,6 @@ import { updateShukoCtnResultDat } from '@/app/_lib/db/tables/t-nyushuko-ctn-res
 import {
   deleteAllShukoCtnDenBasho,
   deleteKicsOrYardNyukoDen,
-  deleteNyushukoDen,
   deleteNyushukoDenKeepResulted,
   deleteShukoDenBashoKeepResulted,
   insertNyushukoDen,
@@ -56,9 +55,7 @@ import {
 } from '@/app/_lib/db/tables/t-nyushuko-den';
 import { selectFixedSagyoIdsTx } from '@/app/_lib/db/tables/t-nyushuko-fix';
 import {
-  deleteKizaiIdNyushukoResult,
   deleteKizaiIdNyushukoResultKeepDen,
-  deleteNyukoResult,
   deleteShukoResultBashoKeepDen,
   updateDeletedShukoResultDat,
   updateJizenResultDat,
@@ -97,6 +94,12 @@ import {
   getNyushukoFixFlags,
   updJuchuKizaiNyushuko,
 } from '@/app/(main)/(eq-order-detail)/_lib/funcs';
+import {
+  delKicsOrYardNyukoDen,
+  delNyukoResult,
+  delNyushukoDen,
+  delNyushukoResult,
+} from '@/app/(main)/(eq-order-detail)/_lib/meisai-den-funcs';
 
 import { getStockAnchorDate, validateJizen } from './jizen';
 import { toEqStockList } from './stock-list';
@@ -986,30 +989,6 @@ const upsNyukoDen = async (
 };
 
 /**
- * 入出庫伝票削除
- * @param juchuHeadId 受注ヘッダーid
- * @param juchuKizaiHeadId 受注機材ヘッダーid
- * @param kizaiId 機材id
- */
-const delNyushukoDen = async (juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[], connection: PoolClient) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    kizai_id: d.kizaiId,
-  }));
-
-  try {
-    for (const data of deleteData) {
-      await deleteNyushukoDen(data, connection);
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
  * 入出庫伝票削除（出庫実績が残っている行は予定数0にして残す）
  *
  * 明細を削除しても出庫実績が残っている行は消さずに残し、出庫画面で
@@ -1234,29 +1213,6 @@ const syncJizen = async (
     // 出庫場所を変えたときも呼ぶ（K→Y→K と戻して、K に残っていた受注削除の伝票が戻った場合に、実績の日時も揃えるため）
     // 新しい場所の実績だけが対象で、日時が違う実績だけ更新するので、変わっていなければ何もしない
     await updateJizenResultDat(key, d.shozokuId, jizenDat, connection);
-  }
-};
-
-const delKicsOrYardNyukoDen = async (
-  juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[],
-  sagyoId: number,
-  connection: PoolClient
-) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    kizai_id: d.kizaiId,
-    sagyo_id: sagyoId,
-  }));
-
-  try {
-    for (const data of deleteData) {
-      await deleteKicsOrYardNyukoDen(data, connection);
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
   }
 };
 
@@ -1601,35 +1557,6 @@ const updShukoResult = async (
 };
 
 /**
- * 入出庫実績削除
- * @param juchuKizaiMeisaiData 受注機材明細データ
- * @param connection
- * @returns
- */
-const delNyushukoResult = async (juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[], connection: PoolClient) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchuHeadId: d.juchuHeadId,
-    juchuKizaiHeadId: d.juchuKizaiHeadId,
-    juchuKizaiMeisaiId: d.juchuKizaiMeisaiId,
-    kizaiId: d.kizaiId,
-  }));
-  try {
-    for (const data of deleteData) {
-      await deleteKizaiIdNyushukoResult(
-        data.juchuHeadId,
-        data.juchuKizaiHeadId,
-        data.juchuKizaiMeisaiId,
-        data.kizaiId,
-        connection
-      );
-    }
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
  * 入出庫実績削除（伝票行が残っているものは残す）
  *
  * どのRFIDタグを確保していたかを出庫画面に出すため、予定数0で残した出庫伝票行の
@@ -1743,41 +1670,6 @@ export const getShukoResultKizaiCount = async (juchuKizaiMeisaiData: JuchuKizaiM
     );
 
     return (rows[0]?.kizai_cnt as number | undefined) ?? 0;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 入庫実績削除
- * @param juchuKizaiMeisaiData 受注機材明細データ
- * @param connection
- * @returns
- */
-const delNyukoResult = async (
-  juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[],
-  sagyoId: number,
-  connection: PoolClient
-) => {
-  const deleteData = juchuKizaiMeisaiData.map((d) => ({
-    juchuHeadId: d.juchuHeadId,
-    juchuKizaiHeadId: d.juchuKizaiHeadId,
-    juchuKizaiMeisaiId: d.juchuKizaiMeisaiId,
-    kizaiId: d.kizaiId,
-    sagyoId: sagyoId,
-  }));
-  try {
-    for (const data of deleteData) {
-      await deleteNyukoResult(
-        data.juchuHeadId,
-        data.juchuKizaiHeadId,
-        data.juchuKizaiMeisaiId,
-        data.kizaiId,
-        sagyoId,
-        connection
-      );
-    }
   } catch (e) {
     logError(e);
     throw e;
