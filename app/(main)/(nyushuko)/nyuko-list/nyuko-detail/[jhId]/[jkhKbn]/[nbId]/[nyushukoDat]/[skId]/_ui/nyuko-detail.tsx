@@ -18,7 +18,7 @@ import {
 import { useState } from 'react';
 
 import { BASHO_ID, FIX_STS, FixSts, JUCHU_KIZAI_HEAD_KBN } from '@/app/_lib/constants';
-import { dispColors, fixStsColors, sagyoKbnColors, statusColors } from '@/app/(main)/_lib/colors';
+import { dispColors, sagyoKbnColors } from '@/app/(main)/_lib/colors';
 import {
   getNyushukoFixErrorMessage,
   NyushukoFixAction,
@@ -26,7 +26,9 @@ import {
 } from '@/app/(main)/_lib/nyushuko-fix-error';
 import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
+import { AlertDialog } from '@/app/(main)/_ui/alert-dialog';
 import { DateTime } from '@/app/(main)/_ui/date';
+import { DetailInfoRow, DiffLegend, FixStsLabel } from '@/app/(main)/(nyushuko)/_ui/nyushuko-detail-parts';
 
 import { delNyukoFix, updNyukoDetail } from '../_lib/funcs';
 import { NyukoDetailTableValues, NyukoDetailValues } from '../_lib/types';
@@ -192,55 +194,39 @@ export const NyukoDetail = (props: {
             {nyukoDetailData.juchuKizaiHeadKbn === JUCHU_KIZAI_HEAD_KBN.return && (
               <Typography color="red">※返却時は到着ボタンで親の入庫明細の数量に反映されます。</Typography>
             )}
-            {fixSts === FIX_STS.all && (
-              <Typography px={1} sx={{ backgroundColor: fixStsColors.all }}>
-                到着済
-              </Typography>
-            )}
-            {fixSts === FIX_STS.partial && (
-              <Typography px={1} sx={{ backgroundColor: fixStsColors.partial }}>
-                一部到着済
-              </Typography>
-            )}
+            <FixStsLabel fixSts={fixSts} label="到着" />
           </Grid2>
         </Box>
         <Divider />
         <Grid2 container spacing={1} p={1}>
           <Grid2 container size={{ xs: 12, sm: 12, md: 6 }} direction={'column'} p={{ sx: 1, sm: 1, md: 1 }}>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>受注番号</Typography>
+            <DetailInfoRow label="受注番号">
               <TextField value={nyukoDetailData.juchuHeadId} sx={{ width: 100 }} disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>入庫日時</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="入庫日時">
               <DateTime value={nyukoDetailData.nyushukoDat ? new Date(nyukoDetailData.nyushukoDat) : null} disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>入庫場所</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="入庫場所">
               <TextField
                 value={nyukoDetailData.nyushukoBashoId === BASHO_ID.kics ? 'KICS' : 'YARD'}
                 disabled
                 sx={{ width: 100 }}
               />
-            </Box>
+            </DetailInfoRow>
           </Grid2>
           <Grid2 container size={{ xs: 12, sm: 12, md: 6 }} direction={'column'} p={{ sx: 1, sm: 1, md: 1 }}>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={6}>公演名</Typography>
+            <DetailInfoRow label="公演名">
               <TextField value={nyukoDetailData.koenNam ?? ''} fullWidth disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>公演場所</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="公演場所">
               <TextField value={nyukoDetailData.koenbashoNam ?? ''} fullWidth disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={6}>顧客名</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="顧客名">
               <TextField value={nyukoDetailData.kokyakuNam ?? ''} fullWidth disabled />
-            </Box>
+            </DetailInfoRow>
           </Grid2>
         </Grid2>
-        <Box display={'flex'} alignItems={'center'} px={2} pb={2}>
-          <Typography mr={2}>受注明細名</Typography>
+        <DetailInfoRow label="受注明細名" px={2} pb={2}>
           <TextField
             value={nyukoDetailData.headNamv ?? ''}
             fullWidth
@@ -256,29 +242,15 @@ export const NyukoDetail = (props: {
               },
             }}
           />
-        </Box>
-        <Box display={'flex'} alignItems="center" px={2} pb={1}>
-          <Typography mr={4}>明細メモ</Typography>
+        </DetailInfoRow>
+        <DetailInfoRow label="明細メモ" px={2} pb={1}>
           <TextField multiline rows={3} fullWidth disabled value={nyukoDetailData.memv ?? ''} />
-        </Box>
+        </DetailInfoRow>
         <Divider />
         <Box width={'100%'}>
           <Box display={'flex'} justifyContent={'space-between'} alignItems={'center'} width={'65vw'} p={1}>
             <Typography>全{nyukoDetailTableData ? nyukoDetailTableData.length : 0}件</Typography>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.completed }}>
-                済
-              </Typography>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.lack }}>
-                不足
-              </Typography>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.excess }}>
-                過剰
-              </Typography>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.ctn }}>
-                コンテナ
-              </Typography>
-            </Box>
+            <DiffLegend />
           </Box>
         </Box>
         {nyukoDetailTableData.length > 0 && <NyukoDetailTable datas={nyukoDetailTableData} />}
@@ -332,18 +304,7 @@ export const NyukoDetail = (props: {
           </Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={alertOpen}>
-        <DialogTitle alignContent={'center'} display={'flex'} alignItems={'center'}>
-          <WarningIcon color="error" />
-          <Box>{alertTitle}</Box>
-        </DialogTitle>
-        <DialogContentText m={2} p={2}>
-          {alertMessage}
-        </DialogContentText>
-        <DialogActions>
-          <Button onClick={() => setAlertOpen(false)}>確認</Button>
-        </DialogActions>
-      </Dialog>
+      <AlertDialog open={alertOpen} title={alertTitle} message={alertMessage} onClick={() => setAlertOpen(false)} />
       <Snackbar
         open={snackBarOpen}
         autoHideDuration={6000}

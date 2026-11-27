@@ -14,11 +14,7 @@ import {
   updateJuchuContainerMeisaiPlanMem,
   upsertJuchuContainerMeisaiColumns,
 } from '@/app/_lib/db/tables/t-juchu-ctn-meisai';
-import {
-  selectChildJuchuKizaiHeadConfirm,
-  selectChildJuchuKizaiHeadCountTx,
-  selectJuchuKizaiHeadNams,
-} from '@/app/_lib/db/tables/t-juchu-kizai-head';
+import { selectChildJuchuKizaiHeadCountTx, selectJuchuKizaiHeadNams } from '@/app/_lib/db/tables/t-juchu-kizai-head';
 import {
   selectJuchuKizaiNyushukoConfirmList,
   selectJuchuKizaiNyushukoMatchTx,
@@ -598,7 +594,7 @@ export const delShukoFix = async (
       throw new NyushukoFixError(NYUSHUKO_FIX_ERROR.noneFixed, '[delShukoFix] すでに出発解除されています');
     }
 
-    // 子伝票（返却・キープ）があると解除できない。画面でも確認しているが、確認の後に作られた分も含めて確かめ直す
+    // 子伝票（返却・キープ）があると解除できない（画面では確認せず、ここで理由 hasChild を返す）
     const childCount = await selectChildJuchuKizaiHeadCountTx(
       shukoDetailData.juchuHeadId,
       juchuKizaiHeadIds,
@@ -623,26 +619,6 @@ export const delShukoFix = async (
     return { ok: false, reason: toNyushukoFixErrorReason(e) };
   } finally {
     connection.release();
-  }
-};
-
-/**
- * 子受注機材ヘッダー確認
- * @param juchuHeadId 受注ヘッダーid
- * @returns
- */
-export const confirmChildJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHeadIdv: number[]) => {
-  try {
-    const { count, error } = await selectChildJuchuKizaiHeadConfirm(juchuHeadId, juchuKizaiHeadIdv);
-
-    if (error) {
-      throw new Error('[selectChildJuchuKizaiHeadConfirm] DBエラー:', { cause: error });
-    }
-
-    return count;
-  } catch (e) {
-    logError(e);
-    throw e;
   }
 };
 

@@ -30,7 +30,7 @@ import {
   SAGYO_KBN_ID,
   toHonbanSagyoKbn,
 } from '@/app/_lib/constants';
-import { dispColors, fixStsColors, sagyoKbnColors, statusColors } from '@/app/(main)/_lib/colors';
+import { dispColors, sagyoKbnColors } from '@/app/(main)/_lib/colors';
 import { useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
 import {
   getNyushukoFixErrorMessage,
@@ -40,18 +40,13 @@ import {
 import { notifyNyushukoFixChanged } from '@/app/(main)/_lib/nyushuko-fix-notify';
 import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
+import { AlertDialog } from '@/app/(main)/_ui/alert-dialog';
 import { DateTime, FormDateX } from '@/app/(main)/_ui/date';
 import { useDirty } from '@/app/(main)/_ui/dirty-context';
 import { LoadingOverlay } from '@/app/(main)/_ui/loading';
+import { DetailInfoRow, DiffLegend, FixStsLabel } from '@/app/(main)/(nyushuko)/_ui/nyushuko-detail-parts';
 
-import {
-  confirmChildJuchuKizaiHead,
-  delShukoFix,
-  getShukoDetailTable,
-  saveShukoCtn,
-  updShukoAdjust,
-  updShukoDetail,
-} from '../_lib/funcs';
+import { delShukoFix, getShukoDetailTable, saveShukoCtn, updShukoAdjust, updShukoDetail } from '../_lib/funcs';
 import { calcShukoDiff, hasShukoDiff } from '../_lib/shuko-diff';
 import { ShukoCtnSelectionValues, ShukoDetailTableValues, ShukoDetailValues } from '../_lib/types';
 import { ShukoCtnSelectionDialog } from './shuko-ctn-selection-dialog';
@@ -255,26 +250,8 @@ export const ShukoDetail = (props: {
     }
 
     const juchuKizaiHeadIds = [...new Set(shukoDetailList.map((d) => d.juchuKizaiHeadId).filter((id) => id !== null))];
-    try {
-      const childJuchuKizaiHeadCount = await confirmChildJuchuKizaiHead(shukoDetailData.juchuHeadId, juchuKizaiHeadIds);
 
-      if (childJuchuKizaiHeadCount && childJuchuKizaiHeadCount > 0) {
-        setAlertTitle('子伝票が存在します');
-        setAlertMessage('子伝票があるため、出発解除できません');
-        setReleaseOpen(false);
-        setAlertOpen(true);
-        setIsProcessing(false);
-        return;
-      }
-    } catch (e) {
-      // 子の確認に失敗したときは解除しない（子があるかどうか分からないため）
-      setReleaseOpen(false);
-      setSnackBarMessage('出発解除に失敗しました');
-      setSnackBarOpen(true);
-      setIsProcessing(false);
-      return;
-    }
-
+    // 子伝票（返却・キープ）があるときは delShukoFix がトランザクション内で確かめて理由 hasChild を返す
     const updateResult = await delShukoFix(shukoDetailData, shukoDetailList);
 
     if (updateResult.ok) {
@@ -546,77 +523,58 @@ export const ShukoDetail = (props: {
             </Button>
           </Box>
           <Grid2 container alignItems={'center'} spacing={2}>
-            {fixSts === FIX_STS.all && (
-              <Typography px={1} sx={{ backgroundColor: fixStsColors.all }}>
-                出発済
-              </Typography>
-            )}
-            {fixSts === FIX_STS.partial && (
-              <Typography px={1} sx={{ backgroundColor: fixStsColors.partial }}>
-                一部出発済
-              </Typography>
-            )}
+            <FixStsLabel fixSts={fixSts} label="出発" />
           </Grid2>
         </Box>
         <Divider />
         <Grid2 container spacing={1} p={1}>
           <Grid2 container size={{ xs: 12, sm: 12, md: 6 }} direction={'column'} p={{ sx: 1, sm: 1, md: 1 }}>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>受注番号</Typography>
+            <DetailInfoRow label="受注番号">
               <TextField value={shukoDetailData.juchuHeadId} sx={{ width: 100 }} disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={6}>受注日</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="受注日">
               <FormDateX
                 sx={{ width: 160 }}
                 value={shukoDetailData.juchuDat ? new Date(shukoDetailData.juchuDat) : null}
                 disabled
                 notClearable
               />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>{jizen ? '事前日時' : '出庫日時'}</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label={jizen ? '事前日時' : '出庫日時'}>
               <DateTime value={shukoDetailData.nyushukoDat ? new Date(shukoDetailData.nyushukoDat) : null} disabled />
-            </Box>
+            </DetailInfoRow>
             {jizen && (
-              <Box display={'flex'} alignItems={'center'}>
-                <Typography mr={4}>出庫日時</Typography>
+              <DetailInfoRow label="出庫日時">
                 <DateTime
                   value={shukoDetailData.honbanShukoDat ? new Date(shukoDetailData.honbanShukoDat) : null}
                   disabled
                 />
-              </Box>
+              </DetailInfoRow>
             )}
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>出庫場所</Typography>
+            <DetailInfoRow label="出庫場所">
               <TextField
                 value={shukoDetailData.nyushukoBashoId === BASHO_ID.kics ? 'KICS' : 'YARD'}
                 disabled
                 sx={{ width: 100 }}
               />
-            </Box>
+            </DetailInfoRow>
           </Grid2>
           <Grid2 container size={{ xs: 12, sm: 12, md: 6 }} direction={'column'} p={{ sx: 1, sm: 1, md: 1 }}>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={6}>公演名</Typography>
+            <DetailInfoRow label="公演名">
               <TextField value={shukoDetailData.koenNam ?? ''} fullWidth disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={4}>公演場所</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="公演場所">
               <TextField value={shukoDetailData.koenbashoNam ?? ''} fullWidth disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={6}>顧客名</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="顧客名">
               <TextField value={shukoDetailData.kokyakuNam ?? ''} fullWidth disabled />
-            </Box>
-            <Box display={'flex'} alignItems={'center'}>
-              <Typography mr={2}>受注担当者</Typography>
+            </DetailInfoRow>
+            <DetailInfoRow label="受注担当者">
               <TextField value={shukoDetailData.nyuryokuUser ?? ''} disabled sx={{ width: 160 }} />
-            </Box>
+            </DetailInfoRow>
           </Grid2>
         </Grid2>
-        <Box display={'flex'} alignItems={'center'} px={2} pb={2}>
-          <Typography mr={2}>受注明細名</Typography>
+        <DetailInfoRow label="受注明細名" px={2} pb={2}>
           <TextField
             value={shukoDetailData.headNamv ?? ''}
             fullWidth
@@ -631,11 +589,10 @@ export const ShukoDetail = (props: {
               },
             }}
           />
-        </Box>
-        <Box display={'flex'} alignItems="center" px={2} pb={1}>
-          <Typography mr={4}>明細メモ</Typography>
+        </DetailInfoRow>
+        <DetailInfoRow label="明細メモ" px={2} pb={1}>
           <TextField multiline rows={3} fullWidth disabled value={shukoDetailData.memv ?? ''} />
-        </Box>
+        </DetailInfoRow>
         <Divider />
         <Box width={'100%'}>
           <Box display={'flex'} justifyContent={'space-between'} alignItems={'center'} width={'70vw'} p={1}>
@@ -653,23 +610,7 @@ export const ShukoDetail = (props: {
               )}
             </Box>
             <Box display={'flex'} alignItems={'center'}>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.completed }}>
-                済
-              </Typography>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.lack }}>
-                不足
-              </Typography>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.excess }}>
-                過剰
-              </Typography>
-              <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.ctn }}>
-                コンテナ
-              </Typography>
-              {ctnEditable && (
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.unsaved }}>
-                  未保存
-                </Typography>
-              )}
+              <DiffLegend unsaved={ctnEditable} />
               <Button
                 onClick={() => setAdjustOpen(true)}
                 disabled={
@@ -752,18 +693,7 @@ export const ShukoDetail = (props: {
           <Button onClick={() => setCtnDeleteTarget(null)}>戻る</Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={alertOpen}>
-        <DialogTitle alignContent={'center'} display={'flex'} alignItems={'center'}>
-          <WarningIcon color="error" />
-          <Box>{alertTitle}</Box>
-        </DialogTitle>
-        <DialogContentText m={2} p={2} sx={{ whiteSpace: 'pre-line' }}>
-          {alertMessage}
-        </DialogContentText>
-        <DialogActions>
-          <Button onClick={() => setAlertOpen(false)}>確認</Button>
-        </DialogActions>
-      </Dialog>
+      <AlertDialog open={alertOpen} title={alertTitle} message={alertMessage} onClick={() => setAlertOpen(false)} />
       <Dialog open={departureOpen}>
         <DialogTitle alignContent={'center'} display={'flex'} alignItems={'center'}>
           <WarningIcon color="warning" />
@@ -807,7 +737,7 @@ export const ShukoDetail = (props: {
         </DialogTitle>
         <DialogContentText m={2} p={2} sx={{ whiteSpace: 'pre-line' }}>
           {jizen
-            ? '本番の同じ機材の補正数も上書きされます。\n一括補正してよろしいでしょうか？'
+            ? '本番の同じ機材の補正数にも、変えた分が反映されます。\n一括補正してよろしいでしょうか？'
             : '一括補正してよろしいでしょうか？'}
         </DialogContentText>
         <DialogActions>

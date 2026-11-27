@@ -24,7 +24,7 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { BASHO_ID, SAGYO_KBN_ID, SAGYO_SIJI_ID } from '@/app/_lib/constants';
-import { sagyoKbnColors, statusColors } from '@/app/(main)/_lib/colors';
+import { sagyoKbnColors } from '@/app/(main)/_lib/colors';
 import { useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
 import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
@@ -32,6 +32,7 @@ import { validationMessages } from '@/app/(main)/_lib/validation-messages';
 import { FormDateX } from '@/app/(main)/_ui/date';
 import { useDirty } from '@/app/(main)/_ui/dirty-context';
 import { LoadingOverlay } from '@/app/(main)/_ui/loading';
+import { DiffLegend } from '@/app/(main)/(nyushuko)/_ui/nyushuko-detail-parts';
 
 import { addIdoFix, delIdoFix, saveIdoDen, saveIdoMem } from '../_lib/funcs';
 import {
@@ -490,25 +491,8 @@ export const IdoDetail = (props: {
                   </Button>
                 </Box>
               </Box>
-              {/* 凡例。出庫明細画面（shuko-detail.tsx）に揃えて 済／不足／過剰／コンテナ の4つに、
-                  移動固有の「未保存」を足した5つ。過剰は差異セルで使われているのに凡例から漏れていた */}
-              <Box display={'flex'} alignItems={'center'}>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.completed }}>
-                  済
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.lack }}>
-                  不足
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.excess }}>
-                  過剰
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.ctn }}>
-                  コンテナ
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.unsaved }}>
-                  未保存
-                </Typography>
-              </Box>
+              {/* 凡例（出庫・入庫明細と共通。移動は行を編集できるので「未保存」も出す） */}
+              <DiffLegend unsaved />
             </Box>
             {idoDetailList.filter((d) => !d.delFlag).length > 0 && (
               <ShukoIdoDenTable
@@ -524,24 +508,8 @@ export const IdoDetail = (props: {
         ) : (
           <Box width={'100%'} pb={3}>
             <Box display={'flex'} justifyContent={'end'} alignItems={'center'} p={2}>
-              {/* 凡例は移動出庫側と同じ5つ。片方だけ直すとズレるので両方いじること */}
-              <Box display={'flex'} alignItems={'center'}>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.completed }}>
-                  済
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.lack }}>
-                  不足
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.excess }}>
-                  過剰
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.ctn }}>
-                  コンテナ
-                </Typography>
-                <Typography minWidth={50} textAlign={'center'} sx={{ backgroundColor: statusColors.unsaved }}>
-                  未保存
-                </Typography>
-              </Box>
+              {/* 凡例は移動出庫側と同じ */}
+              <DiffLegend unsaved />
             </Box>
             {idoDetailList.filter((d) => !d.delFlag).length > 0 && <NyukoIdoDenTable datas={idoDetailList} />}
           </Box>

@@ -58,6 +58,7 @@ import { useNyushukoFixChanged } from '@/app/(main)/_lib/nyushuko-fix-notify';
 import { permission } from '@/app/(main)/_lib/permission';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
 import { LockValues, User } from '@/app/(main)/_lib/types';
+import { AlertDialog } from '@/app/(main)/_ui/alert-dialog';
 import { Calendar, CalendarView, DateTime, FormDateX } from '@/app/(main)/_ui/date';
 import { IsDirtyAlertDialog, useDirty } from '@/app/(main)/_ui/dirty-context';
 import { HonbanbiCalendar } from '@/app/(main)/_ui/honbanbi-calendar';
@@ -74,7 +75,6 @@ import { DetailOerValues } from '@/app/(main)/(eq-order-detail)/_lib/types';
 import { HonbanbiColorValues } from '@/app/(main)/(eq-order-detail)/eq-keep-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[oyaJuchuKizaiHeadId]/[mode]/_lib/types';
 
 import {
-  AlertDialog,
   DeleteAlertDialog,
   MoveAlertDialog,
   SeparationConfirmDialog,
