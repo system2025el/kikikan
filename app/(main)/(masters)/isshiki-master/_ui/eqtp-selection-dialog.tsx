@@ -23,8 +23,8 @@ import { UseFormSetValue } from 'react-hook-form';
 
 import { CloseMasterDialogButton } from '@/app/(main)/_ui/buttons';
 import { Loading } from '@/app/(main)/_ui/loading';
-import { getSelectedEqpts } from '@/app/(main)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/funcs';
-import { EqptSelection } from '@/app/(main)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/types';
+import { getSelectedEqpts } from '@/app/(main)/(juchu)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/funcs';
+import { EqptSelection } from '@/app/(main)/(juchu)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/types';
 
 import { checkExistingIsshiki, getEqptsForEqptSelection } from '../_lib/funcs';
 import { IsshikisMasterDialogValues } from '../_lib/types';

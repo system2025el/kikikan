@@ -15,7 +15,7 @@ import {
 import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { logError } from '@/app/_lib/log-error';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
-import { EqptSelection } from '@/app/(main)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/types';
+import { EqptSelection } from '@/app/(main)/(juchu)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/types';
 
 import { getEqptNam } from '../../rfid-master/[kizaiId]/_lib/funcs';
 import { emptyEqptSet } from './datas';
