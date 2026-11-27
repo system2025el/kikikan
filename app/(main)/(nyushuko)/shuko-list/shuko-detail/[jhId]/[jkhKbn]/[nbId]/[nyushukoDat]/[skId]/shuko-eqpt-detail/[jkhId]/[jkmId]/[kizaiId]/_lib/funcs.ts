@@ -13,6 +13,7 @@ import {
   selectNyushukoDenAdjQtyForUpdate,
   updateHonbanAdjFromJizen,
   updateNyushukoDen,
+  updateNyushukoDenResultQtyByCount,
   updateResultAdjQty,
 } from '@/app/_lib/db/tables/t-nyushuko-den';
 import { selectHonbanShukoFixed, selectSagyoIdFilterNyushukoFixFlag } from '@/app/_lib/db/tables/t-nyushuko-fix';
@@ -201,20 +202,22 @@ export const delshukoResult = async (
       );
     }
 
-    const updateNyushukoDenData: NyushukoDen = {
-      juchu_head_id: shukoEqptDetailData.juchuHeadId,
-      juchu_kizai_head_id: shukoEqptDetailData.juchuKizaiHeadId,
-      juchu_kizai_meisai_id: shukoEqptDetailData.juchuKizaiMeisaiId,
-      sagyo_kbn_id: shukoEqptDetailData.sagyoKbnId,
-      sagyo_den_dat: shukoEqptDetailData.nyushukoDat,
-      sagyo_id: shukoEqptDetailData.nyushukoBashoId,
-      kizai_id: shukoEqptDetailData.kizaiId,
-      result_qty: shukoEqptDetailData.resultQty - deleteData.length,
-      upd_dat: new Date().toISOString(),
-      upd_user: userNam,
-    };
-
-    await updateNyushukoDen(updateNyushukoDenData, connection);
+    // 読取数は削除後の実績の件数で入れ直す（画面を開いたときの読取数から引くと、続けてクリアしたときや
+    // 開いている間に HT・ゲートが送信したときにずれるため）
+    await updateNyushukoDenResultQtyByCount(
+      {
+        juchu_head_id: shukoEqptDetailData.juchuHeadId,
+        juchu_kizai_head_id: shukoEqptDetailData.juchuKizaiHeadId,
+        juchu_kizai_meisai_id: shukoEqptDetailData.juchuKizaiMeisaiId,
+        sagyo_kbn_id: shukoEqptDetailData.sagyoKbnId,
+        sagyo_den_dat: shukoEqptDetailData.nyushukoDat,
+        sagyo_id: shukoEqptDetailData.nyushukoBashoId,
+        kizai_id: shukoEqptDetailData.kizaiId,
+      },
+      !!shukoEqptDetailData.ctnFlg,
+      userNam,
+      connection
+    );
 
     // 受注明細が無い伝票（受注から削除された行・ハンディが予定外に読み取った行）は、
     // 実績・補正が0になった時点で不要になるので消す
@@ -285,7 +288,7 @@ export const delshukoResult = async (
       }
     }
 
-    await await connection.query('COMMIT');
+    await connection.query('COMMIT');
     revalidatePath(
       `shuko-list/shuko-detail/${shukoEqptDetailData.juchuHeadId}/${shukoEqptDetailData.nyushukoBashoId}/${shukoEqptDetailData.nyushukoDat}/${shukoEqptDetailData.sagyoKbnId}`
     );

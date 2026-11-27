@@ -2029,6 +2029,76 @@ export const recountNyushukoDenResult = async (
 };
 
 /**
+ * 伝票1行の読取数を実績から数え直す（トランザクション内で使う）
+ * 機材詳細の実績クリアで、画面を開いたときの読取数から引くと、続けてクリアしたときや開いている間に
+ * HT・ゲートが送信したときにずれるため、削除した後の実績の件数をそのまま入れる（送信RPCと同じ考え方）
+ * @param data 伝票の主キー
+ * @param ctn コンテナの伝票か（実績は t_nyushuko_ctn_result にある）
+ * @param userNam 更新者
+ * @param connection
+ */
+export const updateNyushukoDenResultQtyByCount = async (
+  data: {
+    juchu_head_id: number;
+    juchu_kizai_head_id: number;
+    juchu_kizai_meisai_id: number;
+    sagyo_kbn_id: number;
+    sagyo_den_dat: string;
+    sagyo_id: number;
+    kizai_id: number;
+  },
+  ctn: boolean,
+  userNam: string,
+  connection: PoolClient
+) => {
+  const resultTable = ctn ? 't_nyushuko_ctn_result' : 't_nyushuko_result';
+  const query = `
+    UPDATE
+      ${SCHEMA}.t_nyushuko_den AS d
+    SET
+      result_qty = (
+        SELECT
+          count(*)
+        FROM
+          ${SCHEMA}.${resultTable} AS r
+        WHERE
+          r.juchu_head_id = d.juchu_head_id
+          AND r.juchu_kizai_head_id = d.juchu_kizai_head_id
+          AND r.juchu_kizai_meisai_id = d.juchu_kizai_meisai_id
+          AND r.sagyo_kbn_id = d.sagyo_kbn_id
+          AND r.sagyo_den_dat = d.sagyo_den_dat
+          AND r.sagyo_id = d.sagyo_id
+          AND r.kizai_id = d.kizai_id
+      )::integer
+      ,upd_dat = now()
+      ,upd_user = $8
+    WHERE
+      d.juchu_head_id = $1
+      AND d.juchu_kizai_head_id = $2
+      AND d.juchu_kizai_meisai_id = $3
+      AND d.sagyo_kbn_id = $4
+      AND d.sagyo_den_dat = $5
+      AND d.sagyo_id = $6
+      AND d.kizai_id = $7
+  `;
+
+  try {
+    await connection.query(query, [
+      data.juchu_head_id,
+      data.juchu_kizai_head_id,
+      data.juchu_kizai_meisai_id,
+      data.sagyo_kbn_id,
+      data.sagyo_den_dat,
+      data.sagyo_id,
+      data.kizai_id,
+      userNam,
+    ]);
+  } catch (e) {
+    throw new Error('[updateNyushukoDenResultQtyByCount] DBエラー:', { cause: e });
+  }
+};
+
+/**
  * 伝票1行の今の補正数を取得し、行をロックする（トランザクション内で使う）
  * 事前の補正を変える前の値を読み、本番に足し引きする差分を求めるために使う（updateHonbanAdjFromJizen）
  * @param data 伝票の主キー

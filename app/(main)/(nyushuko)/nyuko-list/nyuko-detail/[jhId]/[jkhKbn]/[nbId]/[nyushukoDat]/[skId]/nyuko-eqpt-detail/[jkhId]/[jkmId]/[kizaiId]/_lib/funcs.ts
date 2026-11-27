@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 
 import pool from '@/app/_lib/db/postgres';
 import { deleteNyushukoCtnResult } from '@/app/_lib/db/tables/t-nyushuko-ctn-result';
-import { updateNyushukoDen, updateResultAdjQty } from '@/app/_lib/db/tables/t-nyushuko-den';
+import { updateNyushukoDenResultQtyByCount, updateResultAdjQty } from '@/app/_lib/db/tables/t-nyushuko-den';
 import { selectSagyoIdFilterNyushukoFixFlag } from '@/app/_lib/db/tables/t-nyushuko-fix';
 import { deleteNyushukoResult } from '@/app/_lib/db/tables/t-nyushuko-result';
 import { selectNyushukoDetailOne } from '@/app/_lib/db/tables/v-nyushuko-den2-lst';
@@ -178,22 +178,24 @@ export const delNyukoResult = async (
       );
     }
 
-    const updateNyushukoDenData: NyushukoDen = {
-      juchu_head_id: nyukoEqptDetailData.juchuHeadId,
-      juchu_kizai_head_id: nyukoEqptDetailData.juchuKizaiHeadId,
-      juchu_kizai_meisai_id: nyukoEqptDetailData.juchuKizaiMeisaiId,
-      sagyo_kbn_id: nyukoEqptDetailData.sagyoKbnId,
-      sagyo_den_dat: nyukoEqptDetailData.nyushukoDat,
-      sagyo_id: nyukoEqptDetailData.nyushukoBashoId,
-      kizai_id: nyukoEqptDetailData.kizaiId,
-      result_qty: nyukoEqptDetailData.resultQty - deleteData.length,
-      upd_dat: new Date().toISOString(),
-      upd_user: userNam,
-    };
+    // 読取数は削除後の実績の件数で入れ直す（画面を開いたときの読取数から引くと、続けてクリアしたときや
+    // 開いている間に HT・ゲートが送信したときにずれるため）
+    await updateNyushukoDenResultQtyByCount(
+      {
+        juchu_head_id: nyukoEqptDetailData.juchuHeadId,
+        juchu_kizai_head_id: nyukoEqptDetailData.juchuKizaiHeadId,
+        juchu_kizai_meisai_id: nyukoEqptDetailData.juchuKizaiMeisaiId,
+        sagyo_kbn_id: nyukoEqptDetailData.sagyoKbnId,
+        sagyo_den_dat: nyukoEqptDetailData.nyushukoDat,
+        sagyo_id: nyukoEqptDetailData.nyushukoBashoId,
+        kizai_id: nyukoEqptDetailData.kizaiId,
+      },
+      !!nyukoEqptDetailData.ctnFlg,
+      userNam,
+      connection
+    );
 
-    await updateNyushukoDen(updateNyushukoDenData, connection);
-
-    await await connection.query('COMMIT');
+    await connection.query('COMMIT');
     revalidatePath(
       `nyuko-list/nyuko-detail/${nyukoEqptDetailData.juchuHeadId}/${nyukoEqptDetailData.nyushukoBashoId}/${nyukoEqptDetailData.nyushukoDat}/${nyukoEqptDetailData.sagyoKbnId}`
     );
