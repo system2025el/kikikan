@@ -35,19 +35,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { TextFieldElement } from 'react-hook-form-mui';
 
-import { JUCHU_KIZAI_HEAD_KBN, LOCK_SHUBETU } from '@/app/_lib/constants';
+import { JUCHU_KIZAI_HEAD_KBN } from '@/app/_lib/constants';
 import { dispColors } from '@/app/(main)/_lib/colors';
-import { toJapanTimeString } from '@/app/(main)/_lib/date-conversion';
 import { useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
-import { lockCheck, lockRelease } from '@/app/(main)/_lib/lock';
 import { permission } from '@/app/(main)/_lib/permission';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
-import { LockValues, User } from '@/app/(main)/_lib/types';
+import { User } from '@/app/(main)/_lib/types';
 import { AlertDialog } from '@/app/(main)/_ui/alert-dialog';
 import { FormDateX, RSuiteDateRangePicker } from '@/app/(main)/_ui/date';
 import { IsDirtyAlertDialog, useDirty } from '@/app/(main)/_ui/dirty-context';
 import { HonbanbiCalendar } from '@/app/(main)/_ui/honbanbi-calendar';
 import { Loading, LoadingOverlay } from '@/app/(main)/_ui/loading';
+import { useJuchuLock } from '@/app/(main)/(juchu)/_lib/use-juchu-lock';
+import { LockHolderLabel } from '@/app/(main)/(juchu)/_ui/lock-holder-label';
 import { getOyaShukoFixed } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/funcs';
 import { HonbanbiColorValues } from '@/app/(main)/(juchu)/(eq-order-detail)/eq-keep-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[oyaJuchuKizaiHeadId]/[mode]/_lib/types';
 import { delJuchuSharyoMeisais } from '@/app/(main)/(juchu)/vehicle-order-detail/[jhid]/[jshid]/[mode]/_lib/funcs';
@@ -121,7 +121,7 @@ export const Order = (props: {
     props.juchusharyoHeadDatas
   );
   // ロックデータ
-  const [lockData, setLockData] = useState<LockValues | null>(null);
+  const { lockData, acquire: acquireLock, release: releaseLock } = useJuchuLock(user);
 
   // 警告ダイアログ制御
   const [alertOpen, setAlertOpen] = useState(false);
@@ -232,8 +232,7 @@ export const Order = (props: {
     if (getValues('juchuHeadId') === 0) return true;
 
     try {
-      const lockData = await lockCheck(LOCK_SHUBETU.juchuHead, getValues('juchuHeadId'), user.name, user.email);
-      setLockData(lockData);
+      const lockData = await acquireLock(getValues('juchuHeadId'));
 
       if (!lockData) return true;
 
@@ -331,9 +330,7 @@ export const Order = (props: {
         setDirtyOpen(true);
         return;
       }
-      try {
-        await lockRelease(LOCK_SHUBETU.juchuHead, props.juchuHeadData.juchuHeadId, user.name, user.email);
-      } catch (e) {
+      if (!(await releaseLock(props.juchuHeadData.juchuHeadId))) {
         setSnackBarMessage('ロック解除に失敗しました');
         setSnackBarOpen(true);
       }
@@ -838,9 +835,7 @@ export const Order = (props: {
     setIsProcessing(true);
 
     if (result) {
-      try {
-        await lockRelease(LOCK_SHUBETU.juchuHead, props.juchuHeadData.juchuHeadId, user.name, user.email);
-      } catch (e) {
+      if (!(await releaseLock(props.juchuHeadData.juchuHeadId))) {
         setSnackBarMessage('ロック解除に失敗しました');
         setSnackBarOpen(true);
       }
@@ -954,13 +949,7 @@ export const Order = (props: {
     const asyncProcess = async () => {
       if (!user) return;
       try {
-        const lockData = await lockCheck(
-          LOCK_SHUBETU.juchuHead,
-          props.juchuHeadData.juchuHeadId,
-          user.name,
-          user.email
-        );
-        setLockData(lockData);
+        const lockData = await acquireLock(props.juchuHeadData.juchuHeadId);
         if (lockData) {
           setEdit(false);
         }
@@ -996,13 +985,7 @@ export const Order = (props: {
   return (
     <Container disableGutters sx={{ minWidth: '100%', pb: 10 }} maxWidth={'xl'}>
       <Box display={save ? 'flex' : 'none'} justifyContent={'end'} mb={1}>
-        {lockData && (
-          <Grid2 container alignItems={'center'} spacing={2} px={4}>
-            <Typography>{lockData.addDat && toJapanTimeString(new Date(lockData.addDat))}</Typography>
-            <Typography>{lockData.addUser}</Typography>
-            <Typography>編集中</Typography>
-          </Grid2>
-        )}
+        <LockHolderLabel lockData={lockData} px={4} />
         <Grid2 container alignItems={'center'} spacing={2}>
           {!edit ? <Typography>閲覧モード</Typography> : <Typography>編集モード</Typography>}
           <Button disabled={!!lockData || user?.permission.juchu === permission.juchu_ref} onClick={handleEdit}>

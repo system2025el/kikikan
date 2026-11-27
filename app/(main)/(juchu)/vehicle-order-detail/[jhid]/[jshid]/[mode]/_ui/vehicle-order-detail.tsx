@@ -35,17 +35,17 @@ import { useEffect, useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { SelectElement, TextFieldElement } from 'react-hook-form-mui';
 
-import { LOCK_SHUBETU } from '@/app/_lib/constants';
-import { toJapanTimeString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
+import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
-import { lockCheck, lockRelease } from '@/app/(main)/_lib/lock';
 import { permission } from '@/app/(main)/_lib/permission';
-import { LockValues, User } from '@/app/(main)/_lib/types';
+import { User } from '@/app/(main)/_lib/types';
 import { CloseMasterDialogButton } from '@/app/(main)/_ui/buttons';
 import { DateTime } from '@/app/(main)/_ui/date';
 import { IsDirtyAlertDialog, useDirty } from '@/app/(main)/_ui/dirty-context';
 import { selectNone, SelectTypes } from '@/app/(main)/_ui/form-box';
 import { LoadingOverlay } from '@/app/(main)/_ui/loading';
+import { useJuchuLock } from '@/app/(main)/(juchu)/_lib/use-juchu-lock';
+import { LockHolderLabel } from '@/app/(main)/(juchu)/_ui/lock-holder-label';
 import { DetailOerValues } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/types';
 import {
   IdoJuchuKizaiMeisaiValues,
@@ -120,7 +120,7 @@ const VehicleOrderDetail = ({
   // 編集モード(true:編集、false:閲覧)
   const [editable, setEditable] = useState(edit);
   // ロックデータ
-  const [lockData, setLockData] = useState<LockValues | null>(null);
+  const { lockData, setLockData, acquire: acquireLock, release: releaseLock } = useJuchuLock(user);
   // 編集内容が未保存ダイアログ制御
   const [dirtyOpen, setDirtyOpen] = useState(false);
   // ロック中ダイアログ制御
@@ -173,8 +173,7 @@ const VehicleOrderDetail = ({
   const lock = async () => {
     if (!user) return;
     try {
-      const lockData = await lockCheck(LOCK_SHUBETU.juchuHead, getValues('juchuHeadId'), user.name, user.email);
-      setLockData(lockData);
+      const lockData = await acquireLock(getValues('juchuHeadId'));
 
       if (!lockData) return true;
 
@@ -313,9 +312,7 @@ const VehicleOrderDetail = ({
         setDirtyOpen(true);
         return;
       }
-      try {
-        await lockRelease(LOCK_SHUBETU.juchuHead, juchuHead.juchuHeadId, user.name, user.email);
-      } catch (e) {
+      if (!(await releaseLock(juchuHead.juchuHeadId))) {
         setSnackBarMessage('ロック解除に失敗しました');
         setSnackBarOpen(true);
       }
@@ -344,9 +341,7 @@ const VehicleOrderDetail = ({
     setIsProcessing(true);
 
     if (result) {
-      try {
-        await lockRelease(LOCK_SHUBETU.juchuHead, juchuHead.juchuHeadId, user.name, user.email);
-      } catch (e) {
+      if (!(await releaseLock(juchuHead.juchuHeadId))) {
         setSnackBarMessage('ロック解除に失敗しました');
         setSnackBarOpen(true);
       }
@@ -432,8 +427,7 @@ const VehicleOrderDetail = ({
 
     const asyncProcess = async () => {
       try {
-        const lockData = await lockCheck(LOCK_SHUBETU.juchuHead, juchuHead.juchuHeadId, user.name, user.email);
-        setLockData(lockData);
+        const lockData = await acquireLock(juchuHead.juchuHeadId);
         if (lockData) {
           setEditable(false);
         }
@@ -470,13 +464,7 @@ const VehicleOrderDetail = ({
       {isLoading && <LoadingOverlay />}
       <form onSubmit={handleSubmit(onSubmit)}>
         <Grid2 container spacing={4} display={'flex'} justifyContent={'end'} mb={1}>
-          {lockData && (
-            <Grid2 container alignItems={'center'} spacing={2}>
-              <Typography>{lockData.addDat && toJapanTimeString(new Date(lockData.addDat))}</Typography>
-              <Typography>{lockData.addUser}</Typography>
-              <Typography>編集中</Typography>
-            </Grid2>
-          )}
+          <LockHolderLabel lockData={lockData} />
           <Grid2 container alignItems={'center'} spacing={1}>
             {!editable ? <Typography>閲覧モード</Typography> : <Typography>編集モード</Typography>}
             <Button disabled={!!lockData || juchuHead.juchuHeadId === 0} onClick={handleEdit}>
