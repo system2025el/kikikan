@@ -2,10 +2,11 @@ import { Typography } from '@mui/material';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '../_lib/funcs';
-import { permission } from '../_lib/permission';
-import { getCustomerSelection } from '../(masters)/_lib/funcs';
-import { getSectionShortSelections } from '../(masters)/sections-master/_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/funcs';
+import { permission } from '@/app/(main)/_lib/permission';
+import { getCustomerSelection } from '@/app/(main)/(masters)/_lib/funcs';
+import { getSectionShortSelections } from '@/app/(main)/(masters)/sections-master/_lib/funcs';
+
 import { ShukoList } from './_ui/shuko-list';
 
 export const metadata: Metadata = {

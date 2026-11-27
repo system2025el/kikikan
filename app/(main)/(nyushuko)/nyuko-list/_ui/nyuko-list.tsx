@@ -18,10 +18,11 @@ import {
 import { useEffect, useState } from 'react';
 import { CheckboxButtonGroup, Controller, RadioButtonGroup, TextFieldElement, useForm } from 'react-hook-form-mui';
 
-import { User } from '../../_lib/types';
-import { FormDateX } from '../../_ui/date';
-import { SelectTypes } from '../../_ui/form-box';
-import { Loading } from '../../_ui/loading';
+import { User } from '@/app/(main)/_lib/types';
+import { FormDateX } from '@/app/(main)/_ui/date';
+import { SelectTypes } from '@/app/(main)/_ui/form-box';
+import { Loading } from '@/app/(main)/_ui/loading';
+
 import { radioData } from '../_lib/datas';
 import { getNyukoList, getPdfData } from '../_lib/funcs';
 import { buildNyukoListQuery, parseNyukoListQuery } from '../_lib/search-params';

@@ -20,8 +20,8 @@ import { permission } from '@/app/(main)/_lib/permission';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
 import { User } from '@/app/(main)/_lib/types';
 import { LightTooltipWithText } from '@/app/(main)/(masters)/_ui/tables';
-import { buildNyukoListPath } from '@/app/(main)/nyuko-list/_lib/search-params';
-import { buildShukoListPath } from '@/app/(main)/shuko-list/_lib/search-params';
+import { buildNyukoListPath } from '@/app/(main)/(nyushuko)/nyuko-list/_lib/search-params';
+import { buildShukoListPath } from '@/app/(main)/(nyushuko)/shuko-list/_lib/search-params';
 
 import { LoanJuchu, LoanStockTableValues, LoanUseTableValues } from '../_lib/types';
 

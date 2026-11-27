@@ -16,13 +16,13 @@ import { useRouter } from 'next/navigation';
 import { Dispatch, SetStateAction, useState } from 'react';
 
 import { BASHO_ID, FIX_STS, JUCHU_KIZAI_HEAD_KBN, SAGYO_KBN_ID } from '@/app/_lib/constants';
+import { dispColors, fixStsColors, sagyoKbnColors } from '@/app/(main)/_lib/colors';
+import { toJapanTimeString } from '@/app/(main)/_lib/date-conversion';
+import { permission } from '@/app/(main)/_lib/permission';
+import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
+import { User } from '@/app/(main)/_lib/types';
+import { LoadingOverlay } from '@/app/(main)/_ui/loading';
 
-import { dispColors, fixStsColors, sagyoKbnColors } from '../../_lib/colors';
-import { toJapanTimeString } from '../../_lib/date-conversion';
-import { permission } from '../../_lib/permission';
-import { openOrFocusTab } from '../../_lib/tab-focus';
-import { User } from '../../_lib/types';
-import { LoadingOverlay } from '../../_ui/loading';
 import { buildShukoListPath } from '../../shuko-list/_lib/search-params';
 import { NyukoTableValues } from '../_lib/types';
 

@@ -19,11 +19,12 @@ import {
 import { useEffect, useState } from 'react';
 import { CheckboxButtonGroup, Controller, RadioButtonGroup, TextFieldElement, useForm } from 'react-hook-form-mui';
 
-import { permission } from '../../_lib/permission';
-import { User } from '../../_lib/types';
-import { FormDateX } from '../../_ui/date';
-import { SelectTypes } from '../../_ui/form-box';
-import { Loading } from '../../_ui/loading';
+import { permission } from '@/app/(main)/_lib/permission';
+import { User } from '@/app/(main)/_lib/types';
+import { FormDateX } from '@/app/(main)/_ui/date';
+import { SelectTypes } from '@/app/(main)/_ui/form-box';
+import { Loading } from '@/app/(main)/_ui/loading';
+
 import { radioData } from '../_lib/datas';
 import { getPdfData, getShukoList } from '../_lib/funcs';
 import { buildShukoListQuery, parseShukoListQuery } from '../_lib/search-params';

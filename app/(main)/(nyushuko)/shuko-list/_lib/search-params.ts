@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 
-import { toJapanYMDString } from '../../_lib/date-conversion';
+import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
+
 import { ShukoListSearchValues } from './types';
 
 /** 検索条件の既定値。他画面からクエリを組み立てるときの土台にも使う */
