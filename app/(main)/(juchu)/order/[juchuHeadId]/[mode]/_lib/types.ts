@@ -212,69 +212,6 @@ export const CopyDialogSchema = z
 
 export type CopyDialogValue = z.infer<typeof CopyDialogSchema>;
 
-export type CopyJuchuKizaiHeadValue = {
-  juchuHeadId: number;
-  mem: string | null;
-  headNam: string | null;
-  kicsShukoDat: Date | null;
-  kicsNyukoDat: Date | null;
-  yardShukoDat: Date | null;
-  yardNyukoDat: Date | null;
-  juchuKizaiHeadKbn: number;
-  juchuKizaiHeadId: number;
-  juchuHonbanbiQty: number | null;
-  nebikiAmt: number | null;
-  nebikiRat: number | null;
-};
-
-export type CopyJuchuKizaiHonbanbiValues = {
-  juchuHeadId: number;
-  juchuKizaiHeadId: number;
-  juchuHonbanbiShubetuId: number;
-  juchuHonbanbiDat: Date;
-  mem: string | null;
-  juchuHonbanbiAddQty: number | null;
-};
-
-export type CopyJuchuKizaiMeisaiValues = {
-  juchuHeadId: number;
-  juchuKizaiHeadId: number;
-  juchuKizaiMeisaiId: number;
-  mShozokuId: number;
-  shozokuId: number;
-  mem: string | null;
-  mem2: string | null;
-  kizaiId: number;
-  kizaiTankaAmt: number;
-  kizaiNam: string;
-  planKizaiQty: number;
-  planYobiQty: number;
-  planQty: number;
-  dspOrdNum: number;
-  indentNum: number;
-  delFlag: boolean;
-  saveFlag: boolean;
-};
-
-export type CopyIdoJuchuKizaiMeisaiValues = {
-  juchuHeadId: number;
-  juchuKizaiHeadId: number;
-  idoDenId: number | null;
-  sagyoDenDat: Date | null;
-  sagyoSijiId: number | null;
-  mShozokuId: number;
-  shozokuId: number;
-  shozokuNam: string;
-  kizaiId: number;
-  kizaiNam: string;
-  kizaiQty: number;
-  planKizaiQty: number;
-  planYobiQty: number;
-  planQty: number;
-  delFlag: boolean;
-  saveFlag: boolean;
-};
-
 export type UsersValue = {
   tantouNam: string;
   mailAdr: string;

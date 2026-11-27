@@ -8,21 +8,12 @@ import { BASHO_ID, HONBANBI_SHUBETU_ID, JUCHU_KIZAI_HEAD_KBN, SAGYO_KBN_ID } fro
 import pool from '@/app/_lib/db/postgres';
 import { selectMeisaiEqts, selectOneEqpt } from '@/app/_lib/db/tables/m-kizai';
 import { selectBundledEqptIds, selectSetOptions } from '@/app/_lib/db/tables/m-kizai-set';
-import {
-  deleteIdoDenJuchu,
-  insertIdoDenJuchu,
-  selectIdoDenJuchuMaxId,
-  updateIdoDenJuchu,
-} from '@/app/_lib/db/tables/t-ido-den-juchu';
+import { deleteIdoDenJuchu, updateIdoDenJuchu } from '@/app/_lib/db/tables/t-ido-den-juchu';
 import {
   deleteAllJuchuContainerMeisaiShozoku,
   selectJuchuContainerMeisaiRowsTx,
 } from '@/app/_lib/db/tables/t-juchu-ctn-meisai';
-import {
-  insertJuchuKizaiHead,
-  selectJuchuKizaiHead,
-  updateJuchuKizaiHead,
-} from '@/app/_lib/db/tables/t-juchu-kizai-head';
+import { selectJuchuKizaiHead, updateJuchuKizaiHead } from '@/app/_lib/db/tables/t-juchu-kizai-head';
 import { insertHonbanbi, selectHonbanbi, updateNyushukoHonbanbi } from '@/app/_lib/db/tables/t-juchu-kizai-honbanbi';
 import {
   deleteJuchuKizaiJizen,
@@ -31,7 +22,6 @@ import {
 } from '@/app/_lib/db/tables/t-juchu-kizai-jizen';
 import {
   deleteJuchuKizaiMeisai,
-  insertJuchuKizaiMeisai,
   selectJuchuKizaiMeisaiKizaiTanka,
   selectJuchuKizaiMeisaiMaxIdWithDenTx,
   updateJuchuKizaiMeisai,
@@ -77,6 +67,13 @@ import { syncNyukoCtnAfterDelete } from '@/app/(main)/_lib/ctn-nyuko-funcs';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getRange, getReturnUseRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
 import { expandHonbanbiTemplate, getHonbanbiTemplate } from '@/app/(main)/_lib/honbanbi-funcs';
+import {
+  addIdoDenJuchu,
+  addJuchuKizaiHead,
+  addJuchuKizaiMeisai,
+  addNyushukoDen,
+  getIdoDenJuchuMaxId,
+} from '@/app/(main)/(juchu)/_lib/juchu-kizai-funcs';
 import {
   addAllHonbanbi,
   addJuchuKizaiNyushuko,
@@ -147,43 +144,6 @@ export const getJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHeadId: n
       yardNyukoDat: juchuDate.yardNyukoDat ? new Date(juchuDate.yardNyukoDat) : null,
     };
     return jucuKizaiHeadData;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * メイン受注機材ヘッダー新規追加
- * @param juchuKizaiHeadId 受注機材ヘッダーid
- * @param juchuKizaiHeadData 受注機材ヘッダーデータ
- * @param dspOrdNum 表示順
- * @param userNam ユーザー名
- * @returns
- */
-const addJuchuKizaiHead = async (
-  juchuKizaiHeadId: number,
-  juchuKizaiHeadData: JuchuKizaiHeadValues,
-  juchuKizaiHeadKbn: number,
-  userNam: string,
-  connection: PoolClient
-) => {
-  const newData: JuchuKizaiHead = {
-    juchu_head_id: juchuKizaiHeadData.juchuHeadId,
-    juchu_kizai_head_id: juchuKizaiHeadId,
-    juchu_kizai_head_kbn: juchuKizaiHeadKbn,
-    juchu_honbanbi_qty: juchuKizaiHeadData.juchuHonbanbiQty,
-    nebiki_amt: juchuKizaiHeadData.nebikiAmt,
-    nebiki_rat: juchuKizaiHeadData.nebikiRat,
-    mem: juchuKizaiHeadData.mem,
-    head_nam: juchuKizaiHeadData.headNam,
-    oya_juchu_kizai_head_id: null,
-    ht_kbn: 0,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-  };
-  try {
-    await insertJuchuKizaiHead(newData, connection);
   } catch (e) {
     logError(e);
     throw e;
@@ -425,43 +385,6 @@ export const getJuchuKizaiLockReloadData = async (juchuHeadId: number, juchuKiza
 };
 
 /**
- * メイン受注機材明細新規追加
- * @param juchuKizaiMeisaiData 受注機材明細データ
- * @param userNam ユーザー名
- * @returns
- */
-const addJuchuKizaiMeisai = async (
-  juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[],
-  userNam: string,
-  connection: PoolClient
-) => {
-  const newData: JuchuKizaiMeisai[] = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    kizai_id: d.kizaiId,
-    kizai_tanka_amt: d.kizaiTankaAmt,
-    plan_kizai_qty: d.planKizaiQty,
-    plan_yobi_qty: d.planYobiQty,
-    mem: d.mem,
-    mem2: d.mem2,
-    keep_qty: null,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-    shozoku_id: d.shozokuId,
-    dsp_ord_num: d.dspOrdNum,
-    indent_num: d.indentNum,
-  }));
-
-  try {
-    await insertJuchuKizaiMeisai(newData, connection);
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
  * メイン受注機材明細更新
  * @param juchuKizaiMeisaiData 受注機材明細データ
  * @param userNam ユーザー名
@@ -639,103 +562,6 @@ const delJuchuKizaiMeisai = async (juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[
 //     throw e;
 //   }
 // };
-
-/**
- * 入出庫伝票新規追加
- * @param juchuKizaiHeadData 受注機材ヘッダーデータ
- * @param juchuKizaiMeisaiData 受注機材明細データ
- * @param userNam ユーザー名
- * @returns
- */
-const addNyushukoDen = async (
-  juchuKizaiHeadData: JuchuKizaiHeadValues,
-  juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[],
-  userNam: string,
-  connection: PoolClient
-) => {
-  const newShukoStandbyData: NyushukoDen[] = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    sagyo_kbn_id: SAGYO_KBN_ID.shukoPicking,
-    sagyo_den_dat:
-      d.shozokuId === BASHO_ID.kics
-        ? juchuKizaiHeadData.kicsShukoDat!.toISOString()
-        : juchuKizaiHeadData.yardShukoDat!.toISOString(),
-    sagyo_id: d.shozokuId,
-    kizai_id: d.kizaiId,
-    plan_qty: d.planQty,
-    dsp_ord_num: d.dspOrdNum,
-    indent_num: d.indentNum,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-  }));
-
-  const newShukoCheckData: NyushukoDen[] = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    sagyo_kbn_id: SAGYO_KBN_ID.shukoConfirmation,
-    sagyo_den_dat:
-      d.shozokuId === BASHO_ID.kics
-        ? juchuKizaiHeadData.kicsShukoDat!.toISOString()
-        : juchuKizaiHeadData.yardShukoDat!.toISOString(),
-    sagyo_id: d.shozokuId,
-    kizai_id: d.kizaiId,
-    plan_qty: d.planQty,
-    dsp_ord_num: d.dspOrdNum,
-    indent_num: d.indentNum,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-  }));
-
-  const newNyukoCheckData: NyushukoDen[] = juchuKizaiMeisaiData.map((d) => ({
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-    sagyo_kbn_id: SAGYO_KBN_ID.nyukoCount,
-    // sagyo_den_dat:
-    //   d.shozokuId === BASHO_ID.kics
-    //     ? juchuKizaiHeadData.kicsNyukoDat!.toISOString()
-    //     : juchuKizaiHeadData.yardNyukoDat!.toISOString(),
-    sagyo_den_dat:
-      juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat && d.mShozokuId === BASHO_ID.kics
-        ? juchuKizaiHeadData.kicsNyukoDat.toISOString()
-        : juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat && d.mShozokuId === BASHO_ID.yard
-          ? juchuKizaiHeadData.yardNyukoDat.toISOString()
-          : juchuKizaiHeadData.kicsNyukoDat && !juchuKizaiHeadData.yardNyukoDat
-            ? juchuKizaiHeadData.kicsNyukoDat.toISOString()
-            : !juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat
-              ? juchuKizaiHeadData.yardNyukoDat.toISOString()
-              : '',
-    // sagyo_id: d.shozokuId,
-    sagyo_id:
-      juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat && d.mShozokuId === BASHO_ID.kics
-        ? BASHO_ID.kics
-        : juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat && d.mShozokuId === BASHO_ID.yard
-          ? BASHO_ID.yard
-          : juchuKizaiHeadData.kicsNyukoDat && !juchuKizaiHeadData.yardNyukoDat
-            ? BASHO_ID.kics
-            : !juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat
-              ? BASHO_ID.yard
-              : BASHO_ID.others,
-    kizai_id: d.kizaiId,
-    plan_qty: d.planQty,
-    dsp_ord_num: d.dspOrdNum,
-    indent_num: d.indentNum,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-  }));
-
-  const mergeData = [...newShukoStandbyData, ...newShukoCheckData, ...newNyukoCheckData];
-
-  try {
-    await insertNyushukoDen(mergeData, connection);
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
 
 /**
  * 出庫伝票新規追加
@@ -1670,77 +1496,6 @@ export const getShukoResultKizaiCount = async (juchuKizaiMeisaiData: JuchuKizaiM
     );
 
     return (rows[0]?.kizai_cnt as number | undefined) ?? 0;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 移動伝票受注id最大値取得
- * @returns 移動伝票受注id最大値
- */
-const getIdoDenJuchuMaxId = async () => {
-  try {
-    const { data, error } = await selectIdoDenJuchuMaxId();
-    if (error) {
-      if (error.code === 'PGRST116') {
-        return null;
-      }
-      throw error;
-    }
-    return data.ido_den_id;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 移動伝票受注新規追加
- * @param newIdoDenId 新規移動伝票受注id
- * @param idoKizaiData 移動伝票受注データ
- * @param userNam ユーザー名
- * @returns
- */
-const addIdoDenJuchu = async (
-  newIdoDenId: number,
-  idoKizaiData: IdoJuchuKizaiMeisaiValues[],
-  userNam: string,
-  connection: PoolClient
-) => {
-  const newLoadData: IdoDenJuchu[] = idoKizaiData.map((d, index) => ({
-    ido_den_id: newIdoDenId + index,
-    sagyo_den_dat: toJapanYMDString(d.sagyoDenDat as Date, '-'),
-    sagyo_siji_id: d.mShozokuId,
-    sagyo_id: d.mShozokuId,
-    sagyo_kbn_id: SAGYO_KBN_ID.idoShuko,
-    kizai_id: d.kizaiId,
-    plan_qty: d.planQty,
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-  }));
-
-  const newUnloadData: IdoDenJuchu[] = idoKizaiData.map((d, index) => ({
-    ido_den_id: newIdoDenId + index,
-    sagyo_den_dat: toJapanYMDString(d.sagyoDenDat as Date, '-'),
-    sagyo_siji_id: d.mShozokuId,
-    sagyo_id: d.mShozokuId === BASHO_ID.kics ? BASHO_ID.yard : BASHO_ID.kics,
-    sagyo_kbn_id: SAGYO_KBN_ID.idoNyuko,
-    kizai_id: d.kizaiId,
-    plan_qty: d.planQty,
-    juchu_head_id: d.juchuHeadId,
-    juchu_kizai_head_id: d.juchuKizaiHeadId,
-    add_dat: new Date().toISOString(),
-    add_user: userNam,
-  }));
-
-  const mergeData = [...newLoadData, ...newUnloadData];
-
-  try {
-    await insertIdoDenJuchu(mergeData, connection);
   } catch (e) {
     logError(e);
     throw e;
