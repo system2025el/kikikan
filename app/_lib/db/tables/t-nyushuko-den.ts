@@ -439,6 +439,80 @@ export const upsertNyushukoDen = async (data: NyushukoDen[], connection: PoolCli
   }
 };
 
+/** 出庫（ピッキング・最終確認）の作業区分 */
+const SHUKO_KBN = [SAGYO_KBN_ID.shukoPicking, SAGYO_KBN_ID.shukoConfirmation];
+/** 入庫の作業区分 */
+const NYUKO_KBN = [SAGYO_KBN_ID.nyukoCount];
+
+/**
+ * 入出庫伝票を条件で削除する（下の「条件を変えただけの削除関数」の共通処理）
+ * 受注ヘッダー・受注機材ヘッダーは必ず条件に入れる（書き忘れで消す範囲が広がらないように）。それ以外は指定したものだけ入れる
+ * @param fnName 呼び出し元の関数名（エラー文に使う）
+ * @param cond 条件
+ * @param cond.juchuKizaiMeisaiId 受注機材明細id
+ * @param cond.kizaiIds 機材id（1件でも配列で渡す）
+ * @param cond.sagyoKbnIds 作業区分（省略すると全作業区分）
+ * @param cond.sagyoId 作業場所
+ * @param cond.ctnOnly true ならコンテナ機材（m_kizai.ctn_flg = 1）の行だけ
+ * @param connection
+ */
+const deleteDenWhere = async (
+  fnName: string,
+  cond: {
+    juchuHeadId: number;
+    juchuKizaiHeadId: number;
+    juchuKizaiMeisaiId?: number;
+    kizaiIds?: number[];
+    sagyoKbnIds?: number[];
+    sagyoId?: number;
+    ctnOnly?: boolean;
+  },
+  connection: PoolClient
+) => {
+  const values: (number | number[])[] = [cond.juchuHeadId, cond.juchuKizaiHeadId];
+  const where = ['d.juchu_head_id = $1', 'd.juchu_kizai_head_id = $2'];
+  const add = (sql: (n: number) => string, value: number | number[]) => {
+    values.push(value);
+    where.push(sql(values.length));
+  };
+  if (cond.juchuKizaiMeisaiId !== undefined) add((n) => `d.juchu_kizai_meisai_id = $${n}`, cond.juchuKizaiMeisaiId);
+  if (cond.kizaiIds !== undefined) add((n) => `d.kizai_id = ANY($${n})`, cond.kizaiIds);
+  if (cond.sagyoKbnIds !== undefined) add((n) => `d.sagyo_kbn_id = ANY($${n})`, cond.sagyoKbnIds);
+  if (cond.sagyoId !== undefined) add((n) => `d.sagyo_id = $${n}`, cond.sagyoId);
+  if (cond.ctnOnly) where.push('k.kizai_id = d.kizai_id', 'k.ctn_flg = 1');
+
+  const query = `
+    DELETE FROM
+      ${SCHEMA}.t_nyushuko_den AS d
+    ${cond.ctnOnly ? `USING ${SCHEMA}.m_kizai AS k` : ''}
+    WHERE
+      ${where.join('\n      AND ')}
+  `;
+
+  try {
+    await connection.query(query, values);
+  } catch (e) {
+    throw new Error(`[${fnName}] DBエラー:`, { cause: e });
+  }
+};
+
+/**
+ * 明細単位の削除条件（受注ヘッダー・受注機材ヘッダー・明細・機材）
+ * @param data 伝票のキー
+ * @returns deleteDenWhere の条件
+ */
+const toMeisaiCond = (data: {
+  juchu_head_id: number;
+  juchu_kizai_head_id: number;
+  juchu_kizai_meisai_id: number;
+  kizai_id: number;
+}) => ({
+  juchuHeadId: data.juchu_head_id,
+  juchuKizaiHeadId: data.juchu_kizai_head_id,
+  juchuKizaiMeisaiId: data.juchu_kizai_meisai_id,
+  kizaiIds: [data.kizai_id],
+});
+
 /**
  * KICS/YARD入庫伝票全削除
  * @param juchuHeadId 受注ヘッダーid
@@ -451,25 +525,12 @@ export const deleteAllKicsOrYardNyukoDen = async (
   juchuKizaiHeadId: number,
   sagyoId: number,
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-      AND sagyo_id = $3
-      AND sagyo_kbn_id = $4
-  `;
-
-  const values = [juchuHeadId, juchuKizaiHeadId, sagyoId, 30];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteAllKicsOrYardNyukoDen] DBエラー:', { cause: e });
-  }
-};
+) =>
+  deleteDenWhere(
+    'deleteAllKicsOrYardNyukoDen',
+    { juchuHeadId, juchuKizaiHeadId, sagyoKbnIds: NYUKO_KBN, sagyoId },
+    connection
+  );
 
 /**
  * コンテナの出庫伝票（ピッキング・最終確認）の作業日時を更新（作業場所単位）
@@ -580,29 +641,12 @@ export const deleteAllShukoCtnDenBasho = async (
   juchuKizaiHeadId: number,
   sagyoId: number,
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den AS d
-    USING
-      ${SCHEMA}.m_kizai AS k
-    WHERE
-      k.kizai_id = d.kizai_id
-      AND k.ctn_flg = 1
-      AND d.juchu_head_id = $1
-      AND d.juchu_kizai_head_id = $2
-      AND d.sagyo_id = $3
-      AND d.sagyo_kbn_id = ANY($4)
-  `;
-
-  const values = [juchuHeadId, juchuKizaiHeadId, sagyoId, [10, 20]];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteAllShukoCtnDenBasho] DBエラー:', { cause: e });
-  }
-};
+) =>
+  deleteDenWhere(
+    'deleteAllShukoCtnDenBasho',
+    { juchuHeadId, juchuKizaiHeadId, sagyoKbnIds: SHUKO_KBN, sagyoId, ctnOnly: true },
+    connection
+  );
 
 /**
  * コンテナ1件の出庫伝票（ピッキング・最終確認）を削除（作業場所単位）
@@ -614,27 +658,19 @@ export const deleteShukoCtnDen = async (
   data: { juchuHeadId: number; juchuKizaiHeadId: number; juchuKizaiMeisaiId: number; kizaiId: number },
   sagyoId: number,
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-      AND juchu_kizai_meisai_id = $3
-      AND kizai_id = $4
-      AND sagyo_id = $5
-      AND sagyo_kbn_id = ANY($6)
-  `;
-
-  const values = [data.juchuHeadId, data.juchuKizaiHeadId, data.juchuKizaiMeisaiId, data.kizaiId, sagyoId, [10, 20]];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteShukoCtnDen] DBエラー:', { cause: e });
-  }
-};
+) =>
+  deleteDenWhere(
+    'deleteShukoCtnDen',
+    {
+      juchuHeadId: data.juchuHeadId,
+      juchuKizaiHeadId: data.juchuKizaiHeadId,
+      juchuKizaiMeisaiId: data.juchuKizaiMeisaiId,
+      kizaiIds: [data.kizaiId],
+      sagyoKbnIds: SHUKO_KBN,
+      sagyoId,
+    },
+    connection
+  );
 
 /**
  * コンテナの出庫チェック伝票（sagyo_kbn_id = 20）取得（トランザクション内。採番用）
@@ -862,26 +898,12 @@ export const deleteAllKicsOrYardShukoCtnDen = async (
   kizaiIds: number[],
   sagyoId: number,
   connection: PoolClient
-) => {
-  const query = `
-      DELETE FROM
-        ${SCHEMA}.t_nyushuko_den
-      WHERE
-        juchu_head_id = $1
-        AND juchu_kizai_head_id = $2
-        AND kizai_id = ANY($3)
-        AND sagyo_id = $4
-        AND sagyo_kbn_id = ANY($5)
-    `;
-
-  const values = [juchuHeadId, juchuKizaiHeadId, kizaiIds, sagyoId, [10, 20]];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteAllKicsOrYardCtnShukoDen] DBエラー:', { cause: e });
-  }
-};
+) =>
+  deleteDenWhere(
+    'deleteAllKicsOrYardShukoCtnDen',
+    { juchuHeadId, juchuKizaiHeadId, kizaiIds, sagyoKbnIds: SHUKO_KBN, sagyoId },
+    connection
+  );
 
 /**
  * 入出庫伝票削除
@@ -893,25 +915,7 @@ export const deleteAllKicsOrYardShukoCtnDen = async (
 export const deleteNyushukoDen = async (
   data: { juchu_head_id: number; juchu_kizai_head_id: number; juchu_kizai_meisai_id: number; kizai_id: number },
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-      AND juchu_kizai_meisai_id = $3
-      AND kizai_id = $4
-  `;
-
-  const values = [data.juchu_head_id, data.juchu_kizai_head_id, data.juchu_kizai_meisai_id, data.kizai_id];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteNyushukoDen] DBエラー:', { cause: e });
-  }
-};
+) => deleteDenWhere('deleteNyushukoDen', toMeisaiCond(data), connection);
 
 /**
  * 受注削除として予定数0で残す出庫伝票行の条件（d は対象の伝票行）
@@ -1768,26 +1772,7 @@ export const deleteShukoDen = async (
     kizai_id: number;
   },
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-      AND juchu_kizai_meisai_id = $3
-      AND kizai_id = $4
-      AND sagyo_kbn_id = ANY($5)
-  `;
-
-  const values = [data.juchu_head_id, data.juchu_kizai_head_id, data.juchu_kizai_meisai_id, data.kizai_id, [10, 20]];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteShukoDen] DBエラー:', { cause: e });
-  }
-};
+) => deleteDenWhere('deleteShukoDen', { ...toMeisaiCond(data), sagyoKbnIds: SHUKO_KBN }, connection);
 
 /**
  * 入庫伝票削除
@@ -1802,26 +1787,7 @@ export const deleteNyukoDen = async (
     kizai_id: number;
   },
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-      AND juchu_kizai_meisai_id = $3
-      AND sagyo_kbn_id = $4
-      AND kizai_id = $5
-  `;
-
-  const values = [data.juchu_head_id, data.juchu_kizai_head_id, data.juchu_kizai_meisai_id, 30, data.kizai_id];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteNyukoDen] DBエラー:', { cause: e });
-  }
-};
+) => deleteDenWhere('deleteNyukoDen', { ...toMeisaiCond(data), sagyoKbnIds: NYUKO_KBN }, connection);
 
 /**
  * 入庫伝票削除(KICS/YARD)
@@ -1837,34 +1803,12 @@ export const deleteKicsOrYardNyukoDen = async (
     sagyo_id: number;
   },
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-      AND juchu_kizai_meisai_id = $3
-      AND sagyo_kbn_id = $4
-      AND kizai_id = $5
-      AND sagyo_id = $6
-  `;
-
-  const values = [
-    data.juchu_head_id,
-    data.juchu_kizai_head_id,
-    data.juchu_kizai_meisai_id,
-    30,
-    data.kizai_id,
-    data.sagyo_id,
-  ];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteKicsOrYardNyukoDen] DBエラー:', { cause: e });
-  }
-};
+) =>
+  deleteDenWhere(
+    'deleteKicsOrYardNyukoDen',
+    { ...toMeisaiCond(data), sagyoKbnIds: NYUKO_KBN, sagyoId: data.sagyo_id },
+    connection
+  );
 
 /**
  * 入出庫伝票補正数更新
@@ -1937,23 +1881,7 @@ export const deleteNyushukoDenFromOrder = async (
   juchuHeadId: number,
   juchuKizaiHeadId: number,
   connection: PoolClient
-) => {
-  const query = `
-    DELETE FROM
-      ${SCHEMA}.t_nyushuko_den
-    WHERE
-      juchu_head_id = $1
-      AND juchu_kizai_head_id = $2
-  `;
-
-  const values = [juchuHeadId, juchuKizaiHeadId];
-
-  try {
-    await connection.query(query, values);
-  } catch (e) {
-    throw new Error('[deleteNyushukoDenFromOrder] DBエラー:', { cause: e });
-  }
-};
+) => deleteDenWhere('deleteNyushukoDenFromOrder', { juchuHeadId, juchuKizaiHeadId }, connection);
 
 /**
  * 出庫伝票の読取数を実績から数え直す（受注・作業区分・日時・作業場所・機材の伝票すべて）
