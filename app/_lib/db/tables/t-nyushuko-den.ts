@@ -303,10 +303,21 @@ const deleteDenWhere = async (
     values.push(value);
     where.push(sql(values.length));
   };
-  if (cond.juchuKizaiMeisaiId !== undefined) add((n) => `d.juchu_kizai_meisai_id = $${n}`, cond.juchuKizaiMeisaiId);
-  if (cond.kizaiIds !== undefined) add((n) => `d.kizai_id = ANY($${n})`, cond.kizaiIds);
-  if (cond.sagyoKbnIds !== undefined) add((n) => `d.sagyo_kbn_id = ANY($${n})`, cond.sagyoKbnIds);
-  if (cond.sagyoId !== undefined) add((n) => `d.sagyo_id = $${n}`, cond.sagyoId);
+  // 条件は「キーを渡したか」で入れる。渡したのに値が空（取り損ね）のときは、条件を外すと消す範囲が広がるので例外にする
+  const required = <T>(key: keyof typeof cond, value: T | null | undefined): T => {
+    if (value === undefined || value === null) {
+      throw new Error(`[${fnName}] 削除条件 ${String(key)} が空です`);
+    }
+    return value;
+  };
+  if ('juchuKizaiMeisaiId' in cond)
+    add((n) => `d.juchu_kizai_meisai_id = $${n}`, required('juchuKizaiMeisaiId', cond.juchuKizaiMeisaiId));
+  if ('kizaiIds' in cond) add((n) => `d.kizai_id = ANY($${n})`, required('kizaiIds', cond.kizaiIds));
+  if ('sagyoKbnIds' in cond) add((n) => `d.sagyo_kbn_id = ANY($${n})`, required('sagyoKbnIds', cond.sagyoKbnIds));
+  if ('sagyoId' in cond) add((n) => `d.sagyo_id = $${n}`, required('sagyoId', cond.sagyoId));
+  if (cond.juchuHeadId == null || cond.juchuKizaiHeadId == null) {
+    throw new Error(`[${fnName}] 削除条件の受注ヘッダー・受注機材ヘッダーが空です`);
+  }
   if (cond.ctnOnly) where.push('k.kizai_id = d.kizai_id', 'k.ctn_flg = 1');
 
   const query = `

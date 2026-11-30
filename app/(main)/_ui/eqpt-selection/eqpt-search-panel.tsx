@@ -137,7 +137,7 @@ export const EqptSearchPanel = ({
                 <TextFieldElement name="query" control={control} />
               </Stack>
               <Box alignSelf={'end'}>
-                <Button type="submit" loading={isLoading}>
+                <Button type="submit" loading={isLoading || confirming}>
                   <SearchIcon />
                   検索
                 </Button>

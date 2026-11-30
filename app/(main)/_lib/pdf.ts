@@ -12,7 +12,14 @@ export type PdfAssets<K extends string> = {
   images: Record<K, ArrayBuffer>;
 };
 
-const fetchBytes = (path: string) => fetch(path).then((res) => res.arrayBuffer());
+/** ファイルを読み込む。404 などはエラーにする（エラーのページをフォント・画像として覚えないように） */
+const fetchBytes = async (path: string) => {
+  const res = await fetch(path);
+  if (!res.ok) {
+    throw new Error(`PDF用のファイルを読み込めませんでした: ${path} (${res.status})`);
+  }
+  return res.arrayBuffer();
+};
 
 /**
  * PDF用のフォント（約6MB）と画像を読み込むフック
