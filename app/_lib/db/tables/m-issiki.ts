@@ -35,7 +35,7 @@ export const selectFilteredIsshikis = async () => {
 export const selectOneIsshiki = async (id: number) => {
   const query = `
     SELECT
-      i.issiki_id, i.issiki_nam, set.kizai_id, k.kizai_nam, i.del_flg, i.mem, i.reg_amt
+      i.issiki_id, i.issiki_nam, set.kizai_id, k.kizai_nam, set.mem as set_mem, i.del_flg, i.mem, i.reg_amt
     FROM
       ${SCHEMA}.m_issiki as i
     LEFT JOIN

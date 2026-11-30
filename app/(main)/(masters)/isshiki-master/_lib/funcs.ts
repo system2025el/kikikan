@@ -76,7 +76,8 @@ export const getChosenIsshiki = async (id: number) => {
       // regAmt: Number(rows[0].reg_amt),
       delFlg: Boolean(rows[0].del_flg),
       mem: rows[0].mem,
-      kizaiList: rows[0].kizai_id ? rows.map((d) => ({ id: d.kizai_id, nam: d.kizai_nam })) : [],
+      // mem は一式セット（m_issiki_set）の機材ごとのメモ。上の mem（一式自体のメモ）とは別
+      kizaiList: rows[0].kizai_id ? rows.map((d) => ({ id: d.kizai_id, nam: d.kizai_nam, mem: d.set_mem })) : [],
     };
     return isshikiDetails;
   } catch (e) {
