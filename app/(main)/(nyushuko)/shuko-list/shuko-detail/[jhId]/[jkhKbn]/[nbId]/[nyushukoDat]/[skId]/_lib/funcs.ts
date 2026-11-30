@@ -179,6 +179,252 @@ const collectJuchuKizaiHeadIds = (
 ];
 
 /**
+ * [出発1] 出発できるかを確かめ、出発する（未出発の受注機材ヘッダーの）行を返す
+ * 画面を開いた後に出発・出発解除や HT・ゲートからの送信があった場合に備えて、確定済みのヘッダーと明細をトランザクション内で取り直す
+ * @param shukoDetailData 出庫データ
+ * @param shukoDetailTableData 出庫テーブルデータ（画面の値。合体しているヘッダーを集めるのに使う）
+ * @param connection
+ * @returns unfixedJuchuKizaiHeadIds 未出発のヘッダー、targetTableData それらの行（読取数は DB から取り直した値）
+ * @throws NyushukoFixError 出発できないとき（すべて出発済み・不足過剰・ピッキングに受注削除の行）
+ */
+const checkShukoDeparture = async (
+  shukoDetailData: ShukoDetailValues,
+  shukoDetailTableData: ShukoDetailTableValues[],
+  connection: PoolClient
+) => {
+  // 画面を開いた後に出発・出発解除された場合に備えて、確定済みのヘッダーをトランザクション内で取り直す
+  const allJuchuKizaiHeadIds = collectJuchuKizaiHeadIds(shukoDetailData, shukoDetailTableData);
+  const fixedJuchuKizaiHeadIds = await selectFixedJuchuKizaiHeadIdsTx(
+    shukoDetailData.juchuHeadId,
+    allJuchuKizaiHeadIds,
+    SAGYO_KBN_ID.shukoConfirmed,
+    shukoDetailData.nyushukoDat,
+    shukoDetailData.nyushukoBashoId,
+    connection
+  );
+  const unfixedJuchuKizaiHeadIds = allJuchuKizaiHeadIds.filter((id) => !fixedJuchuKizaiHeadIds.includes(id));
+  if (unfixedJuchuKizaiHeadIds.length === 0) {
+    throw new NyushukoFixError(NYUSHUKO_FIX_ERROR.allFixed, '[updShukoDetail] すでにすべて出発済みです');
+  }
+
+  // 不足・過剰の確認を DB から取り直した明細でやり直す（画面を開いた後に HT・ゲートから送信された分も含める）
+  // 出発するのは未出発のヘッダーだけなので、確認も未出発のヘッダーの行だけで行う（条件は画面と同じ hasShukoDiff）
+  const currentTableData = toShukoDetailTableValues(
+    await selectNyushukoDetail(
+      shukoDetailData.juchuHeadId,
+      shukoDetailData.juchuKizaiHeadKbn,
+      shukoDetailData.nyushukoBashoId,
+      shukoDetailData.nyushukoDat,
+      shukoDetailData.sagyoKbnId,
+      connection
+    )
+  );
+  if (currentTableData.some((d) => unfixedJuchuKizaiHeadIds.includes(d.juchuKizaiHeadId) && hasShukoDiff(d))) {
+    throw new NyushukoFixError(NYUSHUKO_FIX_ERROR.diff, '[updShukoDetail] 不足・過剰があります');
+  }
+
+  // 最終確認から出発するときは、同じ出庫のピッキングに受注削除の行（実績が残っている）が無いかも確認する
+  // ピッキングだけに実績がある機材を削除すると、受注削除はピッキングの行にだけ残り、最終確認の差異チェックに掛からない
+  // （そのヘッダーは最終確認の行が無くても合体しているヘッダーとして出発済みになるため、取り除く前に出発させない）
+  if (shukoDetailData.sagyoKbnId === SAGYO_KBN_ID.shukoConfirmation) {
+    const pickingTableData = toShukoDetailTableValues(
+      await selectNyushukoDetail(
+        shukoDetailData.juchuHeadId,
+        shukoDetailData.juchuKizaiHeadKbn,
+        shukoDetailData.nyushukoBashoId,
+        shukoDetailData.nyushukoDat,
+        SAGYO_KBN_ID.shukoPicking,
+        connection
+      )
+    );
+    if (
+      pickingTableData.some(
+        (d) =>
+          unfixedJuchuKizaiHeadIds.includes(d.juchuKizaiHeadId) &&
+          d.juchuMeisaiDelFlg === 1 &&
+          (d.resultQty ?? 0) + (d.resultAdjQty ?? 0) > 0
+      )
+    ) {
+      throw new NyushukoFixError(
+        NYUSHUKO_FIX_ERROR.pickingDeleted,
+        '[updShukoDetail] ピッキングに受注削除の行があります'
+      );
+    }
+  }
+
+  // 未出発のヘッダーの行だけを対象にする
+  // ※読取数は DB から取り直した明細を使う（画面を開いた後に HT・ゲートから送信された分も確定に含めるため）
+  const targetTableData = currentTableData.filter((d) => unfixedJuchuKizaiHeadIds.includes(d.juchuKizaiHeadId));
+
+  return { unfixedJuchuKizaiHeadIds, targetTableData };
+};
+
+/**
+ * [出発2] 読取数＋補正数が0のコンテナを、その場所の出庫伝票・実績・受注コンテナ明細ごと削除する（入庫伝票も作らない）
+ * キープは対象外（何も削除しない）
+ * @param shukoDetailData 出庫データ
+ * @param allCtnData 出発するコンテナの行
+ * @param userNam ユーザー名
+ * @param connection
+ * @returns 削除しなかったコンテナ（予定数を確定するもの）
+ */
+const deleteZeroShukoCtn = async (
+  shukoDetailData: ShukoDetailValues,
+  allCtnData: ShukoDetailTableValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  const zeroCtnData =
+    shukoDetailData.juchuKizaiHeadKbn !== JUCHU_KIZAI_HEAD_KBN.keep
+      ? allCtnData.filter((d) => (d.resultQty ?? 0) + (d.resultAdjQty ?? 0) === 0)
+      : [];
+  for (const d of zeroCtnData) {
+    await deleteShukoCtnDen(d, shukoDetailData.nyushukoBashoId, connection);
+    await deleteShukoCtnResult(
+      d.juchuHeadId,
+      d.juchuKizaiHeadId,
+      d.kizaiId,
+      shukoDetailData.nyushukoBashoId,
+      connection
+    );
+    await deleteJuchuContainerMeisaiShozoku(d, shukoDetailData.nyushukoBashoId, connection);
+  }
+  await syncNyukoCtnAfterDelete(zeroCtnData, shukoDetailData.nyushukoBashoId, userNam, connection);
+  return allCtnData.filter((d) => !zeroCtnData.includes(d));
+};
+
+/**
+ * [出発3] コンテナの予定数を確定し（受注コンテナ明細・出庫伝票）、受注機材ヘッダーごとに入庫伝票を作る
+ * @param shukoDetailData 出庫データ
+ * @param ctnData 予定数を確定するコンテナの行
+ * @param unfixedJuchuKizaiHeadIds 出発する（未出発の）受注機材ヘッダー
+ * @param userNam ユーザー名
+ * @param connection
+ */
+const confirmShukoCtn = async (
+  shukoDetailData: ShukoDetailValues,
+  ctnData: ShukoDetailTableValues[],
+  unfixedJuchuKizaiHeadIds: number[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  // コンテナ明細の予定数を確定（読取数＋補正数）
+  await upsJuchuCtnMeisai(ctnData, userNam, connection);
+
+  // コンテナ出庫伝票追加更新
+  await upsShukoDen(ctnData, userNam, connection);
+
+  for (const juchuKizaiHeadId of unfixedJuchuKizaiHeadIds) {
+    // 対象のコンテナデータ
+    const targetCtnData = ctnData.filter((d) => d.juchuKizaiHeadId === juchuKizaiHeadId);
+    if (targetCtnData.length === 0) {
+      continue;
+    }
+    await syncCtnNyukoDenForHead(shukoDetailData, juchuKizaiHeadId, targetCtnData, userNam, connection);
+  }
+};
+
+/**
+ * [出発3の中] 1つの受注機材ヘッダーについて、出発するコンテナの入庫伝票を作る
+ * 入庫場所と数量は、そのヘッダーの出庫・入庫の場所の組み合わせで決まる
+ * - 入庫場所が2つ：出庫した場所と同じ場所に入庫する
+ * - 入庫場所が1つ・出庫場所が2つ：その入庫場所に、もう一方の出庫場所が出発済みならその数量も足して入庫する
+ * - 入庫場所が1つ・出庫場所が1つ：その入庫場所に入庫する
+ * @param shukoDetailData 出庫データ
+ * @param juchuKizaiHeadId 受注機材ヘッダーid
+ * @param targetCtnData そのヘッダーの出発するコンテナの行
+ * @param userNam ユーザー名
+ * @param connection
+ */
+const syncCtnNyukoDenForHead = async (
+  shukoDetailData: ShukoDetailValues,
+  juchuKizaiHeadId: number,
+  targetCtnData: ShukoDetailTableValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  // 出庫日取得
+  const { data: shukoDat, error: shukoDataError } = await selectJuchuKizaiNyushukoConfirmList({
+    juchu_head_id: shukoDetailData.juchuHeadId,
+    juchu_kizai_head_id: juchuKizaiHeadId,
+    nyushuko_shubetu_id: NYUSHUKO_SHUBETU_ID.shuko,
+  });
+  // 入庫日取得
+  const { data: nyukoDat, error: nyukoDataError } = await selectJuchuKizaiNyushukoConfirmList({
+    juchu_head_id: shukoDetailData.juchuHeadId,
+    juchu_kizai_head_id: juchuKizaiHeadId,
+    nyushuko_shubetu_id: NYUSHUKO_SHUBETU_ID.nyuko,
+  });
+  if (shukoDataError) {
+    throw new Error('[selectJuchuKizaiNyushukoConfirm] DBエラー:', { cause: shukoDataError });
+  }
+  if (nyukoDataError) {
+    throw new Error('[selectJuchuKizaiNyushukoConfirm] DBエラー:', { cause: nyukoDataError });
+  }
+
+  if (nyukoDat.length === 2) {
+    const nyushukoDat = nyukoDat.find((d) => d.nyushuko_basho_id === shukoDetailData.nyushukoBashoId);
+    if (nyushukoDat) {
+      await upsNyukoDen(
+        targetCtnData,
+        null,
+        nyushukoDat.nyushuko_dat,
+        nyushukoDat.nyushuko_basho_id,
+        userNam,
+        connection
+      );
+    }
+  } else if (nyukoDat.length === 1 && shukoDat.length === 2) {
+    const otherShukoDat = shukoDat.find((d) => d.nyushuko_basho_id !== shukoDetailData.nyushukoBashoId);
+    // ここで return するとトランザクションを開いたまま接続を返してしまうため、例外にして ROLLBACK させる
+    if (!otherShukoDat) {
+      throw new Error('[updShukoDetail] もう一方の出庫場所の出庫日が見つかりません');
+    }
+
+    // もう一方の出庫場所の数量を足すのは、その場所が出発済みのときだけ（確定した数量だけを入庫予定にする）
+    // 未出発の場所の分は、その場所の出発時に（こちらの確定値と合わせて）入庫伝票に入る
+    const departedBashoIds = await selectFixedSagyoIdsTx(
+      shukoDetailData.juchuHeadId,
+      juchuKizaiHeadId,
+      SAGYO_KBN_ID.shukoConfirmed,
+      connection
+    );
+    let otherShukoData: Awaited<ReturnType<typeof selectCtnNyushukoDetail>>['data'] = [];
+    if (departedBashoIds.includes(otherShukoDat.nyushuko_basho_id)) {
+      const { data, error: otherShukoDataError } = await selectCtnNyushukoDetail(
+        shukoDetailData.juchuHeadId,
+        juchuKizaiHeadId,
+        shukoDetailData.juchuKizaiHeadKbn,
+        otherShukoDat.nyushuko_basho_id,
+        otherShukoDat.nyushuko_dat,
+        shukoDetailData.sagyoKbnId
+      );
+
+      if (otherShukoDataError) throw otherShukoDataError;
+      otherShukoData = data;
+    }
+
+    await upsNyukoDen(
+      targetCtnData,
+      otherShukoData,
+      nyukoDat[0].nyushuko_dat,
+      nyukoDat[0].nyushuko_basho_id,
+      userNam,
+      connection
+    );
+  } else if (nyukoDat.length === 1 && shukoDat.length === 1) {
+    await upsNyukoDen(
+      targetCtnData,
+      null,
+      nyukoDat[0].nyushuko_dat,
+      nyukoDat[0].nyushuko_basho_id,
+      userNam,
+      connection
+    );
+  }
+};
+
+/**
  * 出発
  * 合体している受注機材ヘッダーの一部が出発済みでも出発できる。未出発のヘッダーの分だけ処理し、
  * 出発済みのヘッダーのコンテナ明細・伝票・確定には触らない
@@ -201,188 +447,24 @@ export const updShukoDetail = async (
   try {
     await connection.query('BEGIN');
 
-    // 画面を開いた後に出発・出発解除された場合に備えて、確定済みのヘッダーをトランザクション内で取り直す
-    const allJuchuKizaiHeadIds = collectJuchuKizaiHeadIds(shukoDetailData, shukoDetailTableData);
-    const fixedJuchuKizaiHeadIds = await selectFixedJuchuKizaiHeadIdsTx(
-      shukoDetailData.juchuHeadId,
-      allJuchuKizaiHeadIds,
-      SAGYO_KBN_ID.shukoConfirmed,
-      shukoDetailData.nyushukoDat,
-      shukoDetailData.nyushukoBashoId,
+    // 1. 出発できるかを確かめ、出発するヘッダーと行を取り直す
+    const { unfixedJuchuKizaiHeadIds, targetTableData } = await checkShukoDeparture(
+      shukoDetailData,
+      shukoDetailTableData,
       connection
     );
-    const unfixedJuchuKizaiHeadIds = allJuchuKizaiHeadIds.filter((id) => !fixedJuchuKizaiHeadIds.includes(id));
-    if (unfixedJuchuKizaiHeadIds.length === 0) {
-      throw new NyushukoFixError(NYUSHUKO_FIX_ERROR.allFixed, '[updShukoDetail] すでにすべて出発済みです');
-    }
-
-    // 不足・過剰の確認を DB から取り直した明細でやり直す（画面を開いた後に HT・ゲートから送信された分も含める）
-    // 出発するのは未出発のヘッダーだけなので、確認も未出発のヘッダーの行だけで行う（条件は画面と同じ hasShukoDiff）
-    const currentTableData = toShukoDetailTableValues(
-      await selectNyushukoDetail(
-        shukoDetailData.juchuHeadId,
-        shukoDetailData.juchuKizaiHeadKbn,
-        shukoDetailData.nyushukoBashoId,
-        shukoDetailData.nyushukoDat,
-        shukoDetailData.sagyoKbnId,
-        connection
-      )
-    );
-    if (currentTableData.some((d) => unfixedJuchuKizaiHeadIds.includes(d.juchuKizaiHeadId) && hasShukoDiff(d))) {
-      throw new NyushukoFixError(NYUSHUKO_FIX_ERROR.diff, '[updShukoDetail] 不足・過剰があります');
-    }
-
-    // 最終確認から出発するときは、同じ出庫のピッキングに受注削除の行（実績が残っている）が無いかも確認する
-    // ピッキングだけに実績がある機材を削除すると、受注削除はピッキングの行にだけ残り、最終確認の差異チェックに掛からない
-    // （そのヘッダーは最終確認の行が無くても合体しているヘッダーとして出発済みになるため、取り除く前に出発させない）
-    if (shukoDetailData.sagyoKbnId === SAGYO_KBN_ID.shukoConfirmation) {
-      const pickingTableData = toShukoDetailTableValues(
-        await selectNyushukoDetail(
-          shukoDetailData.juchuHeadId,
-          shukoDetailData.juchuKizaiHeadKbn,
-          shukoDetailData.nyushukoBashoId,
-          shukoDetailData.nyushukoDat,
-          SAGYO_KBN_ID.shukoPicking,
-          connection
-        )
-      );
-      if (
-        pickingTableData.some(
-          (d) =>
-            unfixedJuchuKizaiHeadIds.includes(d.juchuKizaiHeadId) &&
-            d.juchuMeisaiDelFlg === 1 &&
-            (d.resultQty ?? 0) + (d.resultAdjQty ?? 0) > 0
-        )
-      ) {
-        throw new NyushukoFixError(
-          NYUSHUKO_FIX_ERROR.pickingDeleted,
-          '[updShukoDetail] ピッキングに受注削除の行があります'
-        );
-      }
-    }
-
-    // 未出発のヘッダーの行だけを対象にする
-    // ※読取数は DB から取り直した明細を使う（画面を開いた後に HT・ゲートから送信された分も確定に含めるため）
-    const targetTableData = currentTableData.filter((d) => unfixedJuchuKizaiHeadIds.includes(d.juchuKizaiHeadId));
     // コンテナデータ
     const allCtnData = targetTableData.filter((data) => data.ctnFlg);
 
-    // 読取数＋補正数が0のコンテナは、その場所の出庫伝票・実績・受注コンテナ明細を削除して出発する（入庫伝票も作らない）
-    const zeroCtnData =
-      shukoDetailData.juchuKizaiHeadKbn !== JUCHU_KIZAI_HEAD_KBN.keep
-        ? allCtnData.filter((d) => (d.resultQty ?? 0) + (d.resultAdjQty ?? 0) === 0)
-        : [];
-    for (const d of zeroCtnData) {
-      await deleteShukoCtnDen(d, shukoDetailData.nyushukoBashoId, connection);
-      await deleteShukoCtnResult(
-        d.juchuHeadId,
-        d.juchuKizaiHeadId,
-        d.kizaiId,
-        shukoDetailData.nyushukoBashoId,
-        connection
-      );
-      await deleteJuchuContainerMeisaiShozoku(d, shukoDetailData.nyushukoBashoId, connection);
-    }
-    await syncNyukoCtnAfterDelete(zeroCtnData, shukoDetailData.nyushukoBashoId, userNam, connection);
-    const ctnData = allCtnData.filter((d) => !zeroCtnData.includes(d));
+    // 2. 読取数＋補正数が0のコンテナを削除する
+    const ctnData = await deleteZeroShukoCtn(shukoDetailData, allCtnData, userNam, connection);
 
-    // キープ以外は明細、伝票を更新
+    // 3. キープ以外はコンテナの予定数を確定し、入庫伝票を作る
     if (shukoDetailData.juchuKizaiHeadKbn !== JUCHU_KIZAI_HEAD_KBN.keep && ctnData && ctnData.length > 0) {
-      // コンテナ明細の予定数を確定（読取数＋補正数）
-      await upsJuchuCtnMeisai(ctnData, userNam, connection);
-
-      // コンテナ出庫伝票追加更新
-      await upsShukoDen(ctnData, userNam, connection);
-
-      for (const juchuKizaiHeadId of unfixedJuchuKizaiHeadIds) {
-        // 対象のコンテナデータ
-        const targetCtnData = ctnData.filter((d) => d.juchuKizaiHeadId === juchuKizaiHeadId);
-        if (targetCtnData.length === 0) {
-          continue;
-        }
-        // 出庫日取得
-        const { data: shukoDat, error: shukoDataError } = await selectJuchuKizaiNyushukoConfirmList({
-          juchu_head_id: shukoDetailData.juchuHeadId,
-          juchu_kizai_head_id: juchuKizaiHeadId,
-          nyushuko_shubetu_id: NYUSHUKO_SHUBETU_ID.shuko,
-        });
-        // 入庫日取得
-        const { data: nyukoDat, error: nyukoDataError } = await selectJuchuKizaiNyushukoConfirmList({
-          juchu_head_id: shukoDetailData.juchuHeadId,
-          juchu_kizai_head_id: juchuKizaiHeadId,
-          nyushuko_shubetu_id: NYUSHUKO_SHUBETU_ID.nyuko,
-        });
-        if (shukoDataError) {
-          throw new Error('[selectJuchuKizaiNyushukoConfirm] DBエラー:', { cause: shukoDataError });
-        }
-        if (nyukoDataError) {
-          throw new Error('[selectJuchuKizaiNyushukoConfirm] DBエラー:', { cause: nyukoDataError });
-        }
-
-        if (nyukoDat.length === 2) {
-          const nyushukoDat = nyukoDat.find((d) => d.nyushuko_basho_id === shukoDetailData.nyushukoBashoId);
-          if (nyushukoDat) {
-            await upsNyukoDen(
-              targetCtnData,
-              null,
-              nyushukoDat.nyushuko_dat,
-              nyushukoDat.nyushuko_basho_id,
-              userNam,
-              connection
-            );
-          }
-        } else if (nyukoDat.length === 1 && shukoDat.length === 2) {
-          const otherShukoDat = shukoDat.find((d) => d.nyushuko_basho_id !== shukoDetailData.nyushukoBashoId);
-          // ここで return するとトランザクションを開いたまま接続を返してしまうため、例外にして ROLLBACK させる
-          if (!otherShukoDat) {
-            throw new Error('[updShukoDetail] もう一方の出庫場所の出庫日が見つかりません');
-          }
-
-          // もう一方の出庫場所の数量を足すのは、その場所が出発済みのときだけ（確定した数量だけを入庫予定にする）
-          // 未出発の場所の分は、その場所の出発時に（こちらの確定値と合わせて）入庫伝票に入る
-          const departedBashoIds = await selectFixedSagyoIdsTx(
-            shukoDetailData.juchuHeadId,
-            juchuKizaiHeadId,
-            SAGYO_KBN_ID.shukoConfirmed,
-            connection
-          );
-          let otherShukoData: Awaited<ReturnType<typeof selectCtnNyushukoDetail>>['data'] = [];
-          if (departedBashoIds.includes(otherShukoDat.nyushuko_basho_id)) {
-            const { data, error: otherShukoDataError } = await selectCtnNyushukoDetail(
-              shukoDetailData.juchuHeadId,
-              juchuKizaiHeadId,
-              shukoDetailData.juchuKizaiHeadKbn,
-              otherShukoDat.nyushuko_basho_id,
-              otherShukoDat.nyushuko_dat,
-              shukoDetailData.sagyoKbnId
-            );
-
-            if (otherShukoDataError) throw otherShukoDataError;
-            otherShukoData = data;
-          }
-
-          await upsNyukoDen(
-            targetCtnData,
-            otherShukoData,
-            nyukoDat[0].nyushuko_dat,
-            nyukoDat[0].nyushuko_basho_id,
-            userNam,
-            connection
-          );
-        } else if (nyukoDat.length === 1 && shukoDat.length === 1) {
-          await upsNyukoDen(
-            targetCtnData,
-            null,
-            nyukoDat[0].nyushuko_dat,
-            nyukoDat[0].nyushuko_basho_id,
-            userNam,
-            connection
-          );
-        }
-      }
+      await confirmShukoCtn(shukoDetailData, ctnData, unfixedJuchuKizaiHeadIds, userNam, connection);
     }
 
-    // 入出庫確定追加（未出発のヘッダーのみ）
+    // 4. 入出庫確定追加（未出発のヘッダーのみ）
     await addShukoFix(shukoDetailData, unfixedJuchuKizaiHeadIds, userNam, connection);
 
     await connection.query('COMMIT');
