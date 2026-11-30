@@ -1,43 +1,37 @@
 'use client';
 
-import SearchIcon from '@mui/icons-material/Search';
 import {
   Box,
   Button,
   Checkbox,
-  Container,
   Dialog,
   DialogContent,
   DialogTitle,
   Divider,
-  Grid2,
   Paper,
   Snackbar,
-  Stack,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Typography,
 } from '@mui/material';
-import React, { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { TextFieldElement } from 'react-hook-form-mui';
+import React, { useState } from 'react';
 
+import { EqptSelection } from '@/app/(main)/_lib/eqpt-selection-types';
+import { EqptSearchPanel } from '@/app/(main)/_ui/eqpt-selection/eqpt-search-panel';
 import { Loading } from '@/app/(main)/_ui/loading';
 
-import {
-  checkSetoptions,
-  getIdoEqptSelectionDialogData,
-  getIdoEqptsForEqptSelection,
-  getIdoSelectedEqpts,
-} from '../_lib/funcs';
-import { IdoEqptSelection, SelectedIdoEqptsValues } from '../_lib/types';
-import { IdoEqptBumon, IdoEqptBumonsTable } from './ido-equipment-bumons-table';
-import { IdoEqptTable } from './ido-equipments-table';
+import { checkSetoptions, getIdoSelectedEqpts } from '../_lib/funcs';
+import { SelectedIdoEqptsValues } from '../_lib/types';
 
+/**
+ * 移動明細の機材選択ダイアログ
+ * 検索・選択は共通の EqptSearchPanel（コンテナも出す）。確定後のセットオプションの選び方と返すデータ（場所ごとの在庫数）は移動のもの
+ * @param setEqpts 選んだ機材を明細へ渡す
+ * @param handleCloseDialog ダイアログを閉じる
+ */
 export const IdoEqptSelectionDialog = ({
   setEqpts,
   handleCloseDialog,
@@ -45,32 +39,18 @@ export const IdoEqptSelectionDialog = ({
   setEqpts: (data: SelectedIdoEqptsValues[]) => void;
   handleCloseDialog: () => void;
 }) => {
-  /* useState ------------------------- */
   /* 選ばれている機材の配列 */
   const [selectedEqptIds, setSelectedEqptIds] = useState<number[]>([]);
   /* セットオプションのダイアログ開閉 */
   const [bundleDialogOpen, setBundleDialogOpen] = useState(false);
-  /* 選択されている部門 */
-  const [selectedBumon, setSelectedBumon] = useState(-100);
-  /* 機材リスト全体 */
-  const [theEqpts, setTheEqpts] = useState<IdoEqptSelection[]>([]);
-  /* 部門一覧 */
-  const [bumons, setBumons] = useState<IdoEqptBumon[]>([]);
-  /* 検索中かどうか */
-  const [searching, setSearching] = useState<boolean>(false);
-  /* Loadingかどうか */
+  /* 確定の処理中 */
   const [isLoading, setIsLoading] = useState<boolean>(false);
   /* セットオプションのデータ配列 */
-  const [bundles, setBundles] = useState<IdoEqptSelection[]>([]);
-  // スナックバー制御
+  const [bundles, setBundles] = useState<EqptSelection[]>([]);
+  // スナックバー
   const [snackBarOpen, setSnackBarOpen] = useState(false);
-  // スナックバーメッセージ
   const [snackBarMessage, setSnackBarMessage] = useState('');
 
-  /* useform ------------------------------- */
-  const { handleSubmit, control } = useForm({ defaultValues: { query: '' } });
-
-  /* methods ------------------------------ */
   /* 確定ボタン押下時 */
   const handleClickConfirm = async () => {
     setIsLoading(true);
@@ -80,7 +60,7 @@ export const IdoEqptSelectionDialog = ({
         setBundles(setList);
         setBundleDialogOpen(true);
       } else {
-        // selectedEqptIdsが今回選んだ全機材であるので、idをもとに機材情報を取得しダイアログを閉じたい
+        // selectedEqptIdsが今回選んだ全機材であるので、idをもとに機材情報を取得しダイアログを閉じる
         const data = await getIdoSelectedEqpts(selectedEqptIds);
         setEqpts(data!);
         handleCloseDialog();
@@ -100,138 +80,30 @@ export const IdoEqptSelectionDialog = ({
     handleCloseDialog();
   };
 
-  /* 機材を選択する処理 */
-  const handleClick = (event: React.MouseEvent<unknown>, id: number) => {
-    const selectedIndex = selectedEqptIds.indexOf(id);
-    let newSelected: number[] = [];
-
-    if (selectedIndex === -1) {
-      newSelected = newSelected.concat(selectedEqptIds, id);
-    } else if (selectedIndex === 0) {
-      newSelected = newSelected.concat(selectedEqptIds.slice(1));
-    } else if (selectedIndex === selectedEqptIds.length - 1) {
-      newSelected = newSelected.concat(selectedEqptIds.slice(0, -1));
-    } else if (selectedIndex > 0) {
-      newSelected = newSelected.concat(
-        selectedEqptIds.slice(0, selectedIndex),
-        selectedEqptIds.slice(selectedIndex + 1)
-      );
-    }
-    setSelectedEqptIds(newSelected);
-  };
-
-  /* 部門の行を押下時処理 */
-  const handleClickBumon = (id: number) => {
-    setSelectedBumon(id);
-    setSearching(false);
-  };
-
-  /* 検索ボタン押下時処理 */
-  const onSubmit = async (data: { query: string }) => {
-    setIsLoading(true);
-    setSearching(true);
-    setSelectedBumon(-100);
-    try {
-      if (data.query.trim() === '') {
-        const a = await getIdoEqptsForEqptSelection('');
-        setTheEqpts(a!);
-      } else {
-        const a = await getIdoEqptsForEqptSelection(data.query);
-        setTheEqpts(a!);
-      }
-    } catch (e) {
-      setSnackBarMessage('データ取得に失敗しました');
-      setSnackBarOpen(true);
-    }
-    setIsLoading(false);
-  };
-
-  /* useeffect -------------------------------------- */
-  useEffect(() => {
-    setIsLoading(true);
-    setSearching(false);
-    const getEqpts = async () => {
-      try {
-        // 機材一覧と部門一覧を1回の Server Action で取る（以前は部門の表が別に取っていた）
-        const { eqpts, bumons } = await getIdoEqptSelectionDialogData();
-        setTheEqpts(eqpts!);
-        setBumons(bumons);
-      } catch (e) {
-        setSnackBarMessage('データ取得に失敗しました');
-        setSnackBarOpen(true);
-      }
-    };
-    getEqpts();
-    setIsLoading(false);
-  }, []);
-
   return (
     <>
-      <Container disableGutters sx={{ pt: 1, px: 2, maxHeight: '100vh' }} maxWidth={'xl'}>
-        <Box justifySelf={'end'} mb={0.5}>
-          <Button onClick={() => handleCloseDialog()}>戻る</Button>
-        </Box>
-        <Paper variant="outlined">
-          <Box width={'100%'} display={'flex'} px={2}>
-            <Typography>機材選択</Typography>
-          </Box>
-          <Divider />
-          <Box width={'100%'} px={2} pb={1}>
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <Stack justifyContent={'space-between'} alignItems={'start'} mt={1}>
-                <Stack alignItems={'baseline'}>
-                  <Typography>機材名キーワード</Typography>
-                  <TextFieldElement name="query" control={control} />
-                </Stack>
-                <Box alignSelf={'end'}>
-                  <Button type="submit">
-                    <SearchIcon />
-                    検索
-                  </Button>
-                </Box>
-              </Stack>
-            </form>
-          </Box>
-        </Paper>
-        <Box display={'flex'} p={0.5} justifyContent={'end'}>
-          <Button
-            onClick={() => handleClickConfirm()}
-            disabled={selectedEqptIds.length === 0 ? true : false}
-            loading={isLoading}
-          >
-            確定
-          </Button>
-          <Dialog
-            open={bundleDialogOpen}
-            onClose={() => setBundleDialogOpen(false)}
-            slotProps={{ paper: { sx: { height: 330 } } }}
-          >
-            <IdoBundleDialog
-              handleClose={handleCloseBundle}
-              bundles={bundles}
-              isLoading={isLoading}
-              selectedEqpts={selectedEqptIds}
-              setEqpts={setEqpts}
-            />
-          </Dialog>
-        </Box>
-
-        <Grid2 container display={'flex'} pb={2} spacing={1} justifyContent={'space-between'}>
-          <Grid2 size={5}>
-            <IdoEqptBumonsTable bumons={bumons} selected={selectedBumon} handleClick={handleClickBumon} />
-          </Grid2>
-          <Grid2 size={7}>
-            <IdoEqptTable
-              selectedEqpt={selectedEqptIds}
-              datas={theEqpts}
-              handleSelect={handleClick}
-              bumonId={selectedBumon}
-              searching={searching}
-              isLoading={isLoading}
-            />
-          </Grid2>
-        </Grid2>
-      </Container>
+      <EqptSearchPanel
+        selectedIds={selectedEqptIds}
+        onSelectedIdsChange={setSelectedEqptIds}
+        onConfirm={handleClickConfirm}
+        confirming={isLoading}
+        onBack={handleCloseDialog}
+        includeCtn
+      >
+        <Dialog
+          open={bundleDialogOpen}
+          onClose={() => setBundleDialogOpen(false)}
+          slotProps={{ paper: { sx: { height: 330 } } }}
+        >
+          <IdoBundleDialog
+            handleClose={handleCloseBundle}
+            bundles={bundles}
+            isLoading={isLoading}
+            selectedEqpts={selectedEqptIds}
+            setEqpts={setEqpts}
+          />
+        </Dialog>
+      </EqptSearchPanel>
       <Snackbar
         open={snackBarOpen}
         autoHideDuration={6000}
@@ -255,7 +127,7 @@ const IdoBundleDialog = ({
   handleClose,
   setEqpts,
 }: {
-  bundles: IdoEqptSelection[];
+  bundles: EqptSelection[];
   isLoading: boolean;
   selectedEqpts: number[];
   handleClose: () => void;

@@ -6,8 +6,7 @@ import { PoolClient } from 'pg';
 
 import { BASHO_ID, HONBANBI_SHUBETU_ID, JUCHU_KIZAI_HEAD_KBN, SAGYO_KBN_ID } from '@/app/_lib/constants';
 import pool from '@/app/_lib/db/postgres';
-import { selectMeisaiEqts, selectOneEqpt } from '@/app/_lib/db/tables/m-kizai';
-import { selectBundledEqptIds, selectSetOptions } from '@/app/_lib/db/tables/m-kizai-set';
+import { selectMeisaiEqts } from '@/app/_lib/db/tables/m-kizai';
 import { deleteIdoDenJuchu, updateIdoDenJuchu } from '@/app/_lib/db/tables/t-ido-den-juchu';
 import {
   deleteAllJuchuContainerMeisaiShozoku,
@@ -51,11 +50,8 @@ import {
   updateJizenResultDat,
   updateShukoResult,
 } from '@/app/_lib/db/tables/t-nyushuko-result';
-import { selectActiveBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { selectJuchuKizaiMeisai } from '@/app/_lib/db/tables/v-juchu-kizai-meisai';
 import { selectIdoJuchuKizaiMeisai } from '@/app/_lib/db/tables/v-juchu-kizai-meisai-sum';
-import { selectChosenEqptsDetails } from '@/app/_lib/db/tables/v-kizai-list';
-import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { selectFinishedReturn } from '@/app/_lib/db/tables/v-nyushuko-den2-lst-oyako';
 import { IdoDenJuchu } from '@/app/_lib/db/types/t-ido-den-juchu-type';
 import { JuchuKizaiHead } from '@/app/_lib/db/types/t-juchu-kizai-head-type';
@@ -101,13 +97,11 @@ import {
 import { getStockAnchorDate, validateJizen } from './jizen';
 import { toEqStockList } from './stock-list';
 import {
-  EqptSelection,
   IdoJuchuKizaiMeisaiValues,
   JuchuContainerMeisaiValues,
   JuchuKizaiHeadValues,
   JuchuKizaiHonbanbiValues,
   JuchuKizaiMeisaiValues,
-  SelectedEqptsValues,
   StockTableValues,
 } from './types';
 
@@ -1665,190 +1659,6 @@ const updNyushukoHonbanbi = async (
     logError(e);
     throw e;
   }
-};
-
-/**
- * 機材選択で使う部門リストを取得する関数
- * @returns 無効化フラグなし、表示順部門の配列
- */
-const getBumonsForEqptSelection = async () => {
-  try {
-    const { data, error } = await selectActiveBumons();
-    if (error) {
-      throw new Error('[selectActiveBumons] DBエラー:', { cause: error });
-    }
-    if (!data || data.length === 0) {
-      return [];
-    }
-    const selectElements = data.map((d, index) => ({
-      id: d.bumon_id!,
-      label: d.bumon_nam ?? '',
-      tblDspNum: index,
-    }));
-    return selectElements;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 機材選択ダイアログを開いたときのデータ（機材一覧・部門一覧）を取得する
- * Server Action は1本ずつ順番に処理されるので、画面からは1回の呼び出しで済ませ、サーバー側で2つを同時に取る
- * （エラーの記録は中で呼ぶ各取得関数が行う。見積の機材選択ダイアログにも同じ関数がある）
- * @returns eqpts 機材一覧（検索キーワードなし）、bumons 部門一覧
- */
-export const getEqptSelectionDialogData = async () => {
-  const [eqpts, bumons] = await Promise.all([getEqptsForEqptSelection(''), getBumonsForEqptSelection()]);
-  return { eqpts, bumons };
-};
-
-/**
- * セットオプションを持つ機材のIDの配列を取得する関数
- * @param idList 選ばれた機材たちの機材IDリスト
- * @returns セットオプション付きの機材の配列、なかった場合は空配列を返す
- */
-export const checkSetoptions = async (idList: number[]): Promise<number[]> => {
-  try {
-    // const { data: setIdList, error: setIdListError } = await selectBundledEqptIds(idList);
-    const { rows: setIdList } = await selectBundledEqptIds(idList);
-    // if (setIdError) {
-    //   console.error('例外発生', setIdError);
-    //   throw setIdError;
-    // }
-    if (!setIdList || setIdList.length === 0) return [];
-    // return setIdList.map((d) => d.kizai_id);
-    return Array.from(new Set(setIdList.map((d) => d.kizai_id)));
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 機材選択に表示するための機材リスト
- * コンテナは出庫明細（最終確認）で追加するため、受注機材明細の機材選択には出さない
- * @param query 検索キーワード
- * @returns
- */
-export const getEqptsForEqptSelection = async (query: string = ''): Promise<EqptSelection[] | undefined> => {
-  try {
-    const data = await selectActiveEqpts(query);
-    if (!data || data.rowCount === 0) {
-      return [];
-    }
-    return data.rows.filter((d) => d.ctnFlg !== 1);
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 最終的に選ばれたすべの機材IDから、機材の配列を取得する関数
- * @param idList 最終的に選ばれたすべの機材IDの配列
- * @param rank 顧客ランク
- * @returns {SelectedEqptsValues[]} 表に渡す機材の配列
- */
-export const getSelectedEqpts = async (idList: number[] /* rank: number*/) => {
-  // const rankParse = (rank: number) => {};
-  try {
-    const { data, error } = await selectChosenEqptsDetails(idList);
-    if (error) {
-      throw new Error('[selectChosenEqptsDetails] DBエラー:', { cause: error });
-    }
-    if (!data) return [];
-    const selectedEqpts: SelectedEqptsValues[] = data.map((d) => ({
-      kizaiId: d.kizai_id ?? 0,
-      kizaiNam: d.kizai_nam ?? '',
-      shozokuId: d.shozoku_id ?? 0,
-      shozokuNam: d.shozoku_nam ?? '',
-      kizaiGrpCod: d.kizai_grp_cod ?? '',
-      dspOrdNum: d.dsp_ord_num ?? 0,
-      regAmt: d.reg_amt ?? 0,
-      // rankAmt:
-      //   rank === 1
-      //     ? (d.rank_amt_1 ?? 0)
-      //     : rank === 2
-      //       ? (d.rank_amt_2 ?? 0)
-      //       : rank === 3
-      //         ? (d.rank_amt_3 ?? 0)
-      //         : rank === 4
-      //           ? (d.rank_amt_4 ?? 0)
-      //           : rank === 5
-      //             ? (d.rank_amt_5 ?? 0)
-      //             : 0,
-      kizaiQty: d.kizai_qty ?? 0,
-      ctnFlg: d.ctn_flg === 1 ? true : false,
-      indentNum: 0,
-    }));
-    return selectedEqpts;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * セットオプション選択画面に表示する配列
- * @param {number} kizaiId 親機材のID
- * @returns {EqptSelection[]} セットオプションの配列
- */
-const getSetOptions = async (kizaiId: number) => {
-  try {
-    let setList: EqptSelection[];
-
-    const [setOptions, eqptNam] = await Promise.all([selectSetOptions(kizaiId), selectOneEqpt(kizaiId)]);
-    if (!setOptions || eqptNam.error) {
-      throw new Error('セットオプション取得時エラー');
-    }
-    if (!setOptions.rows || setOptions.rowCount === 0) {
-      setList = [];
-    }
-    setList = setOptions.rows.map((d) => ({
-      kizaiId: d.set_kizai_id,
-      kizaiNam: d.kizai_nam,
-      shozokuNam: d.shozoku_nam,
-      bumonId: d.bumon_id,
-      kizaiGrpCod: d.kizai_grp_cod,
-      ctnFlg: d.ctn_flg,
-    }));
-
-    return { setList: setList, eqptNam: eqptNam.data.kizai_nam ?? '' };
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * セットオプション選択ダイアログで、1つのセット有機材を表示するときのデータを取得する
- * （親機材の詳細・セットオプション一覧。開いたときはセットの無い単独機材の詳細も）
- * Server Action は1本ずつ順番に処理されるので、画面からは1回の呼び出しで済ませ、サーバー側で同時に取る
- * （エラーの記録は中で呼ぶ各取得関数が行う。見積の機材選択ダイアログにも同じ関数がある）
- * @param oyaKizaiId 表示するセット有機材の機材id
- * @param soloKizaiIds セットの無い単独機材の機材id（開いたときだけ渡す。null なら取らない）
- * @returns oya 親機材の詳細、sets セットオプション一覧と親機材名、solo 単独機材の詳細（取らないときは空配列）
- */
-export const getSetOptionDialogData = async (oyaKizaiId: number, soloKizaiIds: number[] | null) => {
-  const [oya, sets, solo] = await Promise.all([
-    getSelectedEqpts([oyaKizaiId]),
-    getSetOptions(oyaKizaiId),
-    soloKizaiIds ? getSelectedEqpts(soloKizaiIds) : [],
-  ]);
-  return { oya, sets, solo };
-};
-
-/**
- * セットオプション選択ダイアログの「別セット選択」で、選んだセット機材と次の親機材の詳細をまとめて取得する
- * （エラーの記録は中で呼ぶ getSelectedEqpts が行う）
- * @param setKizaiIds 選んだセット機材の機材id
- * @param oyaKizaiId 親機材の機材id
- * @returns sets 選んだセット機材の詳細、oya 親機材の詳細
- */
-export const getSetAndOyaEqpts = async (setKizaiIds: number[], oyaKizaiId: number) => {
-  const [sets, oya] = await Promise.all([getSelectedEqpts(setKizaiIds), getSelectedEqpts([oyaKizaiId])]);
-  return { sets, oya };
 };
 
 /**

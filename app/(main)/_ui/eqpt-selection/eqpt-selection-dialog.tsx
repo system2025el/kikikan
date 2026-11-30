@@ -1,15 +1,14 @@
-import SearchIcon from '@mui/icons-material/Search';
+'use client';
+
 import {
   Box,
   Button,
   Checkbox,
-  Container,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
-  Grid2,
   Paper,
   Snackbar,
   Stack,
@@ -23,90 +22,75 @@ import {
 } from '@mui/material';
 import { green } from '@mui/material/colors';
 import React, { SetStateAction, useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { TextFieldElement } from 'react-hook-form-mui';
-
-import { Loading } from '@/app/(main)/_ui/loading';
 
 import {
   checkSetoptions,
-  getEqptSelectionDialogData,
-  getEqptsForEqptSelection,
   getSelectedEqpts,
   getSetAndOyaEqpts,
   getSetOptionDialogData,
-} from '../_lib/funcs';
-import { EqptGroup, EqptSelection, JuchuKizaiMeisaiValues, SelectedEqptsValues } from '../_lib/types';
-import { EqptBumon, EqptBumonsTable } from './equipment-bumons-table';
-import { EqptTable } from './equipments-table';
+} from '@/app/(main)/_lib/eqpt-selection-funcs';
+import { EqptGroup, EqptSelection, SelectedEqptsValues } from '@/app/(main)/_lib/eqpt-selection-types';
+import { Loading } from '@/app/(main)/_ui/loading';
 
+import { EqptSearchPanel } from './eqpt-search-panel';
+
+/** 重複の確認に使う、明細にすでにある機材 */
+type ExistingEqpt = { kizaiId: number; kizaiNam: string; delFlag: boolean };
+
+/**
+ * 機材選択ダイアログ（受注機材明細・見積で共通）
+ * 検索・選択は EqptSearchPanel。確定後、セット機材があれば親ごとにセットオプションを選ばせ、
+ * 選んだ機材（親子・表示順を並べ替えたもの）を onSelect で返す。
+ * セットオプションが無いときは onSelect だけを呼ぶ（閉じるのは呼び出し元）。セットオプションを選んだときは onSelect の後に閉じる
+ * @param onSelect 選んだ機材を明細へ渡す
+ * @param handleCloseDialog ダイアログを閉じる
+ * @param beforeSearch 検索の前に確かめる処理（受注機材明細はロックの確認）
+ * @param existingEqpts 明細にすでにある機材（渡すと、同じ機材を選んだときに追加してよいか確認する）
+ * @param includeCtn 機材の一覧にコンテナも出すか
+ */
 export const EqptSelectionDialog = ({
-  // rank,
-  eqpts,
-  setEqpts,
+  onSelect,
   handleCloseDialog,
-  lock,
+  beforeSearch,
+  existingEqpts,
+  includeCtn = false,
 }: {
-  // rank: number;
-  /**
-   * 機材選択画面に渡す機材配列をセットする関数
-   * @param {SelectedEqptsValues[]} data
-   * @returns
-   */
-  eqpts: JuchuKizaiMeisaiValues[];
-  setEqpts: (data: SelectedEqptsValues[]) => void;
-  /** 機材選択ダイアログ閉じる関数 */
+  onSelect: (data: SelectedEqptsValues[]) => void;
   handleCloseDialog: () => void;
-  lock: () => Promise<boolean | React.JSX.Element | undefined>;
+  beforeSearch?: () => Promise<boolean>;
+  existingEqpts?: ExistingEqpt[];
+  includeCtn?: boolean;
 }) => {
-  /* useState ------------------------- */
   /* 選ばれている機材の配列 */
   const [selectedEqptIds, setSelectedEqptIds] = useState<number[]>([]);
-  /* 選択されている部門 */
-  const [selectedBumon, setSelectedBumon] = useState(-100);
-  /* 機材リスト全体 */
-  const [theEqpts, setTheEqpts] = useState<EqptSelection[]>([]);
-  /* 部門一覧（null は取得中） */
-  const [bumons, setBumons] = useState<EqptBumon[] | null>(null);
-  /* 検索中かどうか */
-  const [searching, setSearching] = useState<boolean>(false);
-  /* Loadingかどうか */
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  /* 受注明細に重複のある機材配列 */
-  const [duplicateEqpts, setDuplicateEqpts] = useState<JuchuKizaiMeisaiValues[]>([]);
+  /* 確定の処理中 */
+  const [confirming, setConfirming] = useState(false);
+  /* 明細に重複のある機材配列 */
+  const [duplicateEqpts, setDuplicateEqpts] = useState<ExistingEqpt[]>([]);
   /* セットオプション有機材のデータ配列 */
   const [eqptsWSet, setEqptsWSet] = useState<number[]>([]);
   /* セットオプションのダイアログ開閉 */
   const [bundleDialogOpen, setBundleDialogOpen] = useState(false);
   /* 重複機材のダイアログ開閉 */
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false);
-  // スナックバー制御
+  // スナックバー
   const [snackBarOpen, setSnackBarOpen] = useState(false);
-  // スナックバーメッセージ
   const [snackBarMessage, setSnackBarMessage] = useState('');
 
-  /* useform ------------------------------- */
-  const { handleSubmit, control } = useForm({ defaultValues: { query: '' } });
-
-  /* methods ------------------------------ */
   /* 確定ボタン押下時 */
   const handleClickConfirm = async () => {
-    setIsLoading(true);
+    setConfirming(true);
 
-    // 機材明細の重複機材排除
-    const uniqueIds = new Set();
-    const uniqueEqList = eqpts.filter((d) => {
-      if (uniqueIds.has(d.kizaiId) || d.delFlag) {
-        return false;
-      }
+    // 明細にすでにある機材（削除した行・同じ機材の2行目以降は除く）のうち、今回選ばれたもの
+    const uniqueIds = new Set<number>();
+    const duplicates = (existingEqpts ?? []).filter((d) => {
+      if (uniqueIds.has(d.kizaiId) || d.delFlag) return false;
       uniqueIds.add(d.kizaiId);
-      return true;
+      return selectedEqptIds.includes(d.kizaiId);
     });
-    // 選ばれた機材IDの配列から、機材明細の重複機材を抽出
-    const DuplicateEqpts = uniqueEqList.filter((eqpt) => selectedEqptIds.includes(eqpt.kizaiId));
 
-    if (DuplicateEqpts.length > 0) {
-      setDuplicateEqpts(DuplicateEqpts);
+    if (duplicates.length > 0) {
+      setDuplicateEqpts(duplicates);
       setDuplicateDialogOpen(true);
     } else {
       // 選ばれた機材IDの配列からセットオプションの存在確認
@@ -114,22 +98,17 @@ export const EqptSelectionDialog = ({
         const setList = await checkSetoptions(selectedEqptIds);
         if (setList.length !== 0) {
           // セットオプション付きの機材があるとき
-          // セット有機材IDリスト
           setEqptsWSet(setList);
           setBundleDialogOpen(true);
         } else {
-          // セットオプションがない時
-          // 親機材(blankQty: 0)として配列に保持する
-          const data = await getSelectedEqpts(selectedEqptIds);
-          setEqpts(data!);
-          //handleCloseDialog();
+          onSelect(await getSelectedEqpts(selectedEqptIds));
         }
       } catch (e) {
         setSnackBarMessage('サーバー接続エラー');
         setSnackBarOpen(true);
       }
     }
-    setIsLoading(false);
+    setConfirming(false);
   };
 
   /** セットオプションダイアログを閉じる */
@@ -138,156 +117,43 @@ export const EqptSelectionDialog = ({
     setBundleDialogOpen(false);
   };
 
-  /** 機材を選択する処理 */
-  const handleClick = (event: React.MouseEvent<unknown>, id: number) => {
-    const selectedIndex = selectedEqptIds.indexOf(id);
-    let newSelected: number[] = [];
-
-    if (selectedIndex === -1) {
-      newSelected = newSelected.concat(selectedEqptIds, id);
-    } else if (selectedIndex === 0) {
-      newSelected = newSelected.concat(selectedEqptIds.slice(1));
-    } else if (selectedIndex === selectedEqptIds.length - 1) {
-      newSelected = newSelected.concat(selectedEqptIds.slice(0, -1));
-    } else if (selectedIndex > 0) {
-      newSelected = newSelected.concat(
-        selectedEqptIds.slice(0, selectedIndex),
-        selectedEqptIds.slice(selectedIndex + 1)
-      );
-    }
-    setSelectedEqptIds(newSelected);
-  };
-
-  /** 部門の行を押下時処理 */
-  const handleClickBumon = (id: number) => {
-    setSelectedBumon(id);
-    setSearching(false);
-  };
-
-  /** 検索ボタン押下時処理 */
-  const onSubmit = async (data: { query: string }) => {
-    setIsLoading(true);
-    setSearching(true);
-    setSelectedBumon(-100);
-
-    try {
-      const lockResult = await lock();
-
-      if (lockResult) {
-        if (data.query.trim() === '') {
-          const a = await getEqptsForEqptSelection('');
-          setTheEqpts(a!);
-        } else {
-          const a = await getEqptsForEqptSelection(data.query);
-          setTheEqpts(a!);
-        }
-      }
-    } catch (e) {
-      setSnackBarMessage('サーバー接続エラー');
-      setSnackBarOpen(true);
-    }
-    setIsLoading(false);
-  };
-
-  /* useeffect -------------------------------------- */
-  useEffect(() => {
-    setIsLoading(true);
-    setSearching(false);
-    const getEqpts = async () => {
-      try {
-        // 機材一覧と部門一覧を1回の Server Action で取る（以前は部門の表が別に取っていた）
-        const { eqpts, bumons } = await getEqptSelectionDialogData();
-        setTheEqpts(eqpts!);
-        setBumons(bumons);
-      } catch (e) {
-        setBumons([]);
-        setSnackBarMessage('サーバー接続エラー');
-        setSnackBarOpen(true);
-      }
-    };
-    getEqpts();
-    setIsLoading(false);
-  }, []);
-
   return (
     <>
-      <Container disableGutters sx={{ pt: 1, px: 2, maxHeight: '100vh' }} maxWidth={'xl'}>
-        <Box justifySelf={'end'} mb={0.5}>
-          <Button onClick={() => handleCloseDialog()}>戻る</Button>
-        </Box>
-        <Paper variant="outlined">
-          <Box width={'100%'} display={'flex'} px={2}>
-            <Typography>機材選択</Typography>
-          </Box>
-          <Divider />
-          <Box width={'100%'} px={2} pb={1} component={'form'} onSubmit={handleSubmit(onSubmit)}>
-            <Stack justifyContent={'space-between'} alignItems={'start'} mt={1}>
-              <Stack alignItems={'baseline'}>
-                <Typography>機材名キーワード</Typography>
-                <TextFieldElement name="query" control={control} />
-              </Stack>
-              <Box alignSelf={'end'}>
-                <Button type="submit" loading={isLoading}>
-                  <SearchIcon />
-                  検索
-                </Button>
-              </Box>
-            </Stack>
-          </Box>
-        </Paper>
-        <Box display={'flex'} p={0.5} justifyContent={'end'}>
-          <Button
-            onClick={() => handleClickConfirm()}
-            disabled={selectedEqptIds.length === 0 ? true : false}
-            loading={isLoading}
-          >
-            確定
-          </Button>
-          <DuplicateDialog
-            open={duplicateDialogOpen}
-            selectedEqptIds={selectedEqptIds}
-            duplicateEqpts={duplicateEqpts}
-            setSelectedEqptIds={setSelectedEqptIds}
-            setEqptsWSet={setEqptsWSet}
-            setBundleDialogOpen={setBundleDialogOpen}
-            setEqpts={setEqpts}
-            handleCloseDialog={() => setDuplicateDialogOpen(false)}
-            setSnackBarOpen={setSnackBarOpen}
-            setSnackBarMessage={setSnackBarMessage}
+      <EqptSearchPanel
+        selectedIds={selectedEqptIds}
+        onSelectedIdsChange={setSelectedEqptIds}
+        onConfirm={handleClickConfirm}
+        confirming={confirming}
+        onBack={handleCloseDialog}
+        beforeSearch={beforeSearch}
+        includeCtn={includeCtn}
+      >
+        <DuplicateDialog
+          open={duplicateDialogOpen}
+          selectedEqptIds={selectedEqptIds}
+          duplicateEqpts={duplicateEqpts}
+          setSelectedEqptIds={setSelectedEqptIds}
+          setEqptsWSet={setEqptsWSet}
+          setBundleDialogOpen={setBundleDialogOpen}
+          setEqpts={onSelect}
+          handleCloseDialog={() => setDuplicateDialogOpen(false)}
+          setSnackBarOpen={setSnackBarOpen}
+          setSnackBarMessage={setSnackBarMessage}
+        />
+        {eqptsWSet.length > 0 && (
+          <BundleDialog
+            open={bundleDialogOpen}
+            handleConfirmAll={(selected: SelectedEqptsValues[]) => {
+              onSelect(selected);
+              handleCloseBundle();
+              handleCloseDialog();
+            }}
+            handleCloseDialog={handleCloseBundle}
+            eqptsWSet={eqptsWSet}
+            eqptsAll={selectedEqptIds}
           />
-          {eqptsWSet.length > 0 && (
-            <BundleDialog
-              open={bundleDialogOpen}
-              handleConfirmAll={(selected: SelectedEqptsValues[]) => {
-                setEqpts(selected);
-                handleCloseBundle();
-                handleCloseDialog();
-              }}
-              handleCloseDialog={handleCloseBundle}
-              eqptsWSet={eqptsWSet}
-              eqptsAll={selectedEqptIds}
-              // rank={rank}
-              setEqpts={setEqpts}
-            />
-          )}
-        </Box>
-
-        <Grid2 container display={'flex'} pb={2} spacing={1} justifyContent={'space-between'}>
-          <Grid2 size={5}>
-            <EqptBumonsTable bumons={bumons} selected={selectedBumon} handleClick={handleClickBumon} />
-          </Grid2>
-          <Grid2 size={7}>
-            <EqptTable
-              selectedEqpt={selectedEqptIds}
-              datas={theEqpts}
-              handleSelect={handleClick}
-              bumonId={selectedBumon}
-              searching={searching}
-              isLoading={isLoading}
-            />
-          </Grid2>
-        </Grid2>
-      </Container>
+        )}
+      </EqptSearchPanel>
       <Snackbar
         open={snackBarOpen}
         autoHideDuration={6000}
@@ -309,7 +175,6 @@ const BundleDialog = ({
   open,
   eqptsWSet,
   eqptsAll,
-  // rank,
   handleConfirmAll,
   handleCloseDialog,
 }: {
@@ -317,17 +182,14 @@ const BundleDialog = ({
   /** セット有機材のID配列 */
   eqptsWSet: number[];
   eqptsAll: number[];
-  // rank: number;
   /** 選んだ機材配列を画面に渡してダイアログをすべて閉じる */
   handleConfirmAll: (selected: SelectedEqptsValues[]) => void;
   /** セットオプションダイアログを閉じる */
   handleCloseDialog: () => void;
-  /** 機材明細画面に渡す機材をセットする */
-  setEqpts: (data: SelectedEqptsValues[]) => void;
 }) => {
   /** セット全体の機材配列 */
   const selectedEqptListRef = useRef<SelectedEqptsValues[]>([]);
-  /** debug用、レンダリング回数取得に使用 */
+  /** 開いたときの取得を1回だけにするための印 */
   const hasRun = useRef(false);
   /* useState ------------------------------------------ */
   /** セットダイアログに表示する機材名 */
@@ -370,7 +232,7 @@ const BundleDialog = ({
     if (selected && selected.length > 0) {
       try {
         const sets = await getSelectedEqpts(selected);
-        // セットなので、blankQtyを1にする
+        // セットなので、indentNumを1にする
         const setList = sets!.map((d) => ({ ...d, indentNum: 1 }));
         selectedEqptListRef.current.push(...setList);
       } catch (e) {
@@ -385,15 +247,6 @@ const BundleDialog = ({
     if (currentIndex + 1 < eqptsWSet.length) {
       setIsLoading(true);
       setCurrentIndex(currentIndex + 1);
-      // const [oya, sets] = await Promise.all([
-      //   getSelectedEqpts([eqptsWSet[currentIndex + 1]]),
-      //   getSetOptions(eqptsWSet[currentIndex + 1]),
-      // ]);
-      // setBundles(sets.setList);
-      // setOyakizaiNam(sets.eqptNam);
-      // setIsLoading(false);
-      // // 選択された機材配列に親機材をpush
-      // selectedEqptListRef.current.push(...oya);
     } else {
       const currentList = [...selectedEqptListRef.current];
 
@@ -626,7 +479,7 @@ const DuplicateDialog = ({
 }: {
   open: boolean;
   selectedEqptIds: number[];
-  duplicateEqpts: JuchuKizaiMeisaiValues[];
+  duplicateEqpts: ExistingEqpt[];
   setSelectedEqptIds: React.Dispatch<SetStateAction<number[]>>;
   setEqptsWSet: (data: number[]) => void;
   setBundleDialogOpen: React.Dispatch<SetStateAction<boolean>>;
@@ -671,7 +524,6 @@ const DuplicateDialog = ({
           setBundleDialogOpen(true);
         } else {
           // セットオプションがない時
-          // 親機材(blankQty: 0)として配列に保持する
           const data = await getSelectedEqpts(updatedSelectedEqptIds);
           handleCloseDialog();
           setEqpts(data!);
@@ -688,7 +540,7 @@ const DuplicateDialog = ({
   };
   return (
     <Dialog open={open}>
-      <DialogTitle>{duplicateEqpts[currentIndex]?.kizaiNam ?? 'aaaaa'}</DialogTitle>
+      <DialogTitle>{duplicateEqpts[currentIndex]?.kizaiNam ?? ''}</DialogTitle>
       <DialogContent>
         <Typography>重複機材を追加してもよろしいでしょうか？</Typography>
       </DialogContent>

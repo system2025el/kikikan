@@ -1,7 +1,5 @@
 'use client';
 
-'use client';
-
 import { Box, Divider } from '@mui/material';
 import Checkbox from '@mui/material/Checkbox';
 import Paper from '@mui/material/Paper';
@@ -13,16 +11,15 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import { useEffect, useMemo, useRef } from 'react';
 
+import { EqptSelection } from '@/app/(main)/_lib/eqpt-selection-types';
 import { Loading } from '@/app/(main)/_ui/loading';
 
-import { IdoEqptSelection } from '../_lib/types';
-
 /**
- * 機材選択の機材テーブル
+ * 機材選択の機材テーブル（受注機材明細・見積・移動明細で共通）
  * @param param0
  * @returns 機材選択の機材テーブルコンポーネント
  */
-export const IdoEqptTable = ({
+export const EqptTable = ({
   bumonId,
   selectedEqpt,
   datas,
@@ -32,7 +29,7 @@ export const IdoEqptTable = ({
 }: {
   selectedEqpt: readonly number[];
   bumonId: number;
-  datas: IdoEqptSelection[] | undefined;
+  datas: EqptSelection[] | undefined;
   searching: boolean;
   isLoading: boolean;
   handleSelect: (event: React.MouseEvent<unknown>, id: number) => void;

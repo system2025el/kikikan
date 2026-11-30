@@ -67,15 +67,6 @@ export const toIdoRowKey = (row: IdoDetailRowKey): string =>
 export const isSameIdoRow = (a: IdoDetailRowKey, b: IdoDetailRowKey): boolean =>
   a.kizaiId === b.kizaiId && a.juchuHeadId === b.juchuHeadId && a.juchuKizaiHeadId === b.juchuKizaiHeadId;
 
-export type IdoEqptSelection = {
-  kizaiId: number;
-  kizaiNam: string;
-  shozokuNam: string;
-  bumonId: number;
-  kizaiGrpCod: string;
-  ctnFlg: boolean;
-};
-
 export type SelectedIdoEqptsValues = {
   kizaiId: number;
   kizaiNam: string;

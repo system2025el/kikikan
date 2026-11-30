@@ -185,35 +185,6 @@ export type JuchuKizaiHonbanbiValues = {
   juchuHonbanbiAddQty: number | null;
 };
 
-/**
- * 機材選択画面で表示する機材の型
- */
-export type EqptSelection = {
-  kizaiId: number;
-  kizaiNam: string;
-  shozokuNam: string;
-  bumonId: number;
-  kizaiGrpCod: string;
-  ctnFlg: boolean;
-};
-
-/**
- * 機材明細に渡す選択された機材の型
- */
-export type SelectedEqptsValues = {
-  kizaiId: number;
-  kizaiNam: string;
-  shozokuId: number;
-  shozokuNam: string;
-  kizaiGrpCod: string;
-  dspOrdNum: number;
-  regAmt: number;
-  // rankAmt: number;
-  kizaiQty: number;
-  ctnFlg: boolean;
-  indentNum: number;
-};
-
 export const DialogSchema = z.object({
   headNam: z
     .string()
@@ -237,12 +208,4 @@ export type SeparationEq = JuchuKizaiMeisaiValues & {
 export type SeparationCtn = JuchuContainerMeisaiValues & {
   separatePlanKicsKizaiQty: number;
   separatePlanYardKizaiQty: number;
-};
-
-/**
- * 機材選択用セット機材グループ
- */
-export type EqptGroup = {
-  parent: SelectedEqptsValues;
-  children: SelectedEqptsValues[];
 };

@@ -51,6 +51,7 @@ import {
 } from '@/app/_lib/constants';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getNyukoDate, getRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
+import { SelectedEqptsValues } from '@/app/(main)/_lib/eqpt-selection-types';
 import { getDic } from '@/app/(main)/_lib/funcs';
 import { useStableCallback, useSyncScroll, useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
 import { lockCheck } from '@/app/(main)/_lib/lock';
@@ -61,6 +62,7 @@ import { User } from '@/app/(main)/_lib/types';
 import { AlertDialog } from '@/app/(main)/_ui/alert-dialog';
 import { Calendar, CalendarView, DateTime, FormDateX } from '@/app/(main)/_ui/date';
 import { IsDirtyAlertDialog, useDirty } from '@/app/(main)/_ui/dirty-context';
+import { EqptSelectionDialog } from '@/app/(main)/_ui/eqpt-selection/eqpt-selection-dialog';
 import { HonbanbiCalendar } from '@/app/(main)/_ui/honbanbi-calendar';
 import { Loading, LoadingOverlay } from '@/app/(main)/_ui/loading';
 import { useJuchuLock } from '@/app/(main)/(juchu)/_lib/use-juchu-lock';
@@ -114,12 +116,10 @@ import {
   JuchuKizaiHeadValues,
   JuchuKizaiHonbanbiValues,
   JuchuKizaiMeisaiValues,
-  SelectedEqptsValues,
   StockTableValues,
 } from '../_lib/types';
 import { CopyDialog } from './copy-dialog';
 import { ContainerTable, EqTable, IdoEqTable, StockTable } from './equipment-order-detail-table';
-import { EqptSelectionDialog } from './equipment-selection-dailog';
 import { JizenDialog } from './jizen-dialog';
 import { SeparationDialog } from './separation-dialog';
 import { SortDialog } from './sort-dialog';
@@ -3377,11 +3377,10 @@ const EquipmentOrderDetail = (props: {
 
               <Dialog open={EqSelectionDialogOpen} fullScreen>
                 <EqptSelectionDialog
-                  // rank={juchuHeadData.kokyaku.kokyakuRank}
-                  eqpts={juchuKizaiMeisaiList}
-                  setEqpts={setEqpts}
+                  existingEqpts={juchuKizaiMeisaiList}
+                  onSelect={setEqpts}
                   handleCloseDialog={handleCloseEqDialog}
-                  lock={lock}
+                  beforeSearch={async () => !!(await lock())}
                 />
               </Dialog>
 

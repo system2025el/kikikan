@@ -10,15 +10,13 @@ import { selectBundledEqptIds } from '@/app/_lib/db/tables/m-kizai-set';
 import { deleteIdoDen, insertIdoDen, selectIdoDenMaxId, updateIdoDen } from '@/app/_lib/db/tables/t-ido-den';
 import { deleteIdoFix, insertIdoFix, selectIdoFix, selectIdoFixMaxId } from '@/app/_lib/db/tables/t-ido-fix';
 import { selectIdoMem, upsertIdoMem } from '@/app/_lib/db/tables/t-ido-mem';
-import { selectActiveBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { selectConfirmIdoDen, selectIdoDen, selectIdoDenIdByKizai } from '@/app/_lib/db/tables/v-ido-den3-lst';
 import { selectChosenIdoEqptsDetails } from '@/app/_lib/db/tables/v-kizai-list';
-import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { IdoDen } from '@/app/_lib/db/types/t-ido-den-type';
 import { IdoFix } from '@/app/_lib/db/types/t-ido-fix-type';
 import { logError } from '@/app/_lib/log-error';
 
-import { IdoDetailTableValues, IdoEqptSelection, SelectedIdoEqptsValues } from './types';
+import { IdoDetailTableValues, SelectedIdoEqptsValues } from './types';
 
 /**
  * 移動伝票id最大値取得
@@ -512,31 +510,6 @@ export const saveIdoDen = async (
 };
 
 /**
- * 移動機材選択で使う部門リストを取得する関数
- * @returns 無効化フラグなし、表示順部門の配列
- */
-const getIdoBumonsForEqptSelection = async () => {
-  try {
-    const { data, error } = await selectActiveBumons();
-    if (error) {
-      throw new Error('[selectActiveBumons] DBエラー:', { cause: error });
-    }
-    if (!data || data.length === 0) {
-      return [];
-    }
-    const selectElements = data.map((d, index) => ({
-      id: d.bumon_id!,
-      label: d.bumon_nam!,
-      tblDspNum: index,
-    }));
-    return selectElements;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
  * 選ばれた機材に対するセットオプションを確認する関数
  * @param idList 選ばれた機材たちの機材IDリスト
  * @returns セットオプションの機材の配列、もともと選ばれていたり、なかった場合はから配列を返す
@@ -563,38 +536,9 @@ export const checkSetoptions = async (idList: number[]) => {
 };
 
 /**
- * 移動機材選択に表示するための機材リスト
- * @param query 検索キーワード
- * @returns
- */
-export const getIdoEqptsForEqptSelection = async (query: string = ''): Promise<IdoEqptSelection[] | undefined> => {
-  try {
-    const data = await selectActiveEqpts(query);
-    if (!data || data.rowCount === 0) {
-      return [];
-    }
-    return data.rows;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 移動機材選択ダイアログを開いたときのデータ（機材一覧・部門一覧）を取得する
- * Server Action は1本ずつ順番に処理されるので、画面からは1回の呼び出しで済ませ、サーバー側で2つを同時に取る
- * （エラーの記録は中で呼ぶ各取得関数が行う。受注機材明細・見積の機材選択ダイアログと同じ形）
- * @returns eqpts 機材一覧（検索キーワードなし）、bumons 部門一覧
- */
-export const getIdoEqptSelectionDialogData = async () => {
-  const [eqpts, bumons] = await Promise.all([getIdoEqptsForEqptSelection(''), getIdoBumonsForEqptSelection()]);
-  return { eqpts, bumons };
-};
-
-/**
  * 最終的に選ばれたすべの機材IDから、機材の配列を取得する関数
  * @param idList 最終的に選ばれたすべの機材IDの配列
- * @returns {IdoEqptSelection[]} 表に渡す機材の配列
+ * @returns {SelectedIdoEqptsValues[]} 表に渡す機材の配列
  */
 export const getIdoSelectedEqpts = async (idList: number[]) => {
   try {
