@@ -1,8 +1,12 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, PDFFont, PDFPage, rgb } from 'pdf-lib';
-import { useEffect, useState } from 'react';
+
+import { truncateText, usePdfAssets, wrapText } from '@/app/(main)/_lib/pdf';
 
 import { NyukoKizai } from '../../../_lib/types';
+
+/** 員数表に使う画像（署名） */
+const NYUKO_PDF_IMAGES = { image: '/images/納品書署名.png' };
 
 // PDF出力用のモデル
 export type NyukoPdfModel = {
@@ -23,32 +27,16 @@ export type NyukoPdfModel = {
 
 // PDFデータ生成フック
 export const usePdf = (): [(params: NyukoPdfModel[]) => Promise<Blob>] => {
-  // フォント
-  const [font, setFont] = useState<ArrayBuffer>(new ArrayBuffer(0));
-  // イメージ
-  const [image, setImage] = useState<ArrayBuffer>(new ArrayBuffer(0));
-
-  // フォントの読み込み
-  const setupFont = async () => {
-    const fontBytes = await fetch('/fonts/ipaexg.ttf').then((res) => res.arrayBuffer());
-    setFont(fontBytes);
-  };
-
-  // イメージの読み込み
-  const setupImage = async () => {
-    const imageBytes = await fetch('/images/納品書署名.png').then((res) => res.arrayBuffer());
-    setImage(imageBytes);
-  };
-
-  useEffect(() => {
-    Promise.allSettled([setupFont(), setupImage()])
-      .then(() => {})
-      .catch(() => {})
-      .finally(() => {});
-  }, []);
+  // フォント・画像の読み込み
+  const loadAssets = usePdfAssets(NYUKO_PDF_IMAGES);
 
   // PDF生成関数
   const printShuko = async (params: NyukoPdfModel[]): Promise<Blob> => {
+    const {
+      font,
+      images: { image },
+    } = await loadAssets();
+
     const pdfDoc = await PDFDocument.create();
 
     const tabTitle = '員数表 - 機材管理';
@@ -399,7 +387,7 @@ export const usePdf = (): [(params: NyukoPdfModel[]) => Promise<Blob>] => {
       //   const y = currentBottomY; // 現在行の底辺のY座標
       //   let colX = tableStartX;
       //   const textMaxWidth = tableColWidths[0] - 6;
-      //   const truncatedText = formatTextLine(
+      //   const truncatedText = truncateText(
       //     item.kizai_nam ?? '',
       //     customFont,
       //     10, // フォントサイズ
@@ -521,7 +509,7 @@ export const usePdf = (): [(params: NyukoPdfModel[]) => Promise<Blob>] => {
         const noteMaxWidth = tableColWidths[2] - paddingX;
 
         // 自動折り返しを含めた全行を取得
-        const noteLines = splitTextIntoLines(rawMem2, customFont, fontSize, noteMaxWidth);
+        const noteLines = wrapText(rawMem2, customFont, fontSize, noteMaxWidth, { splitComma: true });
 
         // 動的な行高の決定
         const totalTextHeight = noteLines.length * lineHeight;
@@ -540,7 +528,7 @@ export const usePdf = (): [(params: NyukoPdfModel[]) => Promise<Blob>] => {
         let colX = tableStartX;
 
         // 機材名セル
-        const kizaiText = formatTextLine(item.kizai_nam ?? '', customFont, fontSize, tableColWidths[0] - 6);
+        const kizaiText = truncateText(item.kizai_nam ?? '', customFont, fontSize, tableColWidths[0] - 6);
         page.drawRectangle({
           x: colX,
           y,
@@ -609,57 +597,4 @@ export const usePdf = (): [(params: NyukoPdfModel[]) => Promise<Blob>] => {
   };
 
   return [printShuko];
-};
-//一行切り詰め
-const formatTextLine = (text: string, font: PDFFont, fontSize: number, maxWidth: number) => {
-  // 1行に収まる場合
-  if (font.widthOfTextAtSize(text, fontSize) <= maxWidth) {
-    return text;
-  }
-
-  let currentText = '';
-  let currentWidth = 0;
-
-  const items = text.split('');
-
-  for (const item of items) {
-    const wordWidth = font.widthOfTextAtSize(item, fontSize);
-    if (currentWidth + wordWidth <= maxWidth) {
-      currentText += item;
-      currentWidth += wordWidth;
-    } else {
-      // 1行分のテキスト確定
-      break;
-    }
-  }
-
-  return currentText;
-};
-
-const splitTextIntoLines = (text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] => {
-  const lines: string[] = [];
-  const splitLines = text.split(','); // 「,」で分割
-  const rawLines: string[] = [];
-  splitLines.forEach((line) => {
-    const subLines = line.split('\n'); // 「\n」でも分割
-    rawLines.push(...subLines);
-  });
-
-  rawLines.forEach((rawLine) => {
-    let currentLine = '';
-    const chars = rawLine.split('');
-
-    for (const char of chars) {
-      const testLine = currentLine + char;
-      const width = font.widthOfTextAtSize(testLine, fontSize);
-      if (width > maxWidth && currentLine !== '') {
-        lines.push(currentLine);
-        currentLine = char;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    lines.push(currentLine);
-  });
-  return lines;
 };
