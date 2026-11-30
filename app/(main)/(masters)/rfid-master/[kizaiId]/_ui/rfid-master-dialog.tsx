@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { SelectElement, TextFieldElement, useForm } from 'react-hook-form-mui';
 
 import { readonlyColors } from '@/app/(main)/_lib/colors';
+import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
 import { IsDirtyAlertDialog } from '@/app/(main)/_ui/dirty-context';
 
@@ -49,6 +50,8 @@ export const RfidMasterDialog = ({
   const [isLoading, setIsLoading] = useState(true);
   /* ダイアログでの編集モードかどうか */
   const [editable, setEditable] = useState(false);
+  // エラーハンドリング
+  const [error, setError] = useState<Error | null>(null);
   /* 新規作成かどうか */
   const [isNew, setIsNew] = useState(false);
   /* 未保存ダイアログ出すかどうか */
@@ -214,10 +217,14 @@ export const RfidMasterDialog = ({
         setIsNew(true);
       } else {
         // 編集モード
-        const rfid1 = await getChosenRfid(rfidId);
-        if (rfid1) {
-          setCurrentRfid(rfid1);
-          reset(rfid1); // 取得したデータでフォーム初期化
+        try {
+          const rfid1 = await getChosenRfid(rfidId);
+          if (rfid1) {
+            setCurrentRfid(rfid1);
+            reset(rfid1); // 取得したデータでフォーム初期化
+          }
+        } catch (e) {
+          setError(e instanceof Error ? e : new Error(String(e)));
         }
         setIsLoading(false);
       }
@@ -225,11 +232,13 @@ export const RfidMasterDialog = ({
     getThatOneRfid();
   }, [rfidId, reset]);
 
+  if (error) throw error;
+
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)}>
         <MasterDialogTitle
-          user={user}
+          canEdit={!!((user?.permission.masters ?? 0) & permission.mst_upd)}
           editable={editable}
           handleEditable={() => setEditable(true)}
           handleClose={handleClickClose}

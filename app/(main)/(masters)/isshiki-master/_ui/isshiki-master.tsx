@@ -226,8 +226,6 @@ export const IsshikisMaster = ({ user }: { user: User }) => {
             handleClose={handleCloseDialog}
             isshikiId={openId}
             refetchIsshikis={refetchIsshikis}
-            setSnackBarOpen={setSnackBarOpen}
-            setSnackBarMessage={setSnackBarMessage}
           />
         </Dialog>
         <Dialog open={deleteDialogOpen} onClose={() => setDeleteDialogOpen(false)}>

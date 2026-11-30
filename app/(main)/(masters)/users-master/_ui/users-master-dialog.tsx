@@ -16,6 +16,7 @@ import {
 import { useEffect, useState } from 'react';
 import { RadioButtonGroup, TextFieldElement, useForm } from 'react-hook-form-mui';
 
+import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
 import { IsDirtyAlertDialog } from '@/app/(main)/_ui/dirty-context';
 import { FormBox } from '@/app/(main)/_ui/form-box';
@@ -299,7 +300,7 @@ export const UsersMasterDialog = ({
     <>
       <form onSubmit={handleSubmit(onSubmit)}>
         <MasterDialogTitle
-          user={user}
+          canEdit={!!((user?.permission.loginSetting ?? 0) & permission.login)}
           editable={editable}
           handleEditable={() => setEditable(true)}
           handleClose={handleClickClose}
