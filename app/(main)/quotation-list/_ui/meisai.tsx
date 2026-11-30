@@ -7,12 +7,14 @@ import { memo, useEffect, useState } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch } from 'react-hook-form';
 import { TextFieldElement } from 'react-hook-form-mui';
 
+import { SelectedEqptsValues } from '@/app/(main)/_lib/eqpt-selection-types';
+import { EqptSelectionDialog } from '@/app/(main)/_ui/eqpt-selection/eqpt-selection-dialog';
+
 import { PrefilledAutocomplete } from '../../_ui/prefilled-autocomplete';
 import { ReadOnlyYenField, YenInputField } from '../../_ui/yen-field';
 import { quotationLaborSelectItems } from '../_lib/datas';
 import { mergeMeisaiInto } from '../_lib/merge-meisai';
-import { QuotHeadValues, SelectedEqptsValues } from '../_lib/types';
-import { QuotEqptSelectionDialog } from './equipment-selection-dialog';
+import { QuotHeadValues } from '../_lib/types';
 
 /**
  * 明細1行分の小計金額を計算してフォームへ反映する非表示コンポーネント。
@@ -265,9 +267,13 @@ const MeisaiLinesComponent = ({
       </Grid2>
       {sectionNam === 'kizai' && (
         <Dialog open={eqSelectionDialogOpen} fullScreen>
-          <QuotEqptSelectionDialog
-            onSelect={handleAddEqpts}
+          <EqptSelectionDialog
+            onSelect={(eqpts) => {
+              handleAddEqpts(eqpts);
+              setEqSelectionDialogOpen(false);
+            }}
             handleCloseDialog={() => setEqSelectionDialogOpen(false)}
+            includeCtn
           />
         </Dialog>
       )}

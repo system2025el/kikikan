@@ -1,41 +1,24 @@
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb } from 'pdf-lib';
-import { useEffect, useState } from 'react';
+
+import { usePdfAssets } from '@/app/(main)/_lib/pdf';
 
 import { BillHeadValues } from '../types';
 
+/** 請求書に使う画像（署名・ロゴ） */
+const BILL_PDF_IMAGES = { image: '/images/請求書署名.png', log: '/images/請求書ロゴ.png' };
+
 // PDFデータ生成フック
 export const usePdf = (): [(param: BillHeadValues, keisho: string) => Promise<Blob>] => {
-  // フォント
-  const [font, setFont] = useState<ArrayBuffer>(new ArrayBuffer(0));
-  // イメージ
-  const [image, setImage] = useState<ArrayBuffer>(new ArrayBuffer(0));
-  const [log, setLog] = useState<ArrayBuffer>(new ArrayBuffer(0));
-
-  // フォントの読み込み
-  const setupFont = async () => {
-    const fontBytes = await fetch('/fonts/ipaexg.ttf').then((res) => res.arrayBuffer());
-    setFont(fontBytes);
-  };
-
-  const setupImage = async () => {
-    const imageBytes = await fetch('/images/請求書署名.png').then((res) => res.arrayBuffer());
-    setImage(imageBytes);
-  };
-
-  const setupLog = async () => {
-    const logBytes = await fetch('/images/請求書ロゴ.png').then((res) => res.arrayBuffer());
-    setLog(logBytes);
-  };
-
-  useEffect(() => {
-    Promise.allSettled([setupFont(), setupImage(), setupLog()])
-      .then(() => {})
-      .catch(() => {})
-      .finally(() => {});
-  }, []);
+  // フォント・画像の読み込み
+  const loadAssets = usePdfAssets(BILL_PDF_IMAGES);
 
   const printBill = async (param: BillHeadValues, keisho: string): Promise<Blob> => {
+    const {
+      font,
+      images: { image, log },
+    } = await loadAssets();
+
     // PDFドキュメント作成
     const pdfDoc = await PDFDocument.create();
 

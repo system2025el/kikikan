@@ -22,7 +22,7 @@ import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { MIsshikiSetDBValues } from '@/app/_lib/db/types/m-issiki-set-type';
 import { MIsshikiDBValues } from '@/app/_lib/db/types/m-issiki-type';
 import { logError } from '@/app/_lib/log-error';
-import { EqptSelection } from '@/app/(main)/(eq-order-detail)/eq-main-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[mode]/_lib/types';
+import { EqptSelection } from '@/app/(main)/_lib/eqpt-selection-types';
 
 import { FAKE_NEW_ID } from '../../_lib/constants';
 import { emptyIsshiki } from './datas';
@@ -76,7 +76,8 @@ export const getChosenIsshiki = async (id: number) => {
       // regAmt: Number(rows[0].reg_amt),
       delFlg: Boolean(rows[0].del_flg),
       mem: rows[0].mem,
-      kizaiList: rows[0].kizai_id ? rows.map((d) => ({ id: d.kizai_id, nam: d.kizai_nam })) : [],
+      // mem は一式セット（m_issiki_set）の機材ごとのメモ。上の mem（一式自体のメモ）とは別
+      kizaiList: rows[0].kizai_id ? rows.map((d) => ({ id: d.kizai_id, nam: d.kizai_nam, mem: d.set_mem })) : [],
     };
     return isshikiDetails;
   } catch (e) {

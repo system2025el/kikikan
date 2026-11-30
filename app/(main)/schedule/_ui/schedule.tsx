@@ -23,6 +23,8 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { BASHO_ID, NYUSHUKO_SHUBETU_ID } from '@/app/_lib/constants';
+import { buildNyukoListPath } from '@/app/(main)/(nyushuko)/nyuko-list/_lib/search-params';
+import { buildShukoListPath } from '@/app/(main)/(nyushuko)/shuko-list/_lib/search-params';
 
 import { weeklyColors } from '../../_lib/colors';
 import {
@@ -37,8 +39,6 @@ import { User } from '../../_lib/types';
 import { FormDateX } from '../../_ui/date';
 import { LoadingOverlay } from '../../_ui/loading';
 import { LightTooltipWithText } from '../../(masters)/_ui/tables';
-import { buildNyukoListPath } from '../../nyuko-list/_lib/search-params';
-import { buildShukoListPath } from '../../shuko-list/_lib/search-params';
 import { getWeeklyScheduleList } from '../_lib/funcs';
 import { WeeklyScheduleValues, WeeklySearchSchema, WeeklySearchValues, WeeklyValues } from '../_lib/types';
 import { TantoDialog } from './tanto-dialog';

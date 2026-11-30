@@ -121,28 +121,8 @@ export const selectReturnJuchuKizaiHead = async (juchuHeadId: number, juchuKizai
 };
 
 /**
- * 子受注機材ヘッダー確認
- * @param juchuHeadId 受注ヘッダーid
- * @returns
- */
-export const selectChildJuchuKizaiHeadConfirm = async (juchuHeadId: number, juchuKizaiHeadIdv: number[]) => {
-  const supabase = await createClient();
-  try {
-    return await supabase
-      .schema(SCHEMA)
-      .from('t_juchu_kizai_head')
-      .select('*', { count: 'exact', head: true })
-      .eq('juchu_head_id', juchuHeadId)
-      .in('oya_juchu_kizai_head_id', juchuKizaiHeadIdv)
-      .neq('juchu_kizai_head_kbn', JUCHU_KIZAI_HEAD_KBN.normal);
-  } catch (e) {
-    throw new Error('[selectChildJuchuKizaiHeadConfirm] DBエラー:', { cause: e });
-  }
-};
-
-/**
  * 子受注機材ヘッダー（返却・キープ）の件数取得（トランザクション内）
- * 出発解除の処理で、画面で確認した後に作られた子伝票も含めて確かめ直すために使う
+ * 出発解除の処理で、子伝票があれば解除させないために使う
  * @param juchuHeadId 受注ヘッダーid
  * @param juchuKizaiHeadIds 親の受注機材ヘッダーid
  * @param connection

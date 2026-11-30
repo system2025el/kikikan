@@ -201,7 +201,8 @@ export const updateBill = async (data: BillHeadValues, user: string): Promise<nu
       // 削除 ---------------------------------------------
       // meisaiのIDの組み合わせ比較
       const existingMeisaiIds = await connection.query(
-        `SELECT seikyu_head_id, seikyu_meisai_head_id, seikyu_meisai_id FROM ${SCHEMA}.t_seikyu_meisai WHERE seikyu_head_id = ${data.seikyuHeadId}`
+        `SELECT seikyu_head_id, seikyu_meisai_head_id, seikyu_meisai_id FROM ${SCHEMA}.t_seikyu_meisai WHERE seikyu_head_id = $1`,
+        [data.seikyuHeadId]
       );
       const formedMeisai = updateMeisaiList.map((d) => ({
         seikyu_head_id: d.seikyu_head_id,
@@ -229,7 +230,8 @@ export const updateBill = async (data: BillHeadValues, user: string): Promise<nu
       }
       // meisaiHeads
       const existingMeisaiHeadIds = await connection.query(
-        `SELECT seikyu_head_id, seikyu_meisai_head_id FROM ${SCHEMA}.t_seikyu_meisai_head WHERE seikyu_head_id = ${data.seikyuHeadId}`
+        `SELECT seikyu_head_id, seikyu_meisai_head_id FROM ${SCHEMA}.t_seikyu_meisai_head WHERE seikyu_head_id = $1`,
+        [data.seikyuHeadId]
       );
       const exHeads = Array.from(
         new Set(existingMeisaiHeadIds.rows.map(({ seikyu_meisai_id, ...rest }) => JSON.stringify(rest)))

@@ -2,17 +2,16 @@
 
 import { DialogTitle, lighten, Stack, Toolbar, Typography, useTheme } from '@mui/material';
 
-import { permission } from '../../_lib/permission';
-import { User } from '../../_lib/types';
 import { CloseMasterDialogButton, DeleteButton, MakeEditModeButton, SubmitButton } from '../../_ui/buttons';
+import { MasterDialogAction } from '../_lib/use-master-dialog';
 
 /**
  * マスタ系統一の詳細ダイアログタイトル
- * @param
+ * @param canEdit 編集・保存・無効化ができる権限があるか（担当者マスタはログイン設定、他はマスタの更新権限）
  * @returns {JSX.Element} マスタ系統一の詳細ダイアログタイトル
  */
 export const MasterDialogTitle = ({
-  user,
+  canEdit,
   editable,
   isNew,
   dialogTitle,
@@ -23,7 +22,7 @@ export const MasterDialogTitle = ({
   handleEditable,
   setAction,
 }: {
-  user: User;
+  canEdit: boolean;
   editable: boolean;
   isNew: boolean;
   isDirty: boolean;
@@ -32,7 +31,7 @@ export const MasterDialogTitle = ({
   push: boolean;
   handleEditable: () => void;
   handleClose: () => void;
-  setAction: React.Dispatch<React.SetStateAction<'save' | 'delete' | 'restore' | undefined>>;
+  setAction: React.Dispatch<React.SetStateAction<MasterDialogAction>>;
 }) => {
   /* useTheme */
   const theme = useTheme();
@@ -58,38 +57,12 @@ export const MasterDialogTitle = ({
         {editable && !isNew && <Typography>編集モード</Typography>}
         {isNew && <Typography>新規登録</Typography>}
         <Stack>
-          <SubmitButton
-            type="submit"
-            disabled={
-              !isDirty
-                ? true
-                : dialogTitle === '担当者マスタ登録'
-                  ? !((user?.permission.loginSetting ?? 0) & permission.login)
-                  : !((user?.permission.masters ?? 0) & permission.mst_upd)
-            }
-            onClick={() => setAction('save')}
-            push={push}
-          />
+          <SubmitButton type="submit" disabled={!isDirty || !canEdit} onClick={() => setAction('save')} push={push} />
           {!isNew && (
             <>
-              <MakeEditModeButton
-                handleEditable={handleEditable}
-                disabled={
-                  editable
-                    ? true
-                    : dialogTitle === '担当者マスタ登録'
-                      ? !((user?.permission.loginSetting ?? 0) & permission.login)
-                      : !((user?.permission.masters ?? 0) & permission.mst_upd)
-                }
-              />
+              <MakeEditModeButton handleEditable={handleEditable} disabled={editable || !canEdit} />
               <DeleteButton
-                disabled={
-                  isNew
-                    ? true
-                    : dialogTitle === '担当者マスタ登録'
-                      ? !((user?.permission.loginSetting ?? 0) & permission.login)
-                      : !((user?.permission.masters ?? 0) & permission.mst_upd)
-                }
+                disabled={!canEdit}
                 type="submit"
                 onClick={isDeleted ? () => setAction('restore') : () => setAction('delete')}
                 isDeleted={isDeleted}

@@ -1,8 +1,12 @@
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument, PDFFont, rgb } from 'pdf-lib';
-import { useEffect, useState } from 'react';
+import { PDFDocument, rgb } from 'pdf-lib';
+
+import { truncateText, usePdfAssets, wrapText } from '@/app/(main)/_lib/pdf';
 
 import { QuotHeadValues } from '../types';
+
+/** 見積書に使う画像（署名） */
+const QUOT_PDF_IMAGES = { image: '/images/見積書署名.png' };
 
 const numberFormat = (num: number): string => {
   return new Intl.NumberFormat().format(num);
@@ -10,32 +14,16 @@ const numberFormat = (num: number): string => {
 
 // PDFデータ生成フック
 export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
-  // フォント
-  const [font, setFont] = useState<ArrayBuffer>(new ArrayBuffer(0));
-  // イメージ
-  const [image, setImage] = useState<ArrayBuffer>(new ArrayBuffer(0));
-
-  // フォントの読み込み
-  const setupFont = async () => {
-    const fontBytes = await fetch('/fonts/ipaexg.ttf').then((res) => res.arrayBuffer());
-    setFont(fontBytes);
-  };
-
-  // イメージの読み込み
-  const setupImage = async () => {
-    const imageBytes = await fetch('/images/見積書署名.png').then((res) => res.arrayBuffer());
-    setImage(imageBytes);
-  };
-
-  useEffect(() => {
-    Promise.allSettled([setupFont(), setupImage()])
-      .then(() => {})
-      .catch(() => {})
-      .finally(() => {});
-  }, []);
+  // フォント・画像の読み込み
+  const loadAssets = usePdfAssets(QUOT_PDF_IMAGES);
 
   // PDF生成関数
   const printQuotation = async (param: QuotHeadValues): Promise<Blob> => {
+    const {
+      font,
+      images: { image },
+    } = await loadAssets();
+
     // PDFドキュメント作成
     const pdfDoc = await PDFDocument.create();
 
@@ -208,8 +196,8 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
       finalText = fullText;
     } else {
       // 超えている場合は、個別に指定された幅でカットして結合
-      const truncatedClient = formatTextLine(client, customFont, fontSize, clientMaxWidth);
-      const truncatedCharge = formatTextLine(clientCharge, customFont, fontSize, chargeMaxWidth);
+      const truncatedClient = truncateText(client, customFont, fontSize, clientMaxWidth);
+      const truncatedCharge = truncateText(clientCharge, customFont, fontSize, chargeMaxWidth);
 
       finalText = `${truncatedClient}   ${truncatedCharge} 様`;
     }
@@ -236,7 +224,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
 
     // fontSize = 14;
     // maxWidth = 80;
-    // page.drawText(`${formatTextLine(clientCharge, customFont, fontSize, maxWidth)} 様`, {
+    // page.drawText(`${truncateText(clientCharge, customFont, fontSize, maxWidth)} 様`, {
     //   x: 420,
     //   y: 746,
     //   font: customFont, // カスタムフォントの設定
@@ -357,7 +345,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
 
     fontSize = 10;
     maxWidth = 190;
-    page.drawText(formatTextLine(param.koenNam ?? '', customFont, fontSize, maxWidth), {
+    page.drawText(truncateText(param.koenNam ?? '', customFont, fontSize, maxWidth), {
       x: x2,
       y: y1,
       font: customFont, // カスタムフォントの設定
@@ -390,7 +378,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
       // opacity: 1,
     });
 
-    page.drawText(formatTextLine(param.koenbashoNam ?? '', customFont, fontSize, maxWidth), {
+    page.drawText(truncateText(param.koenbashoNam ?? '', customFont, fontSize, maxWidth), {
       x: x2,
       y: y3,
       font: customFont, // カスタムフォントの設定
@@ -422,7 +410,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
       // opacity: 1,
     });
 
-    const lines = formatTextArray(param.biko ?? '', customFont, fontSize, maxWidth);
+    const lines = wrapText(param.biko ?? '', customFont, fontSize, maxWidth);
 
     // const originalText = lines[0] ?? ''; //配列の最初を取得
     // const actualLines = originalText.split('\n'); //文字列を分割して新しい配列を作成
@@ -1151,7 +1139,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
       maxWidth = 310;
 
       if (!item2 && !item3 && !item4) {
-        workPage.drawText(formatTextLine(item1 ?? '', customFont, fontSize, maxWidth), {
+        workPage.drawText(truncateText(item1 ?? '', customFont, fontSize, maxWidth), {
           x: 35,
           y: startY - rowHeight * (index + 1) + 3,
           font: customFont, // カスタムフォントの設定
@@ -1206,7 +1194,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
           size: fontSize,
         });
       } else {
-        workPage.drawText(formatTextLine(item1 ?? '', customFont, fontSize, maxWidth), {
+        workPage.drawText(truncateText(item1 ?? '', customFont, fontSize, maxWidth), {
           x: 35,
           y: startY - rowHeight * (index + 1) + 3,
           font: customFont, // カスタムフォントの設定
@@ -1290,7 +1278,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
     ) {
       fontSize = 8;
       maxWidth = 310;
-      workPage.drawText(formatTextLine(item1 ?? '', customFont, fontSize, maxWidth), {
+      workPage.drawText(truncateText(item1 ?? '', customFont, fontSize, maxWidth), {
         x: 35,
         y: startY - rowHeight * (index + 1) + 3,
         font: customFont, // カスタムフォントの設定
@@ -1414,7 +1402,7 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
 
     checkPageBreak(rowHeight * 3);
 
-    const textArray = formatTextArray(param.comment ?? '', customFont, 7, 310);
+    const textArray = wrapText(param.comment ?? '', customFont, 7, 310);
 
     let commentIndex = index;
     let innerIndex = 0;
@@ -1503,78 +1491,4 @@ export const usePdf = (): [(param: QuotHeadValues) => Promise<Blob>] => {
   };
 
   return [printQuotation];
-};
-
-const formatTextLine = (text: string, font: PDFFont, fontSize: number, maxWidth: number) => {
-  // 1行に収まる場合
-  if (font.widthOfTextAtSize(text, fontSize) <= maxWidth) {
-    return text;
-  }
-
-  let currentText = '';
-  let currentWidth = 0;
-
-  const items = text.split('');
-
-  for (const item of items) {
-    const wordWidth = font.widthOfTextAtSize(item, fontSize);
-    if (currentWidth + wordWidth <= maxWidth) {
-      currentText += item;
-      currentWidth += wordWidth;
-    } else {
-      // 1行分のテキスト確定
-      break;
-    }
-  }
-
-  return currentText;
-};
-
-const formatTextArray = (text: string, font: PDFFont, fontSize: number, maxWidth: number) => {
-  const textArray: string[] = [];
-
-  // // 1行に収まる場合
-  // if (font.widthOfTextAtSize(text, fontSize) <= maxWidth) {
-  //   textArray.push(text);
-  //   return textArray;
-  // }
-
-  // let currentText = '';
-  // let currentWidth = 0;
-
-  // const items = text.split('');
-
-  // for (const item of items) {
-  //   const wordWidth = font.widthOfTextAtSize(item, fontSize);
-  //   if (currentWidth + wordWidth <= maxWidth) {
-  //     currentText += item;
-  //     currentWidth += wordWidth;
-  //   } else {
-  //     // 1行分のテキスト確定
-  //     textArray.push(currentText);
-  //     currentText = item;
-  //     currentWidth = wordWidth;
-  //   }
-  // }
-
-  const rawLines = text.split('\n'); // 「\n」で分割
-
-  rawLines.forEach((rawLine) => {
-    let currentLine = '';
-    const chars = rawLine.split('');
-
-    for (const char of chars) {
-      const testLine = currentLine + char;
-      const width = font.widthOfTextAtSize(testLine, fontSize);
-      if (width > maxWidth && currentLine !== '') {
-        textArray.push(currentLine);
-        currentLine = char;
-      } else {
-        currentLine = testLine;
-      }
-    }
-    textArray.push(currentLine);
-  });
-
-  return textArray;
 };
