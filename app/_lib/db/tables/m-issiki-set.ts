@@ -11,8 +11,8 @@ import { MIsshikiSetDBValues } from '../types/m-issiki-set-type';
  * @param {PoolClient} connection トランザクション
  */
 export const insertNewIsshikiSetList = async (data: MIsshikiSetDBValues[], connection: PoolClient) => {
-  const cols = Object.keys(data[0]);
-  const values = data.flatMap((d) => Object.values(d));
+  const cols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
+  const values = data.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = data
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;
@@ -40,8 +40,8 @@ export const insertNewIsshikiSetList = async (data: MIsshikiSetDBValues[], conne
  * @param {PoolClient} connection トランザクション
  */
 export const updIsshikiSetDB = async (data: MIsshikiSetDBValues[], connection: PoolClient) => {
-  const cols = Object.keys(data[0]);
-  const values = data.flatMap((d) => Object.values(d));
+  const cols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
+  const values = data.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = data
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;
@@ -64,8 +64,8 @@ export const updIsshikiSetDB = async (data: MIsshikiSetDBValues[], connection: P
 };
 
 export const delIsshikiSet = async (idList: { issiki_id: number; kizai_id: number }[], connection: PoolClient) => {
-  const cols = Object.keys(idList[0]);
-  const values = idList.flatMap((d) => Object.values(d));
+  const cols = Object.keys(idList[0]) as (keyof (typeof idList)[0])[];
+  const values = idList.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = idList
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;

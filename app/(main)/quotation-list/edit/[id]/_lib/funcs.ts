@@ -196,7 +196,8 @@ export const updateQuot = async (data: QuotHeadValues, user: string): Promise<nu
       // 削除 ---------------------------------------------
       // meisaiのIDの組み合わせ比較
       const existingMeisaiIds = await connection.query(
-        `SELECT mitu_head_id, mitu_meisai_head_id, mitu_meisai_id FROM ${SCHEMA}.t_mitu_meisai WHERE mitu_head_id = ${data.mituHeadId}`
+        `SELECT mitu_head_id, mitu_meisai_head_id, mitu_meisai_id FROM ${SCHEMA}.t_mitu_meisai WHERE mitu_head_id = $1`,
+        [data.mituHeadId]
       );
       const formedMeisai = updateMeisaiList.map((d) => ({
         mitu_head_id: d.mitu_head_id,
@@ -224,7 +225,8 @@ export const updateQuot = async (data: QuotHeadValues, user: string): Promise<nu
       }
       // meisaiHeads
       const existingMeisaiHeadIds = await connection.query(
-        `SELECT mitu_head_id, mitu_meisai_head_id FROM ${SCHEMA}.t_mitu_meisai_head WHERE mitu_head_id = ${data.mituHeadId}`
+        `SELECT mitu_head_id, mitu_meisai_head_id FROM ${SCHEMA}.t_mitu_meisai_head WHERE mitu_head_id = $1`,
+        [data.mituHeadId]
       );
       const exHeads = Array.from(
         new Set(existingMeisaiHeadIds.rows.map(({ mitu_meisai_id, ...rest }) => JSON.stringify(rest)))
