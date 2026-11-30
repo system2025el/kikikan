@@ -98,7 +98,6 @@ import {
   saveNewJuchuKizaiHead,
 } from '../_lib/funcs';
 import {
-  getJizenChangedRows,
   getJizenMaxDat,
   getJizenRange,
   getJizenStockDiff,
@@ -106,8 +105,8 @@ import {
   SavedJizenMap,
   validateJizen,
   withJizen,
-  withoutJizen,
 } from '../_lib/jizen';
+import { detectSaveChanges, needsWorkingCheck, SaveChanges, WorkingCheckTargets } from '../_lib/save-changes';
 import { toEqStockList } from '../_lib/stock-list';
 import {
   IdoJuchuKizaiMeisaiValues,
@@ -710,7 +709,220 @@ const EquipmentOrderDetail = (props: {
   };
 
   /**
+   * 保存前の入力チェック（更新時のみ）
+   * 問題があれば該当の欄を赤枠にし、見えるように開いてアラートを出す
+   * @param data 受注機材ヘッダーデータ
+   * @returns 保存してよければ true
+   */
+  const validateBeforeSave = (data: JuchuKizaiHeadValues) => {
+    // コンテナは出庫明細で管理する（出庫場所をなくすと、その場所のコンテナは保存時に削除される）ため、ここでは見ない
+    const kicsMeisai = juchuKizaiMeisaiList.filter((d) => d.shozokuId === BASHO_ID.kics && !d.delFlag);
+    const yardMeisai = juchuKizaiMeisaiList.filter((d) => d.shozokuId === BASHO_ID.yard && !d.delFlag);
+
+    if ((kicsMeisai.length > 0 && !data.kicsShukoDat) || (yardMeisai.length > 0 && !data.yardShukoDat)) {
+      if (kicsMeisai.length > 0 && !data.kicsShukoDat) {
+        setError('kicsShukoDat', {
+          type: 'manual',
+          message: '',
+        });
+      }
+      if (yardMeisai.length > 0 && !data.yardShukoDat) {
+        setError('yardShukoDat', {
+          type: 'manual',
+          message: '',
+        });
+      }
+      // どの所属の出庫日時が問題かは上の赤枠でしか伝わらないため、閉じていたら開いて見せる
+      setJuchuKizaiHeadExpanded(true);
+      setAlertTitle('入出庫日時が入力されていません');
+      setAlertMessage('入出庫日時を入力してください');
+      setAlertOpen(true);
+      return false;
+    }
+
+    // 事前準備のチェック（出庫日時は入力中の値と比べる）
+    const jizenErrors = validateJizen(
+      juchuKizaiMeisaiList,
+      data.kicsShukoDat ? new Date(data.kicsShukoDat) : null,
+      data.yardShukoDat ? new Date(data.yardShukoDat) : null
+    );
+    if (jizenErrors.length > 0) {
+      // 直す場所（赤枠の欄）が見えるよう事前の列を開く
+      setShowJizen(true);
+      setAlertTitle('事前準備の入力に誤りがあります');
+      setAlertMessage(jizenErrors.join('\n'));
+      setAlertOpen(true);
+      return false;
+    }
+
+    return true;
+  };
+
+  /**
+   * 作業中確認
+   * 出庫日時・事前日時・出庫場所の変更で実績が消える、または実績がある機材の数量を変えたときは、確認ダイアログを出す
+   * @param data 受注機材ヘッダーデータ
+   * @param changes 何が変わったか
+   * @param targets 実績を確かめる明細
+   * @returns 保存を続けてよければ true（確認が要らないときも true）。キャンセル・確認の失敗は false
+   */
+  const confirmWorking = async (data: JuchuKizaiHeadValues, changes: SaveChanges, targets: WorkingCheckTargets) => {
+    if (!needsWorkingCheck(changes, targets)) return true;
+
+    try {
+      const isWorking =
+        ((changes.kicsShukoDat || changes.yardShukoDat) &&
+          (await checkShukoStatus(data.juchuHeadId, data.juchuKizaiHeadId))) ||
+        (targets.jizenDatChangedRows.length > 0 &&
+          (await getJizenResultExists(
+            data.juchuHeadId,
+            data.juchuKizaiHeadId,
+            targets.jizenDatChangedRows.map((d) => ({ juchuKizaiMeisaiId: d.juchuKizaiMeisaiId, kizaiId: d.kizaiId }))
+          ))) ||
+        (targets.shozokuChangedRows.length > 0 &&
+          (await getShozokuChangedResultExists(data.juchuHeadId, data.juchuKizaiHeadId, targets.shozokuChangedRows)));
+      const planChangedCount = await getPlanChangedResultCount(
+        data.juchuHeadId,
+        data.juchuKizaiHeadId,
+        targets.planChangedTargets
+      );
+
+      if (isWorking || planChangedCount > 0) {
+        // ダイアログを表示し、ユーザーが「保存」か「キャンセル」を押すまでここで待機する
+        return await handleWorkingConfirmOpen(isWorking, planChangedCount);
+      }
+      return true;
+    } catch (e) {
+      setSnackBarMessage('作業確認に失敗しました');
+      setSnackBarOpen(true);
+      return false;
+    }
+  };
+
+  /**
+   * 保存した受注機材ヘッダーの内容を画面の基準にする（フォーム・出庫日・入庫日・カレンダー）
+   * @param data 保存した受注機材ヘッダー
+   * @param updateShukoDate 保存後の出庫日
+   * @param updateNyukoDate 保存後の入庫日
+   * @param updateDateRange 保存後の出庫日〜入庫日
+   */
+  const applySavedHead = (
+    data: JuchuKizaiHeadValues,
+    updateShukoDate: Date,
+    updateNyukoDate: Date,
+    updateDateRange: string[]
+  ) => {
+    // 受注機材ヘッダー状態管理更新
+    reset(data);
+    // 出庫日更新
+    setShukoDate(updateShukoDate);
+    // 入庫日更新
+    setNyukoDate(updateNyukoDate);
+    // カレンダー選択日更新
+    setSelectDate(updateShukoDate ? updateShukoDate : new Date());
+    // 出庫日から入庫日更新
+    setDateRange(updateDateRange);
+    // 出庫明細ボタンの表示制御用の値を保存内容に更新
+    setKicsShukoDat(data.kicsShukoDat ? new Date(data.kicsShukoDat) : null);
+    setYardShukoDat(data.yardShukoDat ? new Date(data.yardShukoDat) : null);
+  };
+
+  /**
+   * 保存後に、変わったものに応じて画面のデータを取り直す
+   * @param data 保存した受注機材ヘッダー（本番日数は取り直した値に書き換える）
+   * @param changes 何が変わったか
+   * @param updateShukoDate 保存後の出庫日
+   * @param updateNyukoDate 保存後の入庫日
+   * @param updateDateRange 保存後の出庫日〜入庫日
+   */
+  const reloadAfterSave = async (
+    data: JuchuKizaiHeadValues,
+    changes: SaveChanges,
+    updateShukoDate: Date,
+    updateNyukoDate: Date,
+    updateDateRange: string[]
+  ) => {
+    if (changes.kicsShukoDat || changes.kicsNyukoDat || changes.yardShukoDat || changes.yardNyukoDat) {
+      // 入出庫日の変更で本番日の適用範囲が変わるため取り直す
+      const juchuHonbanbiData = (await getHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId)) ?? [];
+      setJuchuHonbanbiList(juchuHonbanbiData);
+
+      // 本番日数もサーバー側で更新されているため画面とフォームに反映する
+      // （この後の reset(data) で戻らないよう data 自体にも入れておく）
+      const honbanbiQty = juchuHonbanbiData.filter(
+        (d) => d.juchuHonbanbiShubetuId === HONBANBI_SHUBETU_ID.honban
+      ).length;
+      const addHonbanbiQty = juchuHonbanbiData.reduce((sum, d) => sum + (d.juchuHonbanbiAddQty ?? 0), 0);
+      data.juchuHonbanbiQty = honbanbiQty + addHonbanbiQty;
+      setValue('juchuHonbanbiQty', data.juchuHonbanbiQty);
+    }
+
+    if (changes.head) {
+      applySavedHead(data, updateShukoDate, updateNyukoDate, updateDateRange);
+    }
+
+    if (changes.meisai) {
+      // 受注機材明細データ、移動受注機材明細データ、受注コンテナ明細データ、機材在庫データ（1回の Server Action で取る。
+      // 在庫テーブルの基準日は保存後の出庫日と事前準備日で決まる）
+      const {
+        juchuKizaiMeisaiData,
+        idoJuchuKizaiMeisaiData,
+        juchuContainerMeisaiData: juchuCtnMeisaiData,
+        eqStockData: updatedEqStockData,
+      } = await fetchDetailData(data.juchuHeadId, data.juchuKizaiHeadId, updateShukoDate);
+      setJuchuKizaiMeisaiList(juchuKizaiMeisaiData);
+      setOriginJuchuKizaiMeisaiList(juchuKizaiMeisaiData);
+      setOriginEqStockList(updatedEqStockData);
+      setEqStockList(updatedEqStockData);
+      if (!changes.head) {
+        // カレンダー選択日更新（在庫テーブルの起点とずれると機材追加時の在庫が別の日付で取得される）
+        setSelectDate(updateShukoDate ? updateShukoDate : new Date());
+      }
+      // 移動受注機材明細更新
+      setIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiData);
+      setOriginIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiData);
+
+      // 受注コンテナ明細更新
+      setJuchuContainerMeisaiList(juchuCtnMeisaiData);
+      setOriginJuchuContainerMeisaiList(juchuCtnMeisaiData);
+    } else if (changes.head) {
+      // 出庫場所をなくした場合はその場所のコンテナが削除されるため、受注コンテナ明細を取り直す
+      if (changes.kicsShukoDat || changes.yardShukoDat) {
+        const juchuCtnMeisaiData = await getJuchuContainerMeisai(data.juchuHeadId, data.juchuKizaiHeadId);
+        setJuchuContainerMeisaiList(juchuCtnMeisaiData);
+        setOriginJuchuContainerMeisaiList(juchuCtnMeisaiData);
+      }
+
+      // 機材在庫テーブル更新（出庫日が変わると事前準備の期間も変わる）
+      const stockData = await updateEqStock(
+        data.juchuHeadId,
+        data.juchuKizaiHeadId,
+        getStockAnchorDate(updateShukoDate, juchuKizaiMeisaiList),
+        juchuKizaiMeisaiList
+      );
+      setOriginEqStockList(stockData);
+      setEqStockList(stockData);
+      // 事前準備も保存したので、元データを今の明細にそろえる（明細は変わっていないので取り直さない）
+      if (changes.jizen) {
+        setOriginJuchuKizaiMeisaiList(juchuKizaiMeisaiList.filter((d) => !d.delFlag));
+      }
+    } else if (changes.jizen) {
+      // 事前準備だけの保存：明細・移動明細・コンテナ明細は変わっていないので取り直さず、在庫表だけ取り直す
+      // （在庫は準備日〜出庫日の前日に準備数を引き当てる。在庫表の左端も最も過去の準備日に合わせて変わる）
+      const savedMeisaiData = juchuKizaiMeisaiList.filter((d) => !d.delFlag);
+      const updatedEqStockData = await reloadEqStockAfterSave(data, updateShukoDate, savedMeisaiData);
+      setOriginEqStockList(updatedEqStockData);
+      setEqStockList(updatedEqStockData);
+    }
+
+    if (changes.ido) {
+      setOriginIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiList);
+    }
+  };
+
+  /**
    * 保存ボタン押下時
+   * 前提の確認 → 入力チェック → 変更の判定 → 作業中確認 → 保存 → 画面の取り直し の順に行う
    * @param data 受注機材ヘッダーデータ
    * @returns
    */
@@ -723,16 +935,20 @@ const EquipmentOrderDetail = (props: {
     setIsProcessing(true);
     setIsLoading(true);
 
+    /** 保存せずに終える */
+    const cancelSave = () => {
+      setIsLoading(false);
+      setIsProcessing(false);
+    };
+
     try {
       const lockResult = await lock();
       if (!lockResult) {
-        setIsProcessing(false);
-        setIsLoading(false);
+        cancelSave();
         return;
       }
     } catch (e) {
-      setIsProcessing(false);
-      setIsLoading(false);
+      cancelSave();
       setSnackBarMessage('サーバー接続エラー');
       setSnackBarOpen(true);
       return;
@@ -755,8 +971,7 @@ const EquipmentOrderDetail = (props: {
     const updateDateRange = getRange(updateShukoDate, updateNyukoDate);
 
     if (!updateShukoDate || !updateNyukoDate) {
-      setIsLoading(false);
-      setIsProcessing(false);
+      cancelSave();
       return;
     }
 
@@ -777,314 +992,64 @@ const EquipmentOrderDetail = (props: {
         setSnackBarMessage('保存に失敗しました');
         setSnackBarOpen(true);
       }
+      setIsProcessing(false);
+      return;
+    }
 
-      // 更新
-    } else {
-      // コンテナは出庫明細で管理する（出庫場所をなくすと、その場所のコンテナは保存時に削除される）ため、ここでは見ない
-      const kicsMeisai = juchuKizaiMeisaiList.filter((d) => d.shozokuId === BASHO_ID.kics && !d.delFlag);
-      const yardMeisai = juchuKizaiMeisaiList.filter((d) => d.shozokuId === BASHO_ID.yard && !d.delFlag);
+    // 更新
+    if (!validateBeforeSave(data)) {
+      cancelSave();
+      return;
+    }
 
-      if ((kicsMeisai.length > 0 && !data.kicsShukoDat) || (yardMeisai.length > 0 && !data.yardShukoDat)) {
-        if (kicsMeisai.length > 0 && !data.kicsShukoDat) {
-          setError('kicsShukoDat', {
-            type: 'manual',
-            message: '',
-          });
-        }
-        if (yardMeisai.length > 0 && !data.yardShukoDat) {
-          setError('yardShukoDat', {
-            type: 'manual',
-            message: '',
-          });
-        }
-        // どの所属の出庫日時が問題かは上の赤枠でしか伝わらないため、閉じていたら開いて見せる
-        setJuchuKizaiHeadExpanded(true);
-        setAlertTitle('入出庫日時が入力されていません');
-        setAlertMessage('入出庫日時を入力してください');
-        setAlertOpen(true);
-        setIsLoading(false);
-        setIsProcessing(false);
-        return;
-      }
+    const { changes, targets } = detectSaveChanges({
+      isDirty,
+      dirtyFields,
+      originMeisai: originJuchuKizaiMeisaiList,
+      meisai: juchuKizaiMeisaiList,
+      originIdo: originIdoJuchuKizaiMeisaiList,
+      ido: idoJuchuKizaiMeisaiList,
+    });
 
-      // 事前準備のチェック（出庫日時は入力中の値と比べる）
-      const jizenErrors = validateJizen(
+    if (!(await confirmWorking(data, changes, targets))) {
+      cancelSave();
+      return;
+    }
+
+    try {
+      await saveJuchuKizai(
+        changes,
+        data,
+        updateShukoDate,
+        updateNyukoDate,
+        updateDateRange,
+        originJuchuKizaiMeisaiList,
         juchuKizaiMeisaiList,
-        data.kicsShukoDat ? new Date(data.kicsShukoDat) : null,
-        data.yardShukoDat ? new Date(data.yardShukoDat) : null
+        idoJuchuKizaiMeisaiList,
+        userNam
       );
-      if (jizenErrors.length > 0) {
-        // 直す場所（赤枠の欄）が見えるよう事前の列を開く
-        setShowJizen(true);
-        setAlertTitle('事前準備の入力に誤りがあります');
-        setAlertMessage(jizenErrors.join('\n'));
-        setAlertOpen(true);
-        setIsLoading(false);
-        setIsProcessing(false);
-        return;
-      }
+    } catch (e) {
+      setIsLoading(false);
+      setSnackBarMessage('保存に失敗しました');
+      setSnackBarOpen(true);
+      setIsProcessing(false);
+      return;
+    }
 
-      // 更新判定
-      const checkJuchuKizaiHead = isDirty;
-      const checkKicsShukoDat = dirtyFields.kicsShukoDat ? true : false;
-      const checkKicsNyukoDat = dirtyFields.kicsNyukoDat ? true : false;
-      const checkYardShukoDat = dirtyFields.yardShukoDat ? true : false;
-      const checkYardNyukoDat = dirtyFields.yardNyukoDat ? true : false;
-      // 明細の変更は事前準備の項目を除いて比べる（事前準備だけの変更で明細・本番の伝票の処理まで走らせないため）
-      const checkJuchuKizaiMeisai =
-        JSON.stringify(withoutJizen(originJuchuKizaiMeisaiList)) !==
-        JSON.stringify(withoutJizen(juchuKizaiMeisaiList.filter((data) => !data.delFlag)));
-      // 事前準備が変わった明細（保存済みの明細のみ。追加・削除した明細は明細の変更として扱う）
-      const jizenChangedRows = getJizenChangedRows(originJuchuKizaiMeisaiList, juchuKizaiMeisaiList);
-      const checkJuchuKizaiJizen = jizenChangedRows.length > 0;
-      const checkIdoJuchuKizaiMeisai =
-        JSON.stringify(originIdoJuchuKizaiMeisaiList) !==
-        JSON.stringify(idoJuchuKizaiMeisaiList.filter((data) => !data.delFlag));
+    // 保存した内容が新たな基準になるため、割引金額（確定）の自動追従を解除
+    nebikiSyncedRef.current = false;
 
-      // 出庫場所が変わった明細（保存済みの明細のみ）。移動日の入力・解除では出庫日時が変わらずに場所だけ変わるため、
-      // 変更前の場所に実績があれば出庫日時の変更と同じく作業中の確認を出す
-      const originMeisaiMap = new Map(
-        originJuchuKizaiMeisaiList.map((d) => [`${d.juchuKizaiMeisaiId}_${d.kizaiId}`, d])
-      );
-      const shozokuChangedRows = juchuKizaiMeisaiList.flatMap((d) => {
-        const origin =
-          d.saveFlag && !d.delFlag ? originMeisaiMap.get(`${d.juchuKizaiMeisaiId}_${d.kizaiId}`) : undefined;
-        return origin && origin.shozokuId !== d.shozokuId
-          ? [{ juchuKizaiMeisaiId: d.juchuKizaiMeisaiId, kizaiId: d.kizaiId, shozokuId: origin.shozokuId }]
-          : [];
-      });
-      const checkShozokuChanged = shozokuChangedRows.length > 0;
-
-      // 事前日時を設定・変更・解除した明細。事前数だけの変更は実績が消えないので作業中確認には含めず、
-      // 受注数・予備数の変更と同じく下の数量変更の警告（planChangedTargets）で見る
-      const jizenDatChangedRows = jizenChangedRows.filter(
-        (d) =>
-          (originMeisaiMap.get(`${d.juchuKizaiMeisaiId}_${d.kizaiId}`)?.jizenDat?.getTime() ?? null) !==
-          (d.jizenDat?.getTime() ?? null)
-      );
-
-      // 数量を変えた明細（保存済みで出庫場所を変えていない明細のみ。出庫場所を変えた明細は上の作業中チェックで見る）
-      // 本番：受注数・予備数を変えた明細はピッキング・最終確認、事前：事前日時はそのままで事前数を変えた明細は事前の伝票を見る
-      // （事前日時を変えた明細は上の作業中チェックで見る）。実績があれば出庫明細の数量が変わる（数量変更）ので警告する
-      const planChangedTargets = juchuKizaiMeisaiList.flatMap((d) => {
-        const origin =
-          d.saveFlag && !d.delFlag ? originMeisaiMap.get(`${d.juchuKizaiMeisaiId}_${d.kizaiId}`) : undefined;
-        if (!origin || origin.shozokuId !== d.shozokuId) return [];
-        const target = { juchuKizaiMeisaiId: d.juchuKizaiMeisaiId, kizaiId: d.kizaiId, shozokuId: d.shozokuId };
-        // 伝票の予定数は合計数（受注数＋予備数）なので、合計が変わったときだけ（受注5・予備1 → 4・2 は変わらない）
-        const honbanChanged = origin.planKizaiQty + origin.planYobiQty !== d.planKizaiQty + d.planYobiQty;
-        const jizenQtyChanged =
-          !!origin.jizenDat &&
-          !!d.jizenDat &&
-          origin.jizenDat.getTime() === d.jizenDat.getTime() &&
-          (origin.jizenQty ?? 0) !== (d.jizenQty ?? 0);
-        return [
-          ...(honbanChanged ? [{ ...target, jizen: false }] : []),
-          ...(jizenQtyChanged ? [{ ...target, jizen: true }] : []),
-        ];
-      });
-
-      // 出庫時間に変更があった場合、事前の実績がある明細の事前日時を変えた場合、
-      // または実績がある明細の出庫場所を変えた場合は作業中チェック
-      // 実績がある明細の数量を変えた場合も、同じダイアログで警告する
-      if (
-        checkKicsShukoDat ||
-        checkYardShukoDat ||
-        jizenDatChangedRows.length > 0 ||
-        checkShozokuChanged ||
-        planChangedTargets.length > 0
-      ) {
-        try {
-          const isWorking =
-            ((checkKicsShukoDat || checkYardShukoDat) &&
-              (await checkShukoStatus(data.juchuHeadId, data.juchuKizaiHeadId))) ||
-            (jizenDatChangedRows.length > 0 &&
-              (await getJizenResultExists(
-                data.juchuHeadId,
-                data.juchuKizaiHeadId,
-                jizenDatChangedRows.map((d) => ({ juchuKizaiMeisaiId: d.juchuKizaiMeisaiId, kizaiId: d.kizaiId }))
-              ))) ||
-            (checkShozokuChanged &&
-              (await getShozokuChangedResultExists(data.juchuHeadId, data.juchuKizaiHeadId, shozokuChangedRows)));
-          const planChangedCount = await getPlanChangedResultCount(
-            data.juchuHeadId,
-            data.juchuKizaiHeadId,
-            planChangedTargets
-          );
-
-          if (isWorking || planChangedCount > 0) {
-            // ダイアログを表示し、ユーザーが「保存」か「キャンセル」を押すまでここで待機する
-            const isConfirmed = await handleWorkingConfirmOpen(isWorking, planChangedCount);
-
-            if (!isConfirmed) {
-              setIsLoading(false);
-              setIsProcessing(false);
-              return;
-            }
-          }
-        } catch (e) {
-          setIsLoading(false);
-          setIsProcessing(false);
-          setSnackBarMessage('作業確認に失敗しました');
-          setSnackBarOpen(true);
-          return;
-        }
-      }
-
-      try {
-        await saveJuchuKizai(
-          checkJuchuKizaiHead,
-          checkKicsShukoDat,
-          checkKicsNyukoDat,
-          checkYardShukoDat,
-          checkYardNyukoDat,
-          checkJuchuKizaiMeisai,
-          checkJuchuKizaiJizen,
-          checkIdoJuchuKizaiMeisai,
-          data,
-          updateShukoDate,
-          updateNyukoDate,
-          updateDateRange,
-          originJuchuKizaiMeisaiList,
-          juchuKizaiMeisaiList,
-          idoJuchuKizaiMeisaiList,
-          userNam
-        );
-
-        // 保存した内容が新たな基準になるため、割引金額（確定）の自動追従を解除
-        nebikiSyncedRef.current = false;
-
-        // 画面情報更新
-        try {
-          if (checkKicsShukoDat || checkKicsNyukoDat || checkYardShukoDat || checkYardNyukoDat) {
-            // 入出庫日の変更で本番日の適用範囲が変わるため取り直す
-            const juchuHonbanbiData = (await getHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId)) ?? [];
-            setJuchuHonbanbiList(juchuHonbanbiData);
-
-            // 本番日数もサーバー側で更新されているため画面とフォームに反映する
-            // （この後の reset(data) で戻らないよう data 自体にも入れておく）
-            const honbanbiQty = juchuHonbanbiData.filter(
-              (d) => d.juchuHonbanbiShubetuId === HONBANBI_SHUBETU_ID.honban
-            ).length;
-            const addHonbanbiQty = juchuHonbanbiData.reduce((sum, d) => sum + (d.juchuHonbanbiAddQty ?? 0), 0);
-            data.juchuHonbanbiQty = honbanbiQty + addHonbanbiQty;
-            setValue('juchuHonbanbiQty', data.juchuHonbanbiQty);
-          }
-          if (checkJuchuKizaiHead && checkJuchuKizaiMeisai) {
-            // 受注機材ヘッダー状態管理更新
-            reset(data);
-            // 出庫日更新
-            setShukoDate(updateShukoDate);
-            // 入庫日更新
-            setNyukoDate(updateNyukoDate);
-            // カレンダー選択日更新
-            setSelectDate(updateShukoDate ? updateShukoDate : new Date());
-            // 出庫日から入庫日更新
-            setDateRange(updateDateRange);
-            // 出庫明細ボタンの表示制御用の値を保存内容に更新
-            setKicsShukoDat(data.kicsShukoDat ? new Date(data.kicsShukoDat) : null);
-            setYardShukoDat(data.yardShukoDat ? new Date(data.yardShukoDat) : null);
-
-            // 受注機材明細データ、移動受注機材明細データ、受注コンテナ明細データ、機材在庫データ（1回の Server Action で取る。
-            // 在庫テーブルの基準日は保存後の出庫日と事前準備日で決まる）
-            const {
-              juchuKizaiMeisaiData,
-              idoJuchuKizaiMeisaiData,
-              juchuContainerMeisaiData: juchuCtnMeisaiData,
-              eqStockData: updatedEqStockData,
-            } = await fetchDetailData(data.juchuHeadId, data.juchuKizaiHeadId, updateShukoDate);
-            setJuchuKizaiMeisaiList(juchuKizaiMeisaiData);
-            setOriginJuchuKizaiMeisaiList(juchuKizaiMeisaiData);
-            setOriginEqStockList(updatedEqStockData);
-            setEqStockList(updatedEqStockData);
-            // 移動受注機材明細更新
-            setIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiData);
-            setOriginIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiData);
-
-            // 受注コンテナ明細更新
-            setJuchuContainerMeisaiList(juchuCtnMeisaiData);
-            setOriginJuchuContainerMeisaiList(juchuCtnMeisaiData);
-          } else if (checkJuchuKizaiHead) {
-            // 受注機材ヘッダー状態管理更新
-            reset(data);
-            // 出庫日更新
-            setShukoDate(updateShukoDate);
-            // 入庫日更新
-            setNyukoDate(updateNyukoDate);
-            // カレンダー選択日更新
-            setSelectDate(updateShukoDate ? updateShukoDate : new Date());
-            // 出庫日から入庫日更新
-            setDateRange(updateDateRange);
-            // 出庫明細ボタンの表示制御用の値を保存内容に更新
-            setKicsShukoDat(data.kicsShukoDat ? new Date(data.kicsShukoDat) : null);
-            setYardShukoDat(data.yardShukoDat ? new Date(data.yardShukoDat) : null);
-
-            // 出庫場所をなくした場合はその場所のコンテナが削除されるため、受注コンテナ明細を取り直す
-            if (checkKicsShukoDat || checkYardShukoDat) {
-              const juchuCtnMeisaiData = await getJuchuContainerMeisai(data.juchuHeadId, data.juchuKizaiHeadId);
-              setJuchuContainerMeisaiList(juchuCtnMeisaiData);
-              setOriginJuchuContainerMeisaiList(juchuCtnMeisaiData);
-            }
-
-            // 機材在庫テーブル更新（出庫日が変わると事前準備の期間も変わる）
-            const stockData = await updateEqStock(
-              data.juchuHeadId,
-              data.juchuKizaiHeadId,
-              getStockAnchorDate(updateShukoDate, juchuKizaiMeisaiList),
-              juchuKizaiMeisaiList
-            );
-            setOriginEqStockList(stockData);
-            setEqStockList(stockData);
-            // 事前準備も保存したので、元データを今の明細にそろえる（明細は変わっていないので取り直さない）
-            if (checkJuchuKizaiJizen) {
-              setOriginJuchuKizaiMeisaiList(juchuKizaiMeisaiList.filter((d) => !d.delFlag));
-            }
-          } else if (checkJuchuKizaiMeisai) {
-            // 受注機材明細データ、移動受注機材明細データ、受注コンテナ明細データ、機材在庫データ（1回の Server Action で取る）
-            const {
-              juchuKizaiMeisaiData,
-              idoJuchuKizaiMeisaiData,
-              juchuContainerMeisaiData: juchuCtnMeisaiData,
-              eqStockData: updatedEqStockData,
-            } = await fetchDetailData(data.juchuHeadId, data.juchuKizaiHeadId, updateShukoDate);
-            setJuchuKizaiMeisaiList(juchuKizaiMeisaiData);
-            setOriginJuchuKizaiMeisaiList(juchuKizaiMeisaiData);
-            setOriginEqStockList(updatedEqStockData);
-            setEqStockList(updatedEqStockData);
-            // カレンダー選択日更新（在庫テーブルの起点とずれると機材追加時の在庫が別の日付で取得される）
-            setSelectDate(updateShukoDate ? updateShukoDate : new Date());
-            // 移動受注機材明細更新
-            setIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiData);
-            setOriginIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiData);
-
-            // 受注コンテナ明細更新
-            setOriginJuchuContainerMeisaiList(juchuCtnMeisaiData);
-            setJuchuContainerMeisaiList(juchuCtnMeisaiData);
-          } else if (checkJuchuKizaiJizen) {
-            // 事前準備だけの保存：明細・移動明細・コンテナ明細は変わっていないので取り直さず、在庫表だけ取り直す
-            // （在庫は準備日〜出庫日の前日に準備数を引き当てる。在庫表の左端も最も過去の準備日に合わせて変わる）
-            const savedMeisaiData = juchuKizaiMeisaiList.filter((d) => !d.delFlag);
-            const updatedEqStockData = await reloadEqStockAfterSave(data, updateShukoDate, savedMeisaiData);
-            setOriginEqStockList(updatedEqStockData);
-            setEqStockList(updatedEqStockData);
-          }
-          if (checkIdoJuchuKizaiMeisai) {
-            setOriginIdoJuchuKizaiMeisaiList(idoJuchuKizaiMeisaiList);
-          }
-          setOtherDirty(false);
-          setIsLoading(false);
-          setSnackBarMessage('保存しました');
-          setSnackBarOpen(true);
-        } catch (e) {
-          setIsLoading(false);
-          setSnackBarMessage('データの再取得に失敗しました');
-          setSnackBarOpen(true);
-        }
-      } catch (e) {
-        setIsLoading(false);
-        setSnackBarMessage('保存に失敗しました');
-        setSnackBarOpen(true);
-      }
+    // 画面情報更新
+    try {
+      await reloadAfterSave(data, changes, updateShukoDate, updateNyukoDate, updateDateRange);
+      setOtherDirty(false);
+      setIsLoading(false);
+      setSnackBarMessage('保存しました');
+      setSnackBarOpen(true);
+    } catch (e) {
+      setIsLoading(false);
+      setSnackBarMessage('データの再取得に失敗しました');
+      setSnackBarOpen(true);
     }
     setIsProcessing(false);
   };

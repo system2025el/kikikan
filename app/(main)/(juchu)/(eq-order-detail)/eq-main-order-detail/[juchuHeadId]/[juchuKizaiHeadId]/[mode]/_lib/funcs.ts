@@ -95,6 +95,7 @@ import {
 } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/meisai-den-funcs';
 
 import { getStockAnchorDate, validateJizen } from './jizen';
+import { SaveChanges } from './save-changes';
 import { toEqStockList } from './stock-list';
 import {
   IdoJuchuKizaiMeisaiValues,
@@ -3077,14 +3078,7 @@ const saveIdoDenJuchu = async (ctx: SaveJuchuKizaiContext, idoJuchuKizaiMeisaiLi
 
 /**
  * 受注機材ヘッダー保存
- * @param checkJuchuKizaiHead 受注機材ヘッダーが変わったか
- * @param checkKicsShukoDat KICS出庫日時が変わったか
- * @param checkKicsNyukoDat KICS入庫日時が変わったか
- * @param checkYardShukoDat YARD出庫日時が変わったか
- * @param checkYardNyukoDat YARD入庫日時が変わったか
- * @param checkJuchuKizaiMeisai 受注機材明細が変わったか（事前準備を除く）
- * @param checkJuchuKizaiJizen 事前準備が変わったか
- * @param checkIdoJuchuKizaiMeisai 移動明細が変わったか
+ * @param changes 何が変わったか（画面で detectSaveChanges が求めたもの）
  * @param data 受注機材ヘッダー
  * @param updateShukoDate 出庫日
  * @param updateNyukoDate 入庫日
@@ -3102,14 +3096,7 @@ const saveIdoDenJuchu = async (ctx: SaveJuchuKizaiContext, idoJuchuKizaiMeisaiLi
  * 出庫日時・出庫場所の変更をコンテナの伝票・実績・受注コンテナ明細に反映し、入庫伝票を作り直すだけ。
  */
 export const saveJuchuKizai = async (
-  checkJuchuKizaiHead: boolean,
-  checkKicsShukoDat: boolean,
-  checkKicsNyukoDat: boolean,
-  checkYardShukoDat: boolean,
-  checkYardNyukoDat: boolean,
-  checkJuchuKizaiMeisai: boolean,
-  checkJuchuKizaiJizen: boolean,
-  checkIdoJuchuKizaiMeisai: boolean,
+  changes: SaveChanges,
   data: JuchuKizaiHeadValues,
   updateShukoDate: Date,
   updateNyukoDate: Date,
@@ -3119,6 +3106,17 @@ export const saveJuchuKizai = async (
   idoJuchuKizaiMeisaiList: IdoJuchuKizaiMeisaiValues[],
   userNam: string
 ) => {
+  const {
+    head: checkJuchuKizaiHead,
+    kicsShukoDat: checkKicsShukoDat,
+    kicsNyukoDat: checkKicsNyukoDat,
+    yardShukoDat: checkYardShukoDat,
+    yardNyukoDat: checkYardNyukoDat,
+    meisai: checkJuchuKizaiMeisai,
+    jizen: checkJuchuKizaiJizen,
+    ido: checkIdoJuchuKizaiMeisai,
+  } = changes;
+
   // 事前準備の入力チェック（画面の保存前チェックと同じ。画面を通らずに呼ばれた場合に備えてサーバー側でも確かめる）
   // 日時は通信で文字列になり得るので Date に揃えてから比べる
   const toDate = (v: Date | string | null | undefined) => (v ? new Date(v) : null);
