@@ -76,7 +76,7 @@ export const checkRfid = async (list: RfidImportTypes[], connection: PoolClient,
               CAST(id.del_flg AS integer),
               id.mem::varchar,
               CAST(id.el_num AS integer),
-              $${insertMasterValues.length + 1}::timestamp, -- add_dat
+              $${insertMasterValues.length + 1}::timestamptz, -- add_dat
               $${insertMasterValues.length + 2}::varchar  -- add_user
             FROM
               imported_data AS id
@@ -107,7 +107,7 @@ export const checkRfid = async (list: RfidImportTypes[], connection: PoolClient,
               id.rfid_tag_id::varchar,
               CAST(id.rfid_kizai_sts AS integer),
               CAST(id.shozoku_id AS integer),
-              $${insertStsValues.length + 1}::timestamp, -- upd_dat
+              $${insertStsValues.length + 1}::timestamptz, -- upd_dat
               $${insertStsValues.length + 2}::varchar  -- upd_user
             FROM
               imported_data AS id
@@ -180,7 +180,7 @@ export const checkRfid = async (list: RfidImportTypes[], connection: PoolClient,
         SET
           del_flg = d.del_flg::integer,
           mem = d.mem::varchar,
-          upd_dat = $${updateValues.length + 1}::timestamp,
+          upd_dat = $${updateValues.length + 1}::timestamptz,
           upd_user = $${updateValues.length + 2}::varchar
         FROM (
           VALUES ${updatePlaceholders}
@@ -286,7 +286,7 @@ export const checkKizai = async (list: KizaiImportTypes[], connection: PoolClien
           CAST(NULLIF(id.ctn_flg, '') AS integer),
           CAST(NULLIF(id.def_dat_qty, '') AS integer),
           CAST(NULLIF(id.reg_amt, '') AS integer),
-          $${kizaiValues.length + 1}::timestamp,
+          $${kizaiValues.length + 1}::timestamptz,
           $${kizaiValues.length + 2}::varchar
         FROM
           imported_data AS id
@@ -348,7 +348,7 @@ export const checkDaibumon = async (list: string[], connection: PoolClient, user
         SELECT
           ${maxId} + ROW_NUMBER() OVER (ORDER BY id.dai_bumon_nam),
           id.dai_bumon_nam,
-          $${list.length + 1}::timestamp,
+          $${list.length + 1}::timestamptz,
           $${list.length + 2}
         FROM
           imported_data id
@@ -399,7 +399,7 @@ export const checkShukeibumon = async (list: string[], connection: PoolClient, u
         SELECT
           ${maxId} + ROW_NUMBER() OVER (ORDER BY id.shukei_bumon_nam),
           id.shukei_bumon_nam,
-          $${list.length + 1}::timestamp,
+          $${list.length + 1}::timestamptz,
           $${list.length + 2}
         FROM
           imported_data id
@@ -472,7 +472,7 @@ export const checkBumon = async (
           id.bumon_nam,
           CAST(md.dai_bumon_id AS integer),
           CAST(ms.shukei_bumon_id AS integer),
-          $${bumonValues.length + 1}::timestamp,
+          $${bumonValues.length + 1}::timestamptz,
           $${bumonValues.length + 2}
         FROM
           imported_data AS id
@@ -526,7 +526,7 @@ export const checkTanaban = async (list: TanabanImportTypes[], connection: PoolC
           t.bld_cod,
           t.tana_cod,
           t.eda_cod,
-          $${values.length + 1}::timestamp,
+          $${values.length + 1}::timestamptz,
           $${values.length + 2}
         FROM (
           VALUES ${placeholders}
