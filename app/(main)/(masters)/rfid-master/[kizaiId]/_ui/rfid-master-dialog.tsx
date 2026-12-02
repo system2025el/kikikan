@@ -116,7 +116,7 @@ export const RfidMasterDialog = ({
           //   setElMessage('');
           // }
           if (!tagExists /* && !elNumResult.data*/) {
-            await addNewRfid(data, kizaiId, user?.name ?? '');
+            await addNewRfid(data, kizaiId);
             handleCloseDialog();
             refetchRfids();
           }
@@ -138,7 +138,7 @@ export const RfidMasterDialog = ({
         if (action === 'save') {
           // 保存終了ボタン
           try {
-            await updateRfid(currentRfid, data, kizaiId, user?.name ?? '');
+            await updateRfid(currentRfid, data, kizaiId);
           } catch (e) {
             setSnackBarMessage('保存に失敗しました');
             setSnackBarOpen(true);
@@ -156,7 +156,7 @@ export const RfidMasterDialog = ({
         } else if (action === 'restore') {
           // 有効化ボタン
           try {
-            await updRfidDelFlg(getValues('tagId'), false, user?.name ?? '');
+            await updRfidDelFlg(getValues('tagId'), false);
           } catch (e) {
             setSnackBarMessage('有効化に失敗しました');
             setSnackBarOpen(true);
@@ -192,7 +192,7 @@ export const RfidMasterDialog = ({
   const handleConfirmDelete = async () => {
     setIsLoading(true);
     try {
-      await updRfidDelFlg(getValues('tagId'), true, user?.name ?? '');
+      await updRfidDelFlg(getValues('tagId'), true);
     } catch (e) {
       setSnackBarMessage('無効化に失敗しました');
       setSnackBarOpen(true);

@@ -31,8 +31,10 @@ import { JuchuKizaiHead } from '@/app/_lib/db/types/t-juchu-kizai-head-type';
 import { JuchuKizaiMeisai } from '@/app/_lib/db/types/t-juchu-kizai-meisai-type';
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { getNyukoDate, getShukoDate } from '@/app/(main)/_lib/date-funcs';
 import { expandHonbanbiTemplate, getHonbanbiTemplate } from '@/app/(main)/_lib/honbanbi-funcs';
+import { permission } from '@/app/(main)/_lib/permission';
 import {
   addAllHonbanbi,
   addDummyNyushukoDen,
@@ -76,9 +78,10 @@ import { ReturnJuchuContainerMeisaiValues, ReturnJuchuKizaiHeadValues, ReturnJuc
  */
 export const saveNewReturnJuchuKizaiHead = async (
   data: ReturnJuchuKizaiHeadValues,
-  updateDateRange: string[],
-  userNam: string
+  updateDateRange: string[]
 ): Promise<SaveNewChildJuchuKizaiHeadResult> => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const connection = await pool.connect();
 
   const maxId = await getJuchuKizaiHeadMaxId(data.juchuHeadId);
@@ -474,9 +477,10 @@ export const saveReturnJuchuKizai = async (
   data: ReturnJuchuKizaiHeadValues,
   updateDateRange: string[],
   returnJuchuKizaiMeisaiList: ReturnJuchuKizaiMeisaiValues[],
-  returnJuchuContainerMeisaiList: ReturnJuchuContainerMeisaiValues[],
-  userNam: string
+  returnJuchuContainerMeisaiList: ReturnJuchuContainerMeisaiValues[]
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const connection = await pool.connect();
   const ctx: SaveReturnJuchuKizaiContext = { data, userNam, connection };
 
@@ -537,6 +541,8 @@ export const saveReturnJuchuKizai = async (
  * @returns 受注機材ヘッダーデータ
  */
 export const getReturnJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectReturnJuchuKizaiHead(juchuHeadId, juchuKizaiHeadId);
     if (error) {
@@ -818,6 +824,8 @@ export const getReturnJuchuContainerMeisai = async (
   juchuKizaiHeadId: number,
   oyaJuchuKizaiHeadId: number
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const [{ data: containerData, error: containerError }, { data: oyaData, error: oyaError }] = await Promise.all([
       selectJuchuContainerMeisai(juchuHeadId, juchuKizaiHeadId),
@@ -872,6 +880,8 @@ export const getReturnJuchuKizaiDetailData = async (
   oyaJuchuKizaiHeadId: number,
   nyukoDate: Date | null
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [returnJuchuKizaiMeisaiData, returnJuchuContainerMeisaiData] = await Promise.all([
     getReturnJuchuKizaiMeisai(juchuHeadId, juchuKizaiHeadId, oyaJuchuKizaiHeadId),
     getReturnJuchuContainerMeisai(juchuHeadId, juchuKizaiHeadId, oyaJuchuKizaiHeadId),
@@ -902,6 +912,8 @@ export const getReturnJuchuKizaiLockReloadData = async (
   juchuKizaiHeadId: number,
   oyaJuchuKizaiHeadId: number
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [juchuHeadData, oyaJuchuKizaiHeadData, nyukoFixFlag] = await Promise.all([
     getDetailJuchuHead(juchuHeadId),
     getJuchuKizaiNyushuko(juchuHeadId, oyaJuchuKizaiHeadId),

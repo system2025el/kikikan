@@ -983,8 +983,7 @@ const EquipmentOrderDetail = (props: {
           data,
           updateShukoDate,
           updateNyukoDate,
-          updateDateRange,
-          userNam
+          updateDateRange
         );
         router.replace(`/eq-main-order-detail/${data.juchuHeadId}/${newJuchuKizaiHeadId}/edit`);
       } catch (e) {
@@ -1025,8 +1024,7 @@ const EquipmentOrderDetail = (props: {
         updateDateRange,
         originJuchuKizaiMeisaiList,
         juchuKizaiMeisaiList,
-        idoJuchuKizaiMeisaiList,
-        userNam
+        idoJuchuKizaiMeisaiList
       );
     } catch (e) {
       setIsLoading(false);
@@ -2101,7 +2099,7 @@ const EquipmentOrderDetail = (props: {
 
     if (edit) {
       try {
-        await lockCheck(LOCK_SHUBETU.juchuHead, getValues('juchuHeadId'), user.name, user.email);
+        await lockCheck(LOCK_SHUBETU.juchuHead, getValues('juchuHeadId'));
       } catch (e) {
         setIsProcessing(false);
         setSnackBarMessage('サーバー接続エラー');
@@ -2141,7 +2139,7 @@ const EquipmentOrderDetail = (props: {
 
     if (edit) {
       try {
-        await lockCheck(LOCK_SHUBETU.juchuHead, getValues('juchuHeadId'), user.name, user.email);
+        await lockCheck(LOCK_SHUBETU.juchuHead, getValues('juchuHeadId'));
       } catch (e) {
         setIsProcessing(false);
         setSnackBarMessage('サーバー接続エラー');
@@ -2198,8 +2196,7 @@ const EquipmentOrderDetail = (props: {
       selectEq,
       selectCtn,
       idoList,
-      juchuHonbanbiList,
-      userNam
+      juchuHonbanbiList
     );
 
     if (newJuchuKizaiHeadId) {
@@ -2426,8 +2423,7 @@ const EquipmentOrderDetail = (props: {
       updateJuchuKizaiMeisaiList,
       updateJuchuContainerMeisaiList,
       updateIdoJuchuKizaiMeisaiList,
-      juchuHonbanbiList,
-      userNam
+      juchuHonbanbiList
     );
 
     if (newJuchuKizaiHeadId) {

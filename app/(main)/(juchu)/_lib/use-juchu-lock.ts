@@ -20,7 +20,7 @@ export const useJuchuLock = (user: User | null) => {
   const acquire = useCallback(
     async (juchuHeadId: number) => {
       if (!user) throw new Error('[useJuchuLock] ユーザー情報がありません');
-      const data = await lockCheck(LOCK_SHUBETU.juchuHead, juchuHeadId, user.name, user.email);
+      const data = await lockCheck(LOCK_SHUBETU.juchuHead, juchuHeadId);
       setLockData(data);
       return data;
     },
@@ -31,7 +31,7 @@ export const useJuchuLock = (user: User | null) => {
     async (juchuHeadId: number) => {
       if (!user) return false;
       try {
-        await lockRelease(LOCK_SHUBETU.juchuHead, juchuHeadId, user.name, user.email);
+        await lockRelease(LOCK_SHUBETU.juchuHead, juchuHeadId);
         return true;
       } catch {
         return false;

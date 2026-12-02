@@ -46,7 +46,9 @@ import { JuchuKizaiHonbanbi } from '@/app/_lib/db/types/t-juchu-kizai-honbanbi-t
 import { JuchuKizaiNyushuko } from '@/app/_lib/db/types/t-juchu-kizai-nyushuko-type';
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { HonbanbiColorValues } from '../eq-keep-order-detail/[juchuHeadId]/[juchuKizaiHeadId]/[oyaJuchuKizaiHeadId]/[mode]/_lib/types';
 import {
@@ -63,6 +65,8 @@ import { DetailOerValues, OyaJuchuContainerMeisaiValues, OyaJuchuKizaiMeisaiValu
  * @returns 受注ヘッダーデータ
  */
 export const getDetailJuchuHead = async (juchuHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const juchuData = await selectJuchuHead(juchuHeadId);
 
@@ -176,6 +180,8 @@ export const isOyaShukoFixedTx = async (juchuHeadId: number, oyaJuchuKizaiHeadId
  * @returns 全場所出発済みなら true
  */
 export const getOyaShukoFixed = async (juchuHeadId: number, oyaJuchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const connection = await pool.connect();
   try {
     return await isOyaShukoFixedTx(juchuHeadId, oyaJuchuKizaiHeadId, connection);
@@ -210,6 +216,8 @@ export const getJuchuKizaiHeadMaxId = async (juchuHeadId: number) => {
  * @returns 受注機材入出庫データ
  */
 export const getJuchuKizaiNyushuko = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectJuchuKizaiNyushuko(juchuHeadId, juchuKizaiHeadId);
     if (error) {
@@ -351,6 +359,8 @@ export const updJuchuKizaiNyushuko = async (
  * @returns 受注機材明細リスト
  */
 export const getOyaJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data: eqList, error: eqListError } = await selectOyaJuchuKizaiMeisai(juchuHeadId, juchuKizaiHeadId);
     if (eqListError) {
@@ -450,6 +460,8 @@ export const getJuchuContainerMeisaiTx = async (
  * @returns 受注コンテナ明細リスト
  */
 export const getJuchuContainerMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data: containerData, error: containerError } = await selectJuchuContainerMeisai(
       juchuHeadId,
@@ -491,6 +503,8 @@ export const getJuchuContainerMeisai = async (juchuHeadId: number, juchuKizaiHea
  * @returns 受注コンテナ明細リスト
  */
 export const getOyaJuchuContainerMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data: containerData, error: containerError } = await selectOyaJuchuContainerMeisai(
       juchuHeadId,
@@ -562,6 +576,8 @@ export const getALLStockList = async (
   kizaiIds: number[],
   date: Date
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const stringDate = toJapanYMDString(date, '-');
   try {
     const result: QueryResult<StockTableValues> = await selectDetailStockListBulk(
@@ -636,6 +652,8 @@ export const delSiyouHonbanbi = async (juchuHeadId: number, juchuKizaiHeadId: nu
  * @returns
  */
 export const getNyushukoFixFlag = async (juchuHeadId: number, juchuKizaiHeadId: number, sagyoKbnId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectNyushukoFixFlag(juchuHeadId, juchuKizaiHeadId, sagyoKbnId);
     if (error) {
@@ -658,6 +676,8 @@ export const getNyushukoFixFlag = async (juchuHeadId: number, juchuKizaiHeadId: 
  * @returns 出発・到着のフラグ
  */
 export const getNyushukoFixFlags = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [shukoFixFlag, nyukoFixFlag] = await Promise.all([
     getNyushukoFixFlag(juchuHeadId, juchuKizaiHeadId, SAGYO_KBN_ID.shukoConfirmed),
     getNyushukoFixFlag(juchuHeadId, juchuKizaiHeadId, SAGYO_KBN_ID.nyukoConfirmed),
@@ -809,6 +829,8 @@ export const delAllNyukoResult = async (
  * @returns
  */
 export const getColor = async () => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectColor();
     if (error) {
@@ -833,6 +855,8 @@ export const getColor = async () => {
  * @returns
  */
 export const checkShukoStatus = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const confirmData = await selectShukoStateConfirm(juchuHeadId, juchuKizaiHeadId);
     return confirmData.length === 0 ? false : true;
@@ -854,6 +878,8 @@ export const getPlanChangedResultCount = async (
   juchuKizaiHeadId: number,
   targets: { juchuKizaiMeisaiId: number; kizaiId: number; shozokuId: number; jizen: boolean }[]
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   if (targets.length === 0) return 0;
   try {
     const rows = await selectPlanChangedResultKizaiCount(

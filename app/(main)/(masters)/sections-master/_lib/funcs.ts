@@ -10,6 +10,8 @@ import {
   upDateSectionDB,
 } from '@/app/_lib/db/tables/m-section';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { emptySection } from './datas';
 import { SectionsMasterDialogValues, SectionsMasterTableValues } from './types';
@@ -19,6 +21,8 @@ import { SectionsMasterDialogValues, SectionsMasterTableValues } from './types';
  * @returns {SelectTypes[]} id, labelともに略称
  */
 export const getSectionShortSelections = async () => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectActiveSections();
     if (error) {
@@ -62,6 +66,8 @@ export const getSectionSelections = async () => {
  * @returns {Promise<SectionsMasterTableValues[]>} 課マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredSections = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredSections(query);
     if (error) {
@@ -91,6 +97,8 @@ export const getFilteredSections = async (query: string = '') => {
  * @returns {Promise<SectionsMasterDialogValues>} - 課の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenSection = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneSection(id);
     if (error) {
@@ -116,7 +124,9 @@ export const getChosenSection = async (id: number) => {
  * 課マスタに新規登録する関数
  * @param data フォームで取得した課情報
  */
-export const addNewSection = async (data: SectionsMasterDialogValues, user: string) => {
+export const addNewSection = async (data: SectionsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewSection(data, user);
     await revalidatePath('/sections-master');
@@ -131,7 +141,9 @@ export const addNewSection = async (data: SectionsMasterDialogValues, user: stri
  * @param data フォームに入力されている情報
  * @param id 更新する課マスタID
  */
-export const updateSection = async (rawData: SectionsMasterDialogValues, id: number, user: string) => {
+export const updateSection = async (rawData: SectionsMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateDate = {
     section_id: id,

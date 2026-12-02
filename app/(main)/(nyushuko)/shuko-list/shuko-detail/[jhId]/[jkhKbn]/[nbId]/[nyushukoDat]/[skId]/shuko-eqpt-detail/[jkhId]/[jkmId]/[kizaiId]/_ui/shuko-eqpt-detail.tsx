@@ -119,7 +119,7 @@ export const ShukoEqptDetail = (props: {
     if (user && !isProcessing) {
       setIsProcessing(true);
 
-      const updateResult = await updShukoResultAdjQty(shukoEqptDetailData, data.resultAdjQty, user.name);
+      const updateResult = await updShukoResultAdjQty(shukoEqptDetailData, data.resultAdjQty);
       if (updateResult) {
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
@@ -162,7 +162,7 @@ export const ShukoEqptDetail = (props: {
 
       setIsLoading(true);
       const deleteData = shukoEqptDetailList.filter((_, index) => selected.includes(index));
-      const deleteResult = await delshukoResult(shukoEqptDetailData, deleteData, user.name);
+      const deleteResult = await delshukoResult(shukoEqptDetailData, deleteData);
       if (deleteResult) {
         const newList = shukoEqptDetailList.filter((_, index) => !selected.includes(index));
         setShukoEqptDetailList(newList);

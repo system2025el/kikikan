@@ -81,7 +81,7 @@ export const NyukoDetail = (props: {
       return;
     }
 
-    const updateResult = await updNyukoDetail(nyukoDetailData, nyukoDetailTableData, user.name);
+    const updateResult = await updNyukoDetail(nyukoDetailData, nyukoDetailTableData);
 
     if (updateResult.ok) {
       setArrivalOpen(false);
@@ -126,7 +126,7 @@ export const NyukoDetail = (props: {
 
     // 一覧が空でも解除する（返却を読取・補正0で到着すると予定数が0になり一覧に出なくなるが、
     // 解除できないと返却明細を二度と編集できなくなるため。対象のヘッダーは画面のヘッダー情報から取る）
-    const releaseResult = await delNyukoFix(nyukoDetailData, nyukoDetailTableData, user.name);
+    const releaseResult = await delNyukoFix(nyukoDetailData, nyukoDetailTableData);
 
     if (releaseResult.ok) {
       setFixSts(FIX_STS.none);

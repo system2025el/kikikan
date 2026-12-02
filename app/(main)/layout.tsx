@@ -7,7 +7,8 @@ import React, { Suspense } from 'react';
 import { CustomProvider } from 'rsuite';
 import { jaJP } from 'rsuite/esm/locales';
 
-import { getCurrentUser } from './_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
+
 import { DirtyProvider } from './_ui/dirty-context';
 import Sidebar from './_ui/sidebar';
 import { TabFocusResponder } from './_ui/tab-focus-responder';

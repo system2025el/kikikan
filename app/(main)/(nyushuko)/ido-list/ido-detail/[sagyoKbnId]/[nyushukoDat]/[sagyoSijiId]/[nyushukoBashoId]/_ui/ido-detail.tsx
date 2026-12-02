@@ -154,8 +154,7 @@ export const IdoDetail = (props: {
       SAGYO_KBN_ID.shukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
-      idoDetailData.nyushukoBashoId,
-      user.name
+      idoDetailData.nyushukoBashoId
     );
 
     if (result) {
@@ -180,8 +179,7 @@ export const IdoDetail = (props: {
       SAGYO_KBN_ID.nyukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
-      idoDetailData.nyushukoBashoId,
-      user.name
+      idoDetailData.nyushukoBashoId
     );
 
     if (result) {
@@ -242,7 +240,7 @@ export const IdoDetail = (props: {
 
     // 出発後は移動明細を編集できないので、メモだけを保存する
     if (fixFlag) {
-      const result = await saveIdoMem(idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId, memToSave, user.name);
+      const result = await saveIdoMem(idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId, memToSave);
 
       if (result) {
         setIdoMem(memToSave);
@@ -256,13 +254,7 @@ export const IdoDetail = (props: {
       return;
     }
 
-    const updateData = await saveIdoDen(
-      idoDetailList,
-      memToSave,
-      idoDetailData.nyushukoDat,
-      idoDetailData.sagyoSijiId,
-      user.name
-    );
+    const updateData = await saveIdoDen(idoDetailList, memToSave, idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId);
 
     if (updateData) {
       setOriginIdoDetailList(updateData);

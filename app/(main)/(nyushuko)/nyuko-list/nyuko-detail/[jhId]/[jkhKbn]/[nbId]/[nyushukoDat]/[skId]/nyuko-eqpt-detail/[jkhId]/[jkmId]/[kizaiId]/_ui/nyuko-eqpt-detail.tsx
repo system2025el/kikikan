@@ -92,7 +92,7 @@ export const NyukoEqptDetail = (props: {
   const onSubmit = async (data: { resultAdjQty: number }) => {
     if (user && !isProcessing) {
       setIsProcessing(true);
-      const updateResult = await updNyukoResultAdjQty(nyukoEqptDetailData, data.resultAdjQty, user.name);
+      const updateResult = await updNyukoResultAdjQty(nyukoEqptDetailData, data.resultAdjQty);
       if (updateResult) {
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
@@ -138,7 +138,7 @@ export const NyukoEqptDetail = (props: {
 
       setIsLoading(true);
       const deleteData = nyukoEqptDetailList.filter((_, index) => selected.includes(index));
-      const deleteResult = await delNyukoResult(nyukoEqptDetailData, deleteData, user.name);
+      const deleteResult = await delNyukoResult(nyukoEqptDetailData, deleteData);
       if (deleteResult) {
         const newList = nyukoEqptDetailList.filter((_, index) => !selected.includes(index));
         setNyukoEqptDetailList(newList);

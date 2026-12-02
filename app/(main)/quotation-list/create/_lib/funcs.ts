@@ -11,7 +11,9 @@ import { MituHead } from '@/app/_lib/db/types/t-mitu-head-types';
 import { MituMeisaiHead } from '@/app/_lib/db/types/t-mitu-meisai-head-type';
 import { MituMeisai } from '@/app/_lib/db/types/t-mitu-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanTimeString } from '@/app/(main)/_lib/date-conversion';
+import { permission } from '@/app/(main)/_lib/permission';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
 
 import { QuotHeadValues } from '../../_lib/types';
@@ -20,7 +22,9 @@ import { QuotHeadValues } from '../../_lib/types';
  * 見積を保存する関数
  * @param data 見積書フォーム内容
  */
-export const addQuot = async (data: QuotHeadValues, user: string): Promise<number | null> => {
+export const addQuot = async (data: QuotHeadValues): Promise<number | null> => {
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
+
   /* トランザクション準備 */
   const connection = await pool.connect();
   // 見積明細ヘッド準備

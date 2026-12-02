@@ -2,6 +2,7 @@
 
 import { selectFilteredEqpts } from '@/app/_lib/db/tables/v-kizai-list';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin } from '@/app/(main)/_lib/auth';
 
 import { LoanEqTableValues } from './types';
 
@@ -12,6 +13,8 @@ import { LoanEqTableValues } from './types';
  * @returns {Promise<LoanEqTableValues[]>} 機材マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredEqpts = async (query: string = '', section: string[] = []) => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectFilteredEqpts({ q: query, d: null, s: null, b: null, section });
 

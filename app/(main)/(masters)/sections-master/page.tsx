@@ -1,7 +1,8 @@
 import { Typography } from '@mui/material';
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '../../_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
+
 import { permission } from '../../_lib/permission';
 import { SectionsMaster } from './_ui/sections-master';
 

@@ -61,9 +61,9 @@ export const IsshikisMasterDialog = ({
       if (isshiki) setCurrentIsshikiList(isshiki);
       return isshiki;
     },
-    add: (data) => addNewIsshiki(data, user?.name ?? ''),
-    update: (data) => updateIsshiki(data, currentIsshikiList ?? emptyIsshiki, isshikiId, user?.name ?? ''),
-    setDelFlg: (_values, delFlg) => updIsshikiDelFlg(isshikiId, delFlg, user?.name ?? ''),
+    add: (data) => addNewIsshiki(data),
+    update: (data) => updateIsshiki(data, currentIsshikiList ?? emptyIsshiki, isshikiId),
+    setDelFlg: (_values, delFlg) => updIsshikiDelFlg(isshikiId, delFlg),
     onSaved: refetchIsshikis,
     onClose: handleClose,
   });

@@ -38,7 +38,7 @@ export const updateRfidTagStsDB = async (
               id.rfid_tag_id::varchar,
               CAST(id.rfid_kizai_sts AS integer),
               CAST(id.shozoku_id AS integer),
-              $${values.length + 1}::timestamp, -- upd_dat
+              $${values.length + 1}::timestamptz, -- upd_dat
               $${values.length + 2}::varchar  -- upd_user
             FROM
               imported_data AS id

@@ -32,12 +32,14 @@ import { JuchuKizaiMeisai } from '@/app/_lib/db/types/t-juchu-kizai-meisai-type'
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { NyushukoFix } from '@/app/_lib/db/types/t-nyushuko-fix-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import {
   NYUSHUKO_FIX_ERROR,
   NyushukoFixError,
   NyushukoFixResult,
   toNyushukoFixErrorReason,
 } from '@/app/(main)/_lib/nyushuko-fix-error';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { NyukoDetailTableValues, NyukoDetailValues, OyaNyukoReflectItem } from './types';
 
@@ -57,6 +59,8 @@ export const getNyukoDetail = async (
   nyushukoDat: string,
   sagyoKbnId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const data = await selectNyushukoOne(
       juchuHeadId,
@@ -103,6 +107,8 @@ export const getNyukoDetailTable = async (
   nyushukoDat: string,
   sagyoKbnId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const data = await selectNyushukoDetail(juchuHeadId, juchuKizaiHeadKbn, nyushukoBashoId, nyushukoDat, sagyoKbnId);
 
@@ -822,9 +828,10 @@ const getOyaJuchuContainerMeisai = async (juchuHeadId: number, juchuKizaiHeadId:
  */
 export const updNyukoDetail = async (
   nyukoDetailData: NyukoDetailValues,
-  nyukoDetailTableData: NyukoDetailTableValues[],
-  userNam: string
+  nyukoDetailTableData: NyukoDetailTableValues[]
 ): Promise<NyushukoFixResult> => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   if (nyukoDetailTableData.length === 0) {
     return { ok: false, reason: NYUSHUKO_FIX_ERROR.other };
   }
@@ -895,9 +902,10 @@ export const updNyukoDetail = async (
  */
 export const delNyukoFix = async (
   nyukoDetailData: NyukoDetailValues,
-  nyukoDetailTableData: NyukoDetailTableValues[],
-  userNam: string
+  nyukoDetailTableData: NyukoDetailTableValues[]
 ): Promise<NyushukoFixResult> => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   // 対象のヘッダーは画面のヘッダー情報と明細行の両方から集める。明細行が空でも解除できるようにする
   // （返却を読取・補正0で到着すると予定数が0になり一覧に出なくなるが、解除できないと返却明細を二度と編集できなくなるため）
   // 接続を取る前に判定する（取った後に return すると接続が返らない）

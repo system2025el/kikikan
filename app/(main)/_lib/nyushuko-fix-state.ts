@@ -3,6 +3,8 @@
 import { calcFixSts, FIX_STS, FixSts } from '@/app/_lib/constants';
 import { selectFixedJuchuKizaiHeadIds } from '@/app/_lib/db/tables/t-nyushuko-fix';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 /**
  * 入出庫明細画面の確定状況
@@ -30,6 +32,8 @@ export const getNyushukoFixState = async (
   sagyoDenDat: string,
   sagyoId: number
 ): Promise<NyushukoFixState> => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const ids = [...new Set(juchuKizaiHeadIds.filter((id) => id !== null && id !== undefined))];
     if (ids.length === 0) {

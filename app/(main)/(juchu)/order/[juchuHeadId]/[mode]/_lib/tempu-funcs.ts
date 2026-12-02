@@ -15,7 +15,7 @@ import {
   updateJuchuTempuDelFlg,
 } from '@/app/_lib/db/tables/t-juchu-tempu';
 import { logError } from '@/app/_lib/log-error';
-import { getCurrentUser } from '@/app/(main)/_lib/funcs';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
 import { TempuValues } from './types';
@@ -34,24 +34,15 @@ const logAndThrow = (e: unknown): never => {
   throw e;
 };
 
-/** 権限を確認してユーザーを返す。権限が無ければ例外 */
-const authorize = async (required: number) => {
-  const user = await getCurrentUser();
-  if (!user || !(user.permission.juchu & required)) {
-    throw new Error('添付ファイルを操作する権限がありません');
-  }
-  return user;
-};
-
 /**
  * 受注添付ファイル一覧取得
  * @param juchuHeadId 受注ヘッダーid
  * @returns 受注添付ファイル一覧
  */
 export const getJuchuTempuList = async (juchuHeadId: number): Promise<TempuValues[]> => {
-  try {
-    await authorize(permission.juchu_ref);
+  await requirePermission('juchu', permission.juchu_ref);
 
+  try {
     if (!juchuHeadId) return [];
 
     const { data, error } = await selectJuchuTempuList(juchuHeadId);
@@ -86,9 +77,9 @@ export const getJuchuTempuUploadTicket = async (
   fileNam: string,
   fileSiz: number
 ): Promise<{ objectPat: string; token: string } | { error: string }> => {
-  try {
-    await authorize(permission.juchu_upd);
+  await requirePermission('juchu', permission.juchu_upd);
 
+  try {
     if (!juchuHeadId) {
       return { error: '受注が保存されていないため添付できません。' };
     }
@@ -139,9 +130,9 @@ export const addJuchuTempu = async (
   fileNam: string,
   fileSiz: number
 ): Promise<TempuValues[]> => {
-  try {
-    const user = await authorize(permission.juchu_upd);
+  const user = await requirePermission('juchu', permission.juchu_upd);
 
+  try {
     // クライアントから渡されたキーが、この受注のものであることを確かめる
     if (!juchuHeadId || !objectPat.startsWith(`${juchuHeadId}/`)) {
       throw new Error('不正な添付ファイルのパスです');
@@ -176,9 +167,9 @@ export const addJuchuTempu = async (
  * @returns 署名付きURL
  */
 export const getJuchuTempuViewUrl = async (juchuTempuId: number): Promise<string | null> => {
-  try {
-    await authorize(permission.juchu_ref);
+  await requirePermission('juchu', permission.juchu_ref);
 
+  try {
     const { data, error } = await selectJuchuTempu(juchuTempuId);
     if (error) {
       if (error.code === 'PGRST116') {
@@ -207,9 +198,9 @@ export const getJuchuTempuViewUrl = async (juchuTempuId: number): Promise<string
  * @returns 削除後の受注添付ファイル一覧
  */
 export const delJuchuTempu = async (juchuTempuId: number): Promise<TempuValues[]> => {
-  try {
-    const user = await authorize(permission.juchu_upd);
+  const user = await requirePermission('juchu', permission.juchu_upd);
 
+  try {
     const { data, error } = await selectJuchuTempu(juchuTempuId);
     if (error) {
       throw new Error('[delJuchuTempu] DBエラー:', { cause: error });

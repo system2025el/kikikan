@@ -14,3 +14,17 @@ export const permission = {
   sche_upd: 256,
   system: 65535,
 } as const;
+
+/**
+ * m_user.permission（数値）を区分ごとに分ける
+ * @param num m_user.permission
+ * @returns 区分ごとの権限（User.permission と同じ形）
+ */
+export const splitPermission = (num: number) => ({
+  juchu: num & permission.juchu_full,
+  nyushuko: num & permission.nyushuko_full,
+  masters: num & permission.mst_full,
+  ht: num & permission.ht,
+  loginSetting: num & permission.login,
+  schedule: num & permission.sche_upd,
+});

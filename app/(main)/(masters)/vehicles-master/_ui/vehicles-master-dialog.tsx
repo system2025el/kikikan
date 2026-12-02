@@ -40,9 +40,9 @@ export const VehiclesMasterDialog = ({
     empty: emptyVeh,
     form,
     load: () => getChosenVeh(vehicleId),
-    add: (data) => addNewVeh(data, user?.name ?? ''),
-    update: (data) => updateVeh(data, vehicleId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateVeh({ ...values, delFlg }, vehicleId, user?.name ?? ''),
+    add: (data) => addNewVeh(data),
+    update: (data) => updateVeh(data, vehicleId),
+    setDelFlg: (values, delFlg) => updateVeh({ ...values, delFlg }, vehicleId),
     onSaved: refetchVehs,
     onClose: handleClose,
   });

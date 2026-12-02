@@ -64,9 +64,9 @@ export const EqMasterDialog = ({
       return eqpt.data;
     },
     loadOnNew: true,
-    add: (data) => addNewEqpt(data, user?.name ?? ''),
-    update: (data) => updateEqpt(currentEqpt, data, eqptId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateEqpt(currentEqpt, { ...values, delFlg }, eqptId, user?.name ?? ''),
+    add: (data) => addNewEqpt(data),
+    update: (data) => updateEqpt(currentEqpt, data, eqptId),
+    setDelFlg: (values, delFlg) => updateEqpt(currentEqpt, { ...values, delFlg }, eqptId),
     onSaved: refetchEqpts,
     onClose: handleClose,
   });

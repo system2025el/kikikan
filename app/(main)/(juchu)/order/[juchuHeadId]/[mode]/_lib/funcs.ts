@@ -43,6 +43,7 @@ import { selectJuchuKizaiMeisai } from '@/app/_lib/db/tables/v-juchu-kizai-meisa
 import { selectJuchuSharyoHeadList } from '@/app/_lib/db/tables/v-juchu-sharyo-head-lst';
 import { JuchuHead } from '@/app/_lib/db/types/t-juchu-head-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanStartOfDay, toJapanTimeString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getRange } from '@/app/(main)/_lib/date-funcs';
 import { expandHonbanbiTemplate, getHonbanbiTemplate } from '@/app/(main)/_lib/honbanbi-funcs';
@@ -87,6 +88,8 @@ type CopyMeisaiRow = Omit<JuchuKizaiMeisaiValues, 'selected' | 'jizenDat' | 'jiz
  * @returns 受注ヘッダーデータ
  */
 export const getJuchuHead = async (juchuHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const juchuData = await selectJuchuHead(juchuHeadId);
 
@@ -172,7 +175,9 @@ const getNewJuchuHeadId = async () => {
  * 受注ヘッダー情報新規追加
  * @param juchuHeadId 受注ヘッダーid
  */
-export const addJuchuHead = async (juchuHeadData: OrderValues, userNam: string) => {
+export const addJuchuHead = async (juchuHeadData: OrderValues) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   try {
     const newOrderId = await getNewJuchuHeadId();
 
@@ -274,7 +279,9 @@ const saveHonbanbiWithTran = async (
  * @param userNam ユーザー名
  * @returns 正誤
  */
-export const updJuchuHead = async (data: OrderValues, userNam: string) => {
+export const updJuchuHead = async (data: OrderValues) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const updateData: JuchuHead = {
     juchu_head_id: data.juchuHeadId,
     del_flg: data.delFlg,
@@ -324,7 +331,9 @@ export const updJuchuHead = async (data: OrderValues, userNam: string) => {
  * @param juchuHeadId 受注ヘッダーid
  * @returns
  */
-export const delJuchuHead = async (juchuHeadId: number, userNam: string) => {
+export const delJuchuHead = async (juchuHeadId: number) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const deleteData: JuchuHead = {
     juchu_head_id: juchuHeadId,
     del_flg: 1,
@@ -356,6 +365,8 @@ export const delJuchuHead = async (juchuHeadId: number, userNam: string) => {
  * @returns 受注ヘッダー・受注機材ヘッダー一覧・受注車両ヘッダー一覧
  */
 export const getOrderReloadData = async (juchuHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [juchuHeadData, juchuKizaiHeadDatas, juchuSharyoHeadDatas] = await Promise.all([
     getJuchuHead(juchuHeadId),
     getJuchuKizaiHeadList(juchuHeadId),
@@ -370,6 +381,8 @@ export const getOrderReloadData = async (juchuHeadId: number) => {
  * @returns
  */
 export const getJuchuKizaiHeadList = async (juchuHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectJuchuKizaiHeadList(juchuHeadId);
 
@@ -437,6 +450,8 @@ export const getJuchuKizaiHeadList = async (juchuHeadId: number) => {
 };
 
 export const getJuchuSharyoHeadList = async (juchuHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectJuchuSharyoHeadList(juchuHeadId);
     if (error) {
@@ -468,6 +483,8 @@ export const getJuchuSharyoHeadList = async (juchuHeadId: number) => {
  * @returns {Promise<CustomersDialogValues[]>} 公演場所マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredOrderCustomers = async (query: string) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectFilteredCustomers(query);
     if (!error) {
@@ -506,6 +523,8 @@ export const getFilteredOrderCustomers = async (query: string) => {
  * @returns
  */
 export const getFilteredOrderLocs = async (query: string = '') => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectFilteredLocs(query);
     if (error) {
@@ -543,6 +562,8 @@ export const getFilteredOrderLocs = async (query: string = '') => {
  * @returns
  */
 export const delJuchuMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_upd);
+
   const connection = await pool.connect();
 
   try {
@@ -1142,9 +1163,10 @@ const revalidateCopyPaths = async () => {
 export const copyJuchuKizaiHeadMeisai = async (
   originJuchuKizaiHeads: EqTableValues[],
   juchuHeadId: number,
-  data: CopyDialogValue,
-  userNam: string
+  data: CopyDialogValue
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   // 画面側と同じ選択条件をサーバー側でも確認する
   const origin = validateCopyOrigin(originJuchuKizaiHeads, data);
   if (!origin) return false;
@@ -1201,9 +1223,10 @@ export const copyJuchuKizaiHeadMeisai = async (
  */
 export const copyJuchuKizaiHeadMeisaiToNewJuchu = async (
   originJuchuKizaiHeads: EqTableValues[],
-  data: CopyDialogValue,
-  userNam: string
+  data: CopyDialogValue
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   // 画面側と同じ選択条件をサーバー側でも確認する
   const origin = validateCopyOrigin(originJuchuKizaiHeads, data);
   if (!origin) return false;
@@ -1348,6 +1371,8 @@ const getJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number
  * @returns
  */
 export const getUsers = async () => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const rows = await selectActiveUsers();
     if (!rows || rows.length === 0) {

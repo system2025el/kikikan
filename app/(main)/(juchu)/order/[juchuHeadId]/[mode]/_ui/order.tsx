@@ -290,7 +290,7 @@ export const Order = (props: {
 
     // 新規
     if (data.juchuHeadId === 0) {
-      const newOrderId = await addJuchuHead(data, user.name);
+      const newOrderId = await addJuchuHead(data);
       if (newOrderId) {
         router.replace(`/order/${newOrderId}/edit`);
       } else {
@@ -301,7 +301,7 @@ export const Order = (props: {
       // 更新
     } else {
       // 本番日は受注ヘッダーと同じトランザクションで保存される
-      const updateResult = await updJuchuHead(data, user.name);
+      const updateResult = await updJuchuHead(data);
 
       if (updateResult) {
         reset(data);
@@ -379,7 +379,7 @@ export const Order = (props: {
       if (lockResult) {
         if (result) {
           setIsLoading(true);
-          const deleteResult = await delJuchuHead(getValues('juchuHeadId'), user.name);
+          const deleteResult = await delJuchuHead(getValues('juchuHeadId'));
 
           if (!deleteResult) {
             setSnackBarMessage('削除に失敗しました');
@@ -567,12 +567,9 @@ export const Order = (props: {
       const lockResult = await lock();
 
       if (lockResult) {
-        // ユーザー名
-        const userNam = user.name;
-
         // 新規伝票を作成してコピー
         if (data.copyTarget === COPY_TARGET.new) {
-          const newJuchuHeadId = await copyJuchuKizaiHeadMeisaiToNewJuchu(selectedEqHeaders, data, userNam);
+          const newJuchuHeadId = await copyJuchuKizaiHeadMeisaiToNewJuchu(selectedEqHeaders, data);
 
           if (newJuchuHeadId) {
             setCopyOpen(false);
@@ -599,7 +596,7 @@ export const Order = (props: {
           return false;
         }
 
-        const copyResult = await copyJuchuKizaiHeadMeisai(selectedEqHeaders, newJuchuHeadId, data, userNam);
+        const copyResult = await copyJuchuKizaiHeadMeisai(selectedEqHeaders, newJuchuHeadId, data);
 
         if (copyResult) {
           setCopyOpen(false);

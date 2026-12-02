@@ -58,9 +58,9 @@ export const BumonsMasterDialog = ({
       return bumon;
     },
     loadOnNew: true,
-    add: (data) => addNewBumon(data, user?.name ?? ''),
-    update: (data) => updateBumon(data, bumonId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateBumon({ ...values, delFlg }, bumonId, user?.name ?? ''),
+    add: (data) => addNewBumon(data),
+    update: (data) => updateBumon(data, bumonId),
+    setDelFlg: (values, delFlg) => updateBumon({ ...values, delFlg }, bumonId),
     onSaved: refetchBumons,
     onClose: handleClose,
   });

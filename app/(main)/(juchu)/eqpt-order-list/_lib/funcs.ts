@@ -7,6 +7,7 @@ import utc from 'dayjs/plugin/utc';
 import { selectActiveUsers } from '@/app/_lib/db/tables/m-user';
 import { selectFilteredKizaiHead } from '@/app/_lib/db/tables/v-juchu-kizai-head-lst';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanTimeString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { permission } from '@/app/(main)/_lib/permission';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
@@ -32,6 +33,8 @@ export const getFilteredOrderList = async (
     nyuryokuUser: '',
   }
 ): Promise<EqptOrderListTableValues[]> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     //
     const { data, error } = await selectFilteredKizaiHead(query);
@@ -70,6 +73,8 @@ export const getFilteredOrderList = async (
  * @returns 入力者の選択肢リスト
  */
 export const getUsersSelection = async (): Promise<SelectTypes[]> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const rows = await selectActiveUsers();
     if (!rows || rows.length === 0) {

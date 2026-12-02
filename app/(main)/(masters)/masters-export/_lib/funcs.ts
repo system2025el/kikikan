@@ -7,12 +7,16 @@ import { utils } from 'xlsx';
 
 import { selectAllRfidWithKizai } from '@/app/_lib/db/tables/m-rfid';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 // .tz()を使う準備
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 export const getAllEqptAndRfid = async () => {
+  await requirePermission('masters', permission.mst_upd);
+
   try {
     const data = await selectAllRfidWithKizai();
     // データをAOAけいしきに

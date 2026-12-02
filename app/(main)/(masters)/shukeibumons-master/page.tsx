@@ -2,7 +2,8 @@ import { Typography } from '@mui/material';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '../../_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
+
 import { permission } from '../../_lib/permission';
 import { ShukeibumonsMaster } from './_ui/shukeibumons-master';
 

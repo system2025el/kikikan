@@ -6,8 +6,10 @@ import { selectPdfJuchuKizaiHead } from '@/app/_lib/db/tables/v-juchu-kizai-head
 import { selectPdfJuchuHead } from '@/app/_lib/db/tables/v-juchu-lst';
 import { selectFilteredShukoList } from '@/app/_lib/db/tables/v-nyushuko-den2';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getKeisho } from '@/app/(main)/_lib/funcs';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { ShukoPdfModel } from '../shuko/_lib/hooks/usePdf';
 import { ShukoKizai, ShukoListSearchValues, ShukoTableValues } from './types';
@@ -18,6 +20,8 @@ import { ShukoKizai, ShukoListSearchValues, ShukoTableValues } from './types';
  * @returns
  */
 export const getShukoList = async (queries: ShukoListSearchValues) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const data = await selectFilteredShukoList(queries);
 
@@ -67,6 +71,8 @@ export const getPdfData = async (
   nyushukoBashoId: number,
   nyushukoDat: string
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data: juchuHeadData, error: juchuHeadDataError } = await selectPdfJuchuHead(juchuHeadId);
     if (juchuHeadDataError) {

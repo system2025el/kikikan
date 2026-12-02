@@ -18,8 +18,10 @@ import { SeikyuHead } from '@/app/_lib/db/types/t-seikyu-head-type';
 import { SeikyuMeisaiHead } from '@/app/_lib/db/types/t-seikyu-meisai-head-type';
 import { SeikyuMeisai } from '@/app/_lib/db/types/t-seikyu-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanTimeString, toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getDic } from '@/app/(main)/_lib/funcs';
+import { permission } from '@/app/(main)/_lib/permission';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
 
 import { BillHeadValues, BillMeisaiHeadsValues } from '../../_lib/types';
@@ -39,6 +41,8 @@ export const getJuchusForBill = async (queries: {
   flg: boolean;
   tantouNam: string | null;
 }): Promise<BillMeisaiHeadsValues[]> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const { kokyakuId, date, flg, tantouNam } = queries;
   try {
     if (flg) {
@@ -154,7 +158,9 @@ export const getJuchusForBill = async (queries: {
  * 請求を保存する関数
  * @param data 請求書フォーム内容
  */
-export const addBill = async (data: BillHeadValues, user: string): Promise<number | null> => {
+export const addBill = async (data: BillHeadValues): Promise<number | null> => {
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
+
   /* トランザクション準備 */
   const connection = await pool.connect();
   // 明細ヘッドIDと明細IDの発番

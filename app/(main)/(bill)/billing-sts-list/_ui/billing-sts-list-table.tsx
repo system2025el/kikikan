@@ -239,7 +239,7 @@ const BillingStsRow = ({
       newDat: newDat ? (newDat > m.nyukoDat ? m.nyukoDat : newDat < m.shukoDat ? m.shukoDat : newDat) : null,
     };
     try {
-      await changeSeikyuDat(changeTo, user?.name ?? '');
+      await changeSeikyuDat(changeTo);
       refetch();
       setOpen(true);
       setChangeDatOpen(false);

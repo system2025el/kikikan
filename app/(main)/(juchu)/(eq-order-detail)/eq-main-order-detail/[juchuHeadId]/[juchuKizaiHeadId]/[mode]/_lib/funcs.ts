@@ -59,10 +59,12 @@ import { JuchuKizaiHonbanbi } from '@/app/_lib/db/types/t-juchu-kizai-honbanbi-t
 import { JuchuKizaiMeisai } from '@/app/_lib/db/types/t-juchu-kizai-meisai-type';
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { syncNyukoCtnAfterDelete } from '@/app/(main)/_lib/ctn-nyuko-funcs';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getRange, getReturnUseRange, getShukoDate } from '@/app/(main)/_lib/date-funcs';
 import { expandHonbanbiTemplate, getHonbanbiTemplate } from '@/app/(main)/_lib/honbanbi-funcs';
+import { permission } from '@/app/(main)/_lib/permission';
 import {
   addIdoDenJuchu,
   addJuchuKizaiHead,
@@ -113,6 +115,8 @@ import {
  * @returns 受注機材ヘッダーデータ
  */
 export const getJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const juchuKizaiHeadData = await selectJuchuKizaiHead(juchuHeadId, juchuKizaiHeadId);
 
@@ -323,6 +327,8 @@ export const getJuchuKizaiDetailData = async (
   juchuKizaiHeadId: number,
   shukoDate: Date | null
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [juchuKizaiMeisaiData, idoJuchuKizaiMeisaiData, juchuContainerMeisaiData] = await Promise.all([
     getJuchuKizaiMeisai(juchuHeadId, juchuKizaiHeadId),
     getIdoJuchuKizaiMeisai(juchuHeadId, juchuKizaiHeadId),
@@ -353,6 +359,8 @@ export const getJuchuKizaiDetailData = async (
  * @returns kizai は受注機材ヘッダーが無いとき（新規・見つからない）は null
  */
 export const getJuchuKizaiLockReloadData = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [juchuHeadData, { shukoFixFlag, nyukoFixFlag }, juchuKizaiHeadData, juchuHonbanbiData] = await Promise.all([
     getDetailJuchuHead(juchuHeadId),
     getNyushukoFixFlags(juchuHeadId, juchuKizaiHeadId),
@@ -1422,6 +1430,8 @@ export const getShozokuChangedResultExists = async (
   juchuKizaiHeadId: number,
   targets: { juchuKizaiMeisaiId: number; kizaiId: number; shozokuId: number }[]
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   if (targets.length === 0) return false;
   try {
     return await selectShukoResultExistsBasho(
@@ -1450,6 +1460,8 @@ export const getJizenResultExists = async (
   juchuKizaiHeadId: number,
   targets: { juchuKizaiMeisaiId: number; kizaiId: number }[]
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   if (targets.length === 0) return false;
   try {
     return await selectJizenResultExists(
@@ -1476,6 +1488,8 @@ export const getJizenResultExists = async (
  * @returns 出庫実績・補正数のある機材の件数
  */
 export const getShukoResultKizaiCount = async (juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[]) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const targets = juchuKizaiMeisaiData;
 
   if (targets.length === 0) {
@@ -1573,6 +1587,8 @@ const delIdoDenJuchu = async (idoDenIds: number[], connection: PoolClient) => {
  * @returns 受注機材本番日
  */
 export const getHonbanbi = async (juchuHeadId: number, juchuKizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectHonbanbi(juchuHeadId, juchuKizaiHeadId);
     if (error) {
@@ -1683,9 +1699,10 @@ export const juchuMeisaiCopy = async (
   selectEq: JuchuKizaiMeisaiValues[],
   selectCtn: JuchuContainerMeisaiValues[],
   idoList: IdoJuchuKizaiMeisaiValues[],
-  juchuHonbanbiList: JuchuKizaiHonbanbiValues[],
-  userNam: string
+  juchuHonbanbiList: JuchuKizaiHonbanbiValues[]
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const connection = await pool.connect();
 
   try {
@@ -1965,9 +1982,10 @@ export const juchuMeisaiSeparation = async (
   updateEq: JuchuKizaiMeisaiValues[],
   updateCtn: JuchuContainerMeisaiValues[],
   updateIdoList: IdoJuchuKizaiMeisaiValues[],
-  juchuHonbanbiList: JuchuKizaiHonbanbiValues[],
-  userNam: string
+  juchuHonbanbiList: JuchuKizaiHonbanbiValues[]
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const connection = await pool.connect();
 
   try {
@@ -2415,9 +2433,10 @@ export const saveNewJuchuKizaiHead = async (
   data: JuchuKizaiHeadValues,
   updateShukoDate: Date,
   updateNyukoDate: Date,
-  updateDateRange: string[],
-  userNam: string
+  updateDateRange: string[]
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const connection = await pool.connect();
 
   const maxId = await getJuchuKizaiHeadMaxId(data.juchuHeadId);
@@ -3103,9 +3122,10 @@ export const saveJuchuKizai = async (
   updateDateRange: string[],
   originJuchuKizaiMeisaiList: JuchuKizaiMeisaiValues[],
   juchuKizaiMeisaiList: JuchuKizaiMeisaiValues[],
-  idoJuchuKizaiMeisaiList: IdoJuchuKizaiMeisaiValues[],
-  userNam: string
+  idoJuchuKizaiMeisaiList: IdoJuchuKizaiMeisaiValues[]
 ) => {
+  const { name: userNam } = await requirePermission('juchu', permission.juchu_upd);
+
   const {
     head: checkJuchuKizaiHead,
     kicsShukoDat: checkKicsShukoDat,

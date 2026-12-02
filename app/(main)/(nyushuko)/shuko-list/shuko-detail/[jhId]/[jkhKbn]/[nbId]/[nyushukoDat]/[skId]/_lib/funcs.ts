@@ -41,6 +41,7 @@ import { JuchuCtnMeisai } from '@/app/_lib/db/types/t_juchu_ctn_meisai-type';
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { NyushukoFix } from '@/app/_lib/db/types/t-nyushuko-fix-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { syncNyukoCtnAfterDelete } from '@/app/(main)/_lib/ctn-nyuko-funcs';
 import {
   NYUSHUKO_FIX_ERROR,
@@ -48,6 +49,7 @@ import {
   NyushukoFixResult,
   toNyushukoFixErrorReason,
 } from '@/app/(main)/_lib/nyushuko-fix-error';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { getJizenDetail, getJizenDetailTable, updJizenAdjust } from './jizen-funcs';
 import { hasShukoDiff, toShukoDetailTableValues } from './shuko-diff';
@@ -71,6 +73,8 @@ export const getShukoDetail = async (
   sagyoKbnId: number,
   juchuKizaiHeadId?: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   if (isJizenSagyoKbn(sagyoKbnId)) {
     return juchuKizaiHeadId
       ? await getJizenDetail(juchuHeadId, juchuKizaiHeadId, nyushukoBashoId, nyushukoDat, sagyoKbnId)
@@ -146,6 +150,8 @@ export const getShukoDetailTable = async (
   sagyoKbnId: number,
   juchuKizaiHeadId?: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   if (isJizenSagyoKbn(sagyoKbnId)) {
     return juchuKizaiHeadId
       ? await getJizenDetailTable(juchuHeadId, juchuKizaiHeadId, nyushukoBashoId, nyushukoDat, sagyoKbnId)
@@ -435,9 +441,10 @@ const syncCtnNyukoDenForHead = async (
  */
 export const updShukoDetail = async (
   shukoDetailData: ShukoDetailValues,
-  shukoDetailTableData: ShukoDetailTableValues[],
-  userNam: string
+  shukoDetailTableData: ShukoDetailTableValues[]
 ): Promise<NyushukoFixResult> => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   if (shukoDetailTableData.length === 0) {
     return { ok: false, reason: NYUSHUKO_FIX_ERROR.other };
   }
@@ -644,6 +651,8 @@ export const delShukoFix = async (
   shukoDetailData: ShukoDetailValues,
   shukoDetailTableData: ShukoDetailTableValues[]
 ): Promise<NyushukoFixResult> => {
+  await requirePermission('nyushuko', permission.nyushuko_upd);
+
   // 接続を取る前に判定する（取った後に return すると接続が返らない）
   if (shukoDetailTableData.length === 0) {
     return { ok: false, reason: NYUSHUKO_FIX_ERROR.other };
@@ -704,7 +713,9 @@ export const delShukoFix = async (
   }
 };
 
-export const updShukoAdjust = async (adjustData: ShukoDetailTableValues[], userNam: string) => {
+export const updShukoAdjust = async (adjustData: ShukoDetailTableValues[]) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   // 事前（80/90）は本番の補正も上書きする。本番が出発済みなら補正しない
   if (adjustData.length > 0 && isJizenSagyoKbn(adjustData[0].sagyoKbnId ?? 0)) {
     if (!(await updJizenAdjust(adjustData, userNam))) {
@@ -758,6 +769,8 @@ class ShukoCtnSaveError extends Error {}
  * @returns
  */
 export const getShukoCtnSelection = async (): Promise<ShukoCtnSelectionValues[]> => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const data = await selectActiveEqpts('');
     return data.rows
@@ -783,9 +796,10 @@ export const getShukoCtnSelection = async (): Promise<ShukoCtnSelectionValues[]>
  */
 export const saveShukoCtn = async (
   shukoDetailData: ShukoDetailValues,
-  ctnRows: ShukoDetailTableValues[],
-  userNam: string
+  ctnRows: ShukoDetailTableValues[]
 ): Promise<ShukoCtnSaveResult> => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   if (
     shukoDetailData.sagyoKbnId !== SAGYO_KBN_ID.shukoConfirmation ||
     shukoDetailData.juchuKizaiHeadKbn === JUCHU_KIZAI_HEAD_KBN.keep

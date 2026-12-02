@@ -125,7 +125,7 @@ export const UsersMasterDialog = ({
         // 社員コードは入力されていれば重複チェック
         const codExists = data.shainCod ? await getShainCodExists(data.shainCod) : false;
         if (!adrExists && !codExists) {
-          await addNewUser(data, user?.name ?? '');
+          await addNewUser(data);
           handleCloseDialog();
           refetchUsers();
         } else {
@@ -166,12 +166,12 @@ export const UsersMasterDialog = ({
                 setCodErrorMsg(`既に使われている社員コードです`);
                 setEditable(true);
               } else {
-                await updateUser(currentMailAdr, data, user?.name ?? '');
+                await updateUser(currentMailAdr, data);
                 handleCloseDialog();
                 refetchUsers();
               }
             } else {
-              await updateUser(currentMailAdr, data, user?.name ?? '');
+              await updateUser(currentMailAdr, data);
               handleCloseDialog();
               refetchUsers();
             }
@@ -234,7 +234,7 @@ export const UsersMasterDialog = ({
   const handleConfirmDelete = async () => {
     setIsLoading(true);
     try {
-      await deleteUsers(currentMailAdr, user?.name ?? '');
+      await deleteUsers(currentMailAdr);
     } catch (e) {
       setSnackBarMessage('無効化に失敗しました');
       setSnackBarOpen(true);
@@ -253,9 +253,9 @@ export const UsersMasterDialog = ({
     try {
       if (willRestore) {
         const shainCod = getValues('shainCod');
-        await restoreUsersAndShainCod(currentMailAdr, shainCod ?? null, user?.name ?? '');
+        await restoreUsersAndShainCod(currentMailAdr, shainCod ?? null);
       } else {
-        await restoreUsers(currentMailAdr, user?.name ?? '');
+        await restoreUsers(currentMailAdr);
       }
     } catch (e) {
       setSnackBarMessage('有効化に失敗しました');

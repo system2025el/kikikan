@@ -44,9 +44,9 @@ export const CustomersMasterDialog = ({
     empty: emptyCustomer,
     form,
     load: () => getChosenCustomer(customerId),
-    add: (data) => addNewCustomer(data, user?.name ?? ''),
-    update: (data) => updateCustomer(data, customerId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateCustomer({ ...values, delFlg }, customerId, user?.name ?? ''),
+    add: (data) => addNewCustomer(data),
+    update: (data) => updateCustomer(data, customerId),
+    setDelFlg: (values, delFlg) => updateCustomer({ ...values, delFlg }, customerId),
     onSaved: refetchCustomers,
     onClose: handleClose,
   });

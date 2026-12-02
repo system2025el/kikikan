@@ -140,7 +140,7 @@ export const ImportMaster = ({ user }: { user: User }) => {
           // 今回処理する分だけ切り出す
           const chunk = eqptData.slice(i, i + CHUNK_SIZE);
           // インポートするデータがあったら実行
-          await ImportEqptRfidData(chunk, user?.name ?? '');
+          await ImportEqptRfidData(chunk);
         }
         setEqptFileName('ファイルが選択されていません');
         setSnackBarMessage(`${eqptFileName}を登録しました`);

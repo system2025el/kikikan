@@ -22,7 +22,9 @@ import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { MIsshikiSetDBValues } from '@/app/_lib/db/types/m-issiki-set-type';
 import { MIsshikiDBValues } from '@/app/_lib/db/types/m-issiki-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { EqptSelection } from '@/app/(main)/_lib/eqpt-selection-types';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../_lib/constants';
 import { emptyIsshiki } from './datas';
@@ -34,6 +36,8 @@ import { IsshikisMasterDialogValues, IsshikisMasterTableValues } from './types';
  * @returns {Promise<IsshikisMasterTableValues[]>} 一式マスタテーブルに表示するデータ配列（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredIsshikis = async () => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredIsshikis();
     if (error) {
@@ -65,6 +69,8 @@ export const getFilteredIsshikis = async () => {
  * @returns {Promise<IsshikisMasterDialogValues>} - 一式の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenIsshiki = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { rows } = await selectOneIsshiki(id);
     if (!rows || rows.length === 0) {
@@ -91,7 +97,9 @@ export const getChosenIsshiki = async (id: number) => {
  * @param {IsshikisMasterDialogValues} data フォームで取得した一式情報
  * @param {string} user ログインユーザ名ざめい
  */
-export const addNewIsshiki = async (data: IsshikisMasterDialogValues, user: string) => {
+export const addNewIsshiki = async (data: IsshikisMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const now = new Date().toISOString();
 
   // 一式マスタに登録する情報
@@ -142,9 +150,10 @@ export const addNewIsshiki = async (data: IsshikisMasterDialogValues, user: stri
 export const updateIsshiki = async (
   newData: IsshikisMasterDialogValues,
   currentData: IsshikisMasterDialogValues,
-  id: number,
-  user: string
+  id: number
 ) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const now = new Date().toISOString();
 
   // 一式マスタ(m_issiki)の差異
@@ -236,6 +245,8 @@ export const updateIsshiki = async (
  * @returns
  */
 export const getEqptsForEqptSelection = async (query: string = ''): Promise<EqptSelection[]> => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const data = await selectActiveEqpts(query);
     if (!data || data.rowCount === 0) {
@@ -249,6 +260,8 @@ export const getEqptsForEqptSelection = async (query: string = ''): Promise<Eqpt
 };
 
 export const checkExistingIsshiki = async (isshikiId: number, kizaiIds: number[]) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await checkExIsshiki(isshikiId, kizaiIds);
     if (error) {
@@ -269,7 +282,9 @@ export const checkExistingIsshiki = async (isshikiId: number, kizaiIds: number[]
  * @param {number[]} ids 選択された一式のヘッドIDの配列
  * @param {string} user ログインユーザ名
  */
-export const updIsshikiDelFlg = async (id: number, flg: boolean, user: string) => {
+export const updIsshikiDelFlg = async (id: number, flg: boolean) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const data = { del_flg: flg ? 1 : 0, upd_user: user, upd_dat: new Date().toISOString() };
   try {
     const { error } = await updIsshikiDelFlgDB(id, data);
@@ -288,6 +303,8 @@ export const updIsshikiDelFlg = async (id: number, flg: boolean, user: string) =
  * @param ids
  */
 export const delIsshikiMaster = async (ids: number[]) => {
+  await requirePermission('masters', permission.mst_upd);
+
   const connection = await pool.connect();
 
   try {

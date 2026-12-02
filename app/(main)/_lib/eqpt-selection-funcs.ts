@@ -6,6 +6,7 @@ import { selectActiveBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { selectChosenEqptsDetails } from '@/app/_lib/db/tables/v-kizai-list';
 import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin } from '@/app/(main)/_lib/auth';
 
 import { EqptBumon, EqptSelection, SelectedEqptsValues } from './eqpt-selection-types';
 
@@ -47,6 +48,8 @@ export const getEqptsForEqptSelection = async (
   query: string = '',
   includeCtn: boolean = false
 ): Promise<EqptSelection[]> => {
+  await requireLogin();
+
   try {
     const data = await selectActiveEqpts(query);
     if (!data || data.rowCount === 0) {
@@ -67,6 +70,8 @@ export const getEqptsForEqptSelection = async (
  * @returns eqpts 機材一覧（検索キーワードなし）、bumons 部門一覧
  */
 export const getEqptSelectionDialogData = async (includeCtn: boolean = false) => {
+  await requireLogin();
+
   const [eqpts, bumons] = await Promise.all([getEqptsForEqptSelection('', includeCtn), getBumonsForEqptSelection()]);
   return { eqpts, bumons };
 };
@@ -77,6 +82,8 @@ export const getEqptSelectionDialogData = async (includeCtn: boolean = false) =>
  * @returns セットオプション付きの機材のID配列、なかった場合は空配列
  */
 export const checkSetoptions = async (idList: number[]): Promise<number[]> => {
+  await requireLogin();
+
   try {
     const { rows: setIdList } = await selectBundledEqptIds(idList);
     if (!setIdList || setIdList.length === 0) return [];
@@ -93,6 +100,8 @@ export const checkSetoptions = async (idList: number[]): Promise<number[]> => {
  * @returns {SelectedEqptsValues[]} 明細に渡す機材の配列
  */
 export const getSelectedEqpts = async (idList: number[]) => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectChosenEqptsDetails(idList);
     if (error) {
@@ -154,6 +163,8 @@ const getSetOptions = async (kizaiId: number) => {
  * @returns oya 親機材の詳細、sets セットオプション一覧と親機材名、solo 単独機材の詳細（取らないときは空配列）
  */
 export const getSetOptionDialogData = async (oyaKizaiId: number, soloKizaiIds: number[] | null) => {
+  await requireLogin();
+
   const [oya, sets, solo] = await Promise.all([
     getSelectedEqpts([oyaKizaiId]),
     getSetOptions(oyaKizaiId),
@@ -169,6 +180,8 @@ export const getSetOptionDialogData = async (oyaKizaiId: number, soloKizaiIds: n
  * @returns sets 選んだセット機材の詳細、oya 親機材の詳細
  */
 export const getSetAndOyaEqpts = async (setKizaiIds: number[], oyaKizaiId: number) => {
+  await requireLogin();
+
   const [sets, oya] = await Promise.all([getSelectedEqpts(setKizaiIds), getSelectedEqpts([oyaKizaiId])]);
   return { sets, oya };
 };

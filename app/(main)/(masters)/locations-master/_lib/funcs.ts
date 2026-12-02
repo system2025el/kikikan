@@ -10,12 +10,16 @@ import {
   upDateLocDB,
 } from '@/app/_lib/db/tables/m-koenbasho';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 
 import { emptyLoc } from './datas';
 import { LocsMasterDialogValues, LocsMasterTableValues } from './types';
 
 export const getLocsSelection = async (): Promise<SelectTypes[]> => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectActiveLocations();
     if (error) {
@@ -37,6 +41,8 @@ export const getLocsSelection = async (): Promise<SelectTypes[]> => {
  * @returns {Promise<LocsMasterTableValues[]>} 公演場所マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredLocs = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredLocs(query);
     if (error) {
@@ -71,6 +77,8 @@ export const getFilteredLocs = async (query: string = '') => {
  * @returns {Promise<LocsMasterDialogValues>} - 公演場所の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenLoc = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneLoc(id);
     if (error) {
@@ -104,7 +112,9 @@ export const getChosenLoc = async (id: number) => {
  * 公演場所マスタに新規登録する関数
  * @param data フォームで取得した公演場所情報
  */
-export const addNewLoc = async (data: LocsMasterDialogValues, user: string) => {
+export const addNewLoc = async (data: LocsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewLoc(data, user);
     await revalidatePath('/locations-master');
@@ -119,7 +129,9 @@ export const addNewLoc = async (data: LocsMasterDialogValues, user: string) => {
  * @param data フォームに入力されている情報
  * @param id 更新する公演場所マスタID
  */
-export const updateLoc = async (data: LocsMasterDialogValues, id: number, user: string) => {
+export const updateLoc = async (data: LocsMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     koenbasho_id: id,

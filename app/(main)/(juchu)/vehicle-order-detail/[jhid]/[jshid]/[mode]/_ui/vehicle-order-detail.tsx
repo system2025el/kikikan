@@ -269,7 +269,7 @@ const VehicleOrderDetail = ({
     try {
       if (sharyoHeadId <= 0) {
         // 新規登録。画面遷移するのでローディングは解除しない
-        const newId = await addNewJuchuSharyoHead(data, user?.name ?? '');
+        const newId = await addNewJuchuSharyoHead(data);
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
         router.replace(`/vehicle-order-detail/${data.juchuHeadId}/${Number(newId)}/edit`);

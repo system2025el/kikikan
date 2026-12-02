@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { JUCHU_KIZAI_HEAD_KBN, SAGYO_KBN_ID } from '@/app/_lib/constants';
-import { getCurrentUser } from '@/app/(main)/_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
 import { getColor, getDetailJuchuHead, getNyushukoFixFlag } from '../../../../_lib/funcs';

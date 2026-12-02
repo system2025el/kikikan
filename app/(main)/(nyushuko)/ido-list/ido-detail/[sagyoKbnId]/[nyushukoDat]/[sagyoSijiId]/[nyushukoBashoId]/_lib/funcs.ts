@@ -15,6 +15,8 @@ import { selectChosenIdoEqptsDetails } from '@/app/_lib/db/tables/v-kizai-list';
 import { IdoDen } from '@/app/_lib/db/types/t-ido-den-type';
 import { IdoFix } from '@/app/_lib/db/types/t-ido-fix-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { IdoDetailTableValues, SelectedIdoEqptsValues } from './types';
 
@@ -47,6 +49,8 @@ const getIdoDenMaxId = async () => {
  * @returns
  */
 export const getIdoDen = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDenDat: string, sagyoId: number) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectIdoDen(sagyoKbnId, sagyoSijiId, sagyoDenDat, sagyoId);
     if (error) {
@@ -95,6 +99,8 @@ export const getIdoDen = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
  * @returns メモ文字列。未登録なら空文字
  */
 export const getIdoMem = async (sagyoDenDat: string, sagyoSijiId: number) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectIdoMem(sagyoDenDat, sagyoSijiId);
     if (error) {
@@ -293,6 +299,8 @@ const getIdoFixMaxId = async () => {
  * @returns
  */
 export const getIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDenDatDat: string, sagyoId: number) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { error } = await selectIdoFix(sagyoKbnId, sagyoSijiId, sagyoDenDatDat, sagyoId);
     if (error) {
@@ -318,13 +326,9 @@ export const getIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
  * @param userNam ユーザー名
  * @returns
  */
-export const addIdoFix = async (
-  sagyoKbnId: number,
-  sagyoSijiId: number,
-  sagyoDenDatDat: string,
-  sagyoId: number,
-  userNam: string
-) => {
+export const addIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDenDatDat: string, sagyoId: number) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const newIdoFixId = (await getIdoFixMaxId()) + 1;
 
   const newData: IdoFix = {
@@ -363,6 +367,8 @@ export const addIdoFix = async (
  * @returns
  */
 export const delIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDenDatDat: string, sagyoId: number) => {
+  await requirePermission('nyushuko', permission.nyushuko_upd);
+
   try {
     const { error } = await deleteIdoFix(sagyoKbnId, sagyoSijiId, sagyoDenDatDat, sagyoId);
     if (error) {
@@ -386,7 +392,9 @@ export const delIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
  * @param userNam ユーザー名
  * @returns 成否
  */
-export const saveIdoMem = async (sagyoDenDat: string, sagyoSijiId: number, idoMem: string, userNam: string) => {
+export const saveIdoMem = async (sagyoDenDat: string, sagyoSijiId: number, idoMem: string) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const connection = await pool.connect();
   try {
     await upsertIdoMem(sagyoDenDat, sagyoSijiId, idoMem.trim(), userNam, connection);
@@ -420,9 +428,10 @@ export const saveIdoDen = async (
   idoDenData: IdoDetailTableValues[],
   idoMem: string,
   sagyoDenDat: string,
-  sagyoSijiId: number,
-  userNam: string
+  sagyoSijiId: number
 ) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const connection = await pool.connect();
   try {
     // 移動伝票idは機材単位で1つ。同じ機材の明細行はすべて同じidを共有する。
@@ -515,6 +524,8 @@ export const saveIdoDen = async (
  * @returns セットオプションの機材の配列、もともと選ばれていたり、なかった場合はから配列を返す
  */
 export const checkSetoptions = async (idList: number[]) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { rows: setIdList } = await selectBundledEqptIds(idList);
 
@@ -541,6 +552,8 @@ export const checkSetoptions = async (idList: number[]) => {
  * @returns {SelectedIdoEqptsValues[]} 表に渡す機材の配列
  */
 export const getIdoSelectedEqpts = async (idList: number[]) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectChosenIdoEqptsDetails(idList);
     if (error) {
