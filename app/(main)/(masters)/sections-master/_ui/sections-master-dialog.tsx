@@ -41,9 +41,9 @@ export const SectionsMasterDialog = ({
     empty: emptySection,
     form,
     load: () => getChosenSection(sectionId),
-    add: (data) => addNewSection(data, user?.name ?? ''),
-    update: (data) => updateSection(data, sectionId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateSection({ ...values, delFlg }, sectionId, user?.name ?? ''),
+    add: (data) => addNewSection(data),
+    update: (data) => updateSection(data, sectionId),
+    setDelFlg: (values, delFlg) => updateSection({ ...values, delFlg }, sectionId),
     onSaved: refetchSections,
     onClose: handleClose,
   });

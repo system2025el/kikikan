@@ -9,6 +9,8 @@ import {
   checkShukeibumon,
   checkTanaban,
 } from '@/app/_lib/db/tables/masters-import';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { EqptImportType, KizaiImportTypes, RfidImportTypes, TanabanImportTypes } from './types';
 
@@ -20,7 +22,9 @@ import { EqptImportType, KizaiImportTypes, RfidImportTypes, TanabanImportTypes }
  * エクセルインポートしたものをDBに収納する処理
  * @param data エクセルから取得したデータの配列
  */
-export const ImportEqptRfidData = async (data: EqptImportType[], user: string) => {
+export const ImportEqptRfidData = async (data: EqptImportType[]) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   // 現在時刻
   const now = new Date().toISOString();
 

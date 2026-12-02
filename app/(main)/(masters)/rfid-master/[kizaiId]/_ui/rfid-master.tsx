@@ -262,7 +262,6 @@ export const RfidMaster = ({
       try {
         await updateRfidTagSts(
           updateList.map((d) => ({ tagId: d.rfidTagId, sts: d.stsId ?? 0, shozokuId: d.shozokuId })),
-          user?.name ?? '',
           changeDelFlgList
         );
         setSnackBarMessage('保存しました');

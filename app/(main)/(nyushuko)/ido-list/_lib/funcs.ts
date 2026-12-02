@@ -3,6 +3,8 @@
 import { SAGYO_SIJI_ID } from '@/app/_lib/constants';
 import { selectFilteredIdoList } from '@/app/_lib/db/tables/v-ido-den3';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { IdoTableValues } from './types';
 
@@ -17,6 +19,8 @@ const DISPLAY_SAGYO_SIJI_IDS = [SAGYO_SIJI_ID.yk, SAGYO_SIJI_ID.ky];
  * @returns
  */
 export const getIdoList = async (sagyoDenDat: string) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     // v_ido_den3は1回の取得が重いため、作業指示ごとに分けず1回のクエリでまとめて取得する
     const rows = await selectFilteredIdoList(sagyoDenDat, [...DISPLAY_SAGYO_SIJI_IDS]);

@@ -197,7 +197,7 @@ export const ShukoDetail = (props: {
       return;
     }
 
-    const updateResult = await updShukoDetail(shukoDetailData, shukoDetailList, user.name);
+    const updateResult = await updShukoDetail(shukoDetailData, shukoDetailList);
 
     if (updateResult.ok) {
       setFixSts(FIX_STS.all);
@@ -288,7 +288,7 @@ export const ShukoDetail = (props: {
 
     setIsLoading(true);
     try {
-      await updShukoAdjust(adjustData, user.name);
+      await updShukoAdjust(adjustData);
       const updatedShukoDetailTableData = await getShukoDetailTable(
         shukoDetailData.juchuHeadId,
         shukoDetailData.juchuKizaiHeadKbn,
@@ -453,7 +453,7 @@ export const ShukoDetail = (props: {
     setIsProcessing(true);
     setIsLoading(true);
     try {
-      const result = await saveShukoCtn(shukoDetailData, changedRows, user.name);
+      const result = await saveShukoCtn(shukoDetailData, changedRows);
       if (result.ok) {
         setShukoDetailList(result.data);
         setOriginShukoDetailList(result.data);

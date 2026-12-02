@@ -19,8 +19,9 @@ import {
 import { MUserDBValues } from '@/app/_lib/db/types/m-use-type';
 import { logError } from '@/app/_lib/log-error';
 import { getUrl } from '@/app/_lib/url';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanTimeString } from '@/app/(main)/_lib/date-conversion';
-import { permission } from '@/app/(main)/_lib/permission';
+import { permission, splitPermission } from '@/app/(main)/_lib/permission';
 
 import { UsersMasterDialogValues, UsersMasterTableValues } from './types';
 
@@ -30,6 +31,8 @@ import { UsersMasterDialogValues, UsersMasterTableValues } from './types';
  * @returns {Promise<UsersMasterTableValues[]>} 担当者マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredUsers = async (query: string = '') => {
+  await requirePermission('loginSetting', permission.login);
+
   try {
     const { rows } = await selectFilteredUsers(query);
     if (!rows || rows.length === 0) {
@@ -57,6 +60,8 @@ export const getFilteredUsers = async (query: string = '') => {
  * @returns {Promise<UsersMasterDialogValues>} - 担当者の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenUser = async (mailAdr: string) => {
+  await requirePermission('loginSetting', permission.login);
+
   try {
     const { rows } = await selectOneUser(mailAdr);
 
@@ -88,14 +93,7 @@ export const getChosenUser = async (mailAdr: string) => {
       //         ht: biString.slice(6, 7),
       //         loginSetting: biString.slice(7, 8),
       //       },
-      permission: {
-        juchu: rows[0].permission & permission.juchu_full,
-        nyushuko: rows[0].permission & permission.nyushuko_full,
-        masters: rows[0].permission & permission.mst_full,
-        ht: rows[0].permission & permission.ht,
-        loginSetting: rows[0].permission & permission.login,
-        schedule: rows[0].permission & permission.sche_upd,
-      },
+      permission: splitPermission(rows[0].permission),
       mem: rows[0].mem,
       lastLoginAt: !rows[0].last_sign_in_at ? null : toJapanTimeString(rows[0].last_sign_in_at),
     };
@@ -112,6 +110,8 @@ export const getChosenUser = async (mailAdr: string) => {
  * @returns {Promise<boolean>} 使われていれば true
  */
 export const getMailAdrExists = async (mailAdr: string) => {
+  await requirePermission('loginSetting', permission.login);
+
   try {
     const { data, error } = await checkMailAdr(mailAdr);
     if (error) {
@@ -130,6 +130,8 @@ export const getMailAdrExists = async (mailAdr: string) => {
  * @returns {Promise<boolean>} 使われていれば true
  */
 export const getShainCodExists = async (shainCod: string) => {
+  await requirePermission('loginSetting', permission.login);
+
   try {
     const { data, error } = await checkShainCod(shainCod);
     if (error) {
@@ -146,7 +148,8 @@ export const getShainCodExists = async (shainCod: string) => {
  * 担当者マスタに新規登録する関数
  * @param data フォームで取得した担当者情報
  */
-export const addNewUser = async (data: UsersMasterDialogValues, user: string) => {
+export const addNewUser = async (data: UsersMasterDialogValues) => {
+  const me = await requirePermission('loginSetting', permission.login);
   const p = data.permission;
   //const permissionNum = parseInt(p.juchu + p.nyushuko + p.masters + p.ht + p.loginSetting, 2);
   const permissionNum = p.juchu | p.nyushuko | p.masters | p.ht | p.loginSetting | p.schedule;
@@ -158,7 +161,7 @@ export const addNewUser = async (data: UsersMasterDialogValues, user: string) =>
     del_flg: Number(data.delFlg),
     mem: data.mem ?? null,
     add_dat: new Date().toISOString(),
-    add_user: user,
+    add_user: me.name,
   };
   const connection = await pool.connect();
   //const supabase = await createClient();
@@ -215,7 +218,8 @@ export const addNewUser = async (data: UsersMasterDialogValues, user: string) =>
  * @param data フォームに入力されている情報
  * @param id 更新する担当者マスタID
  */
-export const updateUser = async (currentEmail: string, data: UsersMasterDialogValues, user: string) => {
+export const updateUser = async (currentEmail: string, data: UsersMasterDialogValues) => {
+  const me = await requirePermission('loginSetting', permission.login);
   const date = new Date().toISOString();
   // permissionを10進数に変換する
   const p = data.permission;
@@ -231,7 +235,7 @@ export const updateUser = async (currentEmail: string, data: UsersMasterDialogVa
     del_flg: Number(data.delFlg),
     mem: data.mem ?? null,
     upd_dat: date,
-    upd_user: user,
+    upd_user: me.name,
   };
   const connection = await pool.connect();
   try {
@@ -252,7 +256,8 @@ export const updateUser = async (currentEmail: string, data: UsersMasterDialogVa
  * 条件の担当者マスタを無効化し、authの認証削除する関数
  * @param data
  */
-export const deleteUsers = async (mailAdr: string, user: string) => {
+export const deleteUsers = async (mailAdr: string) => {
+  const me = await requirePermission('loginSetting', permission.login);
   const connection = await pool.connect();
   const supabaseAdmin = await createAdminClient();
   try {
@@ -270,7 +275,7 @@ export const deleteUsers = async (mailAdr: string, user: string) => {
       mail_adr: mailAdr,
       del_flg: 1,
       upd_dat: new Date().toISOString(),
-      upd_user: user,
+      upd_user: me.name,
     };
 
     await connection.query('BEGIN');
@@ -295,12 +300,13 @@ export const deleteUsers = async (mailAdr: string, user: string) => {
  * 条件の担当者マスタを有効化し、authの認証メールを送信する関数
  * @param data
  */
-export const restoreUsers = async (mailAdr: string, user: string) => {
+export const restoreUsers = async (mailAdr: string) => {
+  const me = await requirePermission('loginSetting', permission.login);
   const delData = {
     mail_adr: mailAdr,
     del_flg: 0,
     upd_dat: new Date().toISOString(),
-    upd_user: user,
+    upd_user: me.name,
   };
 
   const connection = await pool.connect();
@@ -349,12 +355,13 @@ export const restoreUsers = async (mailAdr: string, user: string) => {
  * 条件の担当者マスタを有効化し社員コードを変更、authの認証メールを送信する関数
  * @param data
  */
-export const restoreUsersAndShainCod = async (mailAdr: string, shainCod: string | null, user: string) => {
+export const restoreUsersAndShainCod = async (mailAdr: string, shainCod: string | null) => {
+  const me = await requirePermission('loginSetting', permission.login);
   const delData = {
     mail_adr: mailAdr,
     del_flg: 0,
     upd_dat: new Date().toISOString(),
-    upd_user: user,
+    upd_user: me.name,
     shain_cod: shainCod,
   };
 

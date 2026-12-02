@@ -41,9 +41,9 @@ export const BasesMasterDialog = ({
     empty: emptyBase,
     form,
     load: () => getChosenBase(baseId),
-    add: (data) => addNewBase(data, user?.name ?? ''),
-    update: (data) => updateBase(data, baseId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateBase({ ...values, delFlg }, baseId, user?.name ?? ''),
+    add: (data) => addNewBase(data),
+    update: (data) => updateBase(data, baseId),
+    setDelFlg: (values, delFlg) => updateBase({ ...values, delFlg }, baseId),
     onSaved: refetchBases,
     onClose: handleClose,
   });
@@ -51,29 +51,29 @@ export const BasesMasterDialog = ({
 
   return (
     <MasterDialogFrame md={md} user={user} title="所属マスタ登録" deleteName={form.watch('shozokuNam')}>
-              <FormBox formItem={formItems[0]} required>
-                <TextFieldElement
-                  name="shozokuNam"
-                  control={control}
-                  label={editable ? formItems[0].exsample : ''}
-                  fullWidth
-                  sx={{ maxWidth: '90%' }}
-                  disabled={editable ? false : true}
-                />
-              </FormBox>
-              <FormBox formItem={formItems[2]}>
-                <TextFieldElement
-                  multiline
-                  name="mem"
-                  control={control}
-                  label={editable ? formItems[2].exsample : ''}
-                  fullWidth
-                  minRows={3}
-                  maxRows={3}
-                  sx={{ maxWidth: '90%' }}
-                  disabled={editable ? false : true}
-                />
-              </FormBox>
+      <FormBox formItem={formItems[0]} required>
+        <TextFieldElement
+          name="shozokuNam"
+          control={control}
+          label={editable ? formItems[0].exsample : ''}
+          fullWidth
+          sx={{ maxWidth: '90%' }}
+          disabled={editable ? false : true}
+        />
+      </FormBox>
+      <FormBox formItem={formItems[2]}>
+        <TextFieldElement
+          multiline
+          name="mem"
+          control={control}
+          label={editable ? formItems[2].exsample : ''}
+          fullWidth
+          minRows={3}
+          maxRows={3}
+          sx={{ maxWidth: '90%' }}
+          disabled={editable ? false : true}
+        />
+      </FormBox>
     </MasterDialogFrame>
   );
 };

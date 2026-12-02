@@ -17,6 +17,8 @@ import {
 import { JuchuSharyoHeadDBValues } from '@/app/_lib/db/types/t-juchu-sharyo-head-type';
 import { JuchuSharyoMeisaiDBValues } from '@/app/_lib/db/types/t-juchu-sharyo-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 import { getDetailJuchuHead } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/funcs';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
@@ -55,6 +57,8 @@ export const getChosenJuchuSharyoMeisais = async (
   juchuHeadId: number,
   sharyoHeadId: number
 ): Promise<JuchuSharyoHeadValues> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { rows } = await selectJuchuSharyoMeisai(juchuHeadId, sharyoHeadId);
 
@@ -99,6 +103,8 @@ export const getChosenJuchuSharyoMeisais = async (
  * @returns vehs 車両の選択肢、basho 入出庫場所の選択肢
  */
 export const getVehicleOrderOptions = async () => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [vehs, basho] = await Promise.all([getVehsSelections(), getBasesSelections()]);
   return { vehs, basho };
 };
@@ -112,6 +118,8 @@ export const getVehicleOrderOptions = async () => {
  * @returns juchuHead 受注ヘッダー、meisais 受注車両明細（新規のときは null）
  */
 export const getVehicleLockReloadData = async (juchuHeadId: number, sharyoHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [juchuHead, meisais] = await Promise.all([
     getDetailJuchuHead(juchuHeadId),
     sharyoHeadId > 0 ? getChosenJuchuSharyoMeisais(juchuHeadId, sharyoHeadId) : null,
@@ -124,7 +132,9 @@ export const getVehicleLockReloadData = async (juchuHeadId: number, sharyoHeadId
  * @param {JuchuSharyoHeadValues} data フォームの情報
  * @param {string} user ログインユーザ名
  */
-export const addNewJuchuSharyoHead = async (data: JuchuSharyoHeadValues, user: string): Promise<number> => {
+export const addNewJuchuSharyoHead = async (data: JuchuSharyoHeadValues): Promise<number> => {
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
+
   /**現在時刻の文字列 */
   const now = new Date().toISOString();
   /** 車両明細ヘッダのデータ */
@@ -213,6 +223,8 @@ export const updateJuchuSharyoHead = async (
   /** ログインユーザ */
   user: string
 ) => {
+  await requirePermission('juchu', permission.juchu_upd);
+
   const now = new Date().toISOString();
 
   /** 車両情報が抜けていれば除いた明細配列 */
@@ -346,6 +358,8 @@ export const updateJuchuSharyoHead = async (
  * @param {{ juchuHeadId: number; sharyoHeadId: number }[]} ids 選択された車両明細のIDのペアの配列
  */
 export const delJuchuSharyoMeisais = async (ids: { juchuHeadId: number; sharyoHeadId: number }[]) => {
+  await requirePermission('juchu', permission.juchu_upd);
+
   const delList = ids.map((d) => ({ juchu_head_id: d.juchuHeadId, juchu_sharyo_head_id: d.sharyoHeadId }));
 
   const connection = await pool.connect();

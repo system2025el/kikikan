@@ -7,7 +7,6 @@ import { TextFieldElement, useForm } from 'react-hook-form-mui';
 
 // import { supabase } from '@/app/_lib/db/supabase';
 import { serverErrorLog } from '@/app/_lib/funcs';
-import { getChosenUser } from '@/app/(main)/(masters)/users-master/_lib/funcs';
 
 import { login } from '../_lib/funcs';
 import { UserSchema, UserValues } from '../_lib/types';
@@ -53,16 +52,15 @@ const Login = () => {
   const onSubmit = async (data: UserValues) => {
     setIsLoading(true);
     try {
-      const { error } = await login(data);
-      if (error) {
+      const { ok, registered } = await login(data);
+      if (!ok) {
         const errorLog = new Error('[supabase.auth.signInWithPassword] DBエラー');
         serverErrorLog(errorLog.message);
         setError('メールアドレスかパスワードがちがいます。');
         setIsLoading(false);
         return;
       }
-      const user = await getChosenUser(data.email);
-      if (!user) {
+      if (!registered) {
         setError('メールアドレスかパスワードがちがいます。');
         setIsLoading(false);
       } else {

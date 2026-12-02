@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache';
 
 import { insertNewVeh, SelectFilteredVehs, selectOneVeh, upDateVehDB } from '@/app/_lib/db/tables/m-sharyou';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { emptyVeh } from './datas';
 import { VehsMasterDialogValues, VehsMasterTableValues } from './types';
@@ -14,6 +16,8 @@ import { VehsMasterDialogValues, VehsMasterTableValues } from './types';
  * @returns {Promise<VehsMasterTableValues[]>} 車両マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredVehs = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await SelectFilteredVehs(/*query*/);
 
@@ -44,6 +48,8 @@ export const getFilteredVehs = async (query: string = '') => {
  * @returns {Promise<VehsMasterDialogValues>} - 車両の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenVeh = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneVeh(id);
     if (error) {
@@ -69,7 +75,9 @@ export const getChosenVeh = async (id: number) => {
  * 車両マスタに新規登録する関数
  * @param data フォームで取得した車両情報
  */
-export const addNewVeh = async (data: VehsMasterDialogValues, user: string) => {
+export const addNewVeh = async (data: VehsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewVeh(data, user);
     await revalidatePath('/vehicles-master');
@@ -84,7 +92,9 @@ export const addNewVeh = async (data: VehsMasterDialogValues, user: string) => {
  * @param data フォームに入力されている情報
  * @param id 更新する車両マスタID
  */
-export const updateVeh = async (data: VehsMasterDialogValues, id: number, user: string) => {
+export const updateVeh = async (data: VehsMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     sharyo_id: id,

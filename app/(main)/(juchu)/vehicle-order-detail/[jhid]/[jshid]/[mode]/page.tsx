@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
-import { getCurrentUser } from '@/app/(main)/_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 import { LoadingOverlay } from '@/app/(main)/_ui/loading';
 import { getDetailJuchuHead } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/funcs';

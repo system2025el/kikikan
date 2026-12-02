@@ -9,6 +9,8 @@ import {
   updateDaibumonDB,
 } from '@/app/_lib/db/tables/m-daibumon';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { emptyDaibumon } from './datas';
 import { DaibumonsMasterDialogValues, DaibumonsMasterTableValues } from './types';
@@ -19,6 +21,8 @@ import { DaibumonsMasterDialogValues, DaibumonsMasterTableValues } from './types
  * @returns {Promise<DaibumonsMasterTableValues[]>} 大部門マスタテーブルに表示するデータ配列（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredDaibumons = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredDaibumons(query);
     if (error) {
@@ -48,6 +52,8 @@ export const getFilteredDaibumons = async (query: string = '') => {
  * @returns {Promise<DaibumonsMasterDialogValues>} - 大部門の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenDaibumon = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneDaibumon(id);
     if (error) {
@@ -73,7 +79,9 @@ export const getChosenDaibumon = async (id: number) => {
  * 大部門マスタに新規登録する関数
  * @param data フォームで取得した大部門情報
  */
-export const addNewDaibumon = async (data: DaibumonsMasterDialogValues, user: string) => {
+export const addNewDaibumon = async (data: DaibumonsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewDaibumon(data, user);
     await revalidatePath('/bumons-master');
@@ -90,7 +98,9 @@ export const addNewDaibumon = async (data: DaibumonsMasterDialogValues, user: st
  * @param data フォームに入力されている情報
  * @param id 更新する大部門マスタID
  */
-export const updateDaibumon = async (rawData: DaibumonsMasterDialogValues, id: number, user: string) => {
+export const updateDaibumon = async (rawData: DaibumonsMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     dai_bumon_id: id,

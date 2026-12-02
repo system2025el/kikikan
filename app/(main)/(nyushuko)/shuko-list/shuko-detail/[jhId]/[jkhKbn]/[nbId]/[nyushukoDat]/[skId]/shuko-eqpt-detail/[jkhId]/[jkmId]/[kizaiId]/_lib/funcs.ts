@@ -22,6 +22,8 @@ import { selectNyushukoDetailOne } from '@/app/_lib/db/tables/v-nyushuko-den2-ls
 import { selectNyushukoEqptDetail } from '@/app/_lib/db/tables/v-nyushuko-den2-result';
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { ShukoEqptDetailTableValues, ShukoEqptDetailValues } from './types';
 
@@ -44,6 +46,8 @@ export const getShukoEqptDetail = async (
   sagyoKbnId: number,
   kizaiId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectNyushukoDetailOne(
       juchuHeadId,
@@ -110,6 +114,8 @@ export const getShukoEqptDetailTable = async (
   sagyoKbnId: number,
   kizaiId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectNyushukoEqptDetail(
       juchuHeadId,
@@ -154,9 +160,10 @@ export const getShukoEqptDetailTable = async (
  */
 export const delshukoResult = async (
   shukoEqptDetailData: ShukoEqptDetailValues,
-  deleteData: ShukoEqptDetailTableValues[],
-  userNam: string
+  deleteData: ShukoEqptDetailTableValues[]
 ) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const connection = await pool.connect();
 
   const deleteTagIds = deleteData.map((d) => d.rfidTagId).filter((id): id is string => id !== null);
@@ -308,11 +315,9 @@ export const delshukoResult = async (
  * @param userNam ユーザー名
  * @returns
  */
-export const updShukoResultAdjQty = async (
-  shukoEqptDetailData: ShukoEqptDetailValues,
-  resultAdjQty: number,
-  userNam: string
-) => {
+export const updShukoResultAdjQty = async (shukoEqptDetailData: ShukoEqptDetailValues, resultAdjQty: number) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const updateData: NyushukoDen = {
     juchu_head_id: shukoEqptDetailData.juchuHeadId,
     juchu_kizai_head_id: shukoEqptDetailData.juchuKizaiHeadId,
@@ -480,6 +485,8 @@ export const getShukoFixFlag = async (
   sagyoDenDat: string,
   sagyoId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectSagyoIdFilterNyushukoFixFlag(
       juchuHeadId,

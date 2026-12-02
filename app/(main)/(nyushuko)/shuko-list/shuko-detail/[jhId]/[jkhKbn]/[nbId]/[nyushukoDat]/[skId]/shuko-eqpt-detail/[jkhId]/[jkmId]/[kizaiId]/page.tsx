@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { isJizenSagyoKbn } from '@/app/_lib/constants';
-import { getCurrentUser } from '@/app/(main)/_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 import { NyushukoEqptDetailNotFound } from '@/app/(main)/_ui/nyushuko-not-found';
 

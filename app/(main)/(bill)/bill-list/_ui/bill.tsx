@@ -167,7 +167,7 @@ export const Bill = ({
     setIsLoading(true);
     try {
       if (isNew) {
-        const id = await addBill(data, user?.name ?? '');
+        const id = await addBill(data);
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
         reset(data);
@@ -178,7 +178,7 @@ export const Bill = ({
         router.replace(`/bill-list/edit/${id}`);
         return;
       } else {
-        await updateBill(data, user?.name ?? '');
+        await updateBill(data);
       }
       setSnackBarMessage('保存しました');
       setSnackBarOpen(true);

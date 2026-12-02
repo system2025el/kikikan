@@ -12,6 +12,8 @@ import { selectHonbanShukoFixed } from '@/app/_lib/db/tables/t-nyushuko-fix';
 import { selectJizenNyushukoOne } from '@/app/_lib/db/tables/v-nyushuko-den2-head';
 import { selectJizenNyushukoDetail } from '@/app/_lib/db/tables/v-nyushuko-den2-lst';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { toShukoDetailTableValues } from './shuko-diff';
 import { ShukoDetailTableValues, ShukoDetailValues } from './types';
@@ -111,6 +113,8 @@ export const getJizenDetailTable = async (
  * @returns 出発済みなら true
  */
 export const getHonbanShukoFixed = async (juchuHeadId: number, juchuKizaiHeadId: number, nyushukoBashoId: number) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     return await selectHonbanShukoFixed(juchuHeadId, juchuKizaiHeadId, nyushukoBashoId);
   } catch (e) {

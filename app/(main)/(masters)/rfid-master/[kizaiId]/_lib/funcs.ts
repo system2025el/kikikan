@@ -17,6 +17,8 @@ import { selectOneRfid, selectRfidsOfTheKizai } from '@/app/_lib/db/tables/v-rfi
 import { MRfidDBValues } from '@/app/_lib/db/types/m-rfid-type';
 import { RfidStatusResultValues } from '@/app/_lib/db/types/t-rfid-status-result-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../../_lib/constants';
 import { nullToFake } from '../../../_lib/value-converters';
@@ -29,6 +31,8 @@ import { RfidsMasterDialogValues, RfidsMasterTableValues } from './types';
  * @returns {Promise<RfidsMasterTableValues[]>} RFIDマスタテーブルに表示するデータ
  */
 export const getRfidsOfTheKizai = async (kizaiId: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const kizai = await selectRfidsOfTheKizai(kizaiId);
     const data = kizai.rows;
@@ -63,6 +67,8 @@ export const getRfidsOfTheKizai = async (kizaiId: number) => {
  * @returns {string} 機材名
  */
 export const getEqptNam = async (id: number): Promise<string> => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneEqpt(id);
     if (error) {
@@ -81,6 +87,8 @@ export const getEqptNam = async (id: number): Promise<string> => {
  * @returns {Promise<RfidsMasterDialogValues | undefined>} RFID情報
  */
 export const getChosenRfid = async (id: string) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneRfid(id);
 
@@ -111,6 +119,8 @@ export const getChosenRfid = async (id: string) => {
  * @returns {Promise<boolean>} 登録されていれば true
  */
 export const getRfidTagExists = async (tagId: string) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneRfid(tagId);
     if (error) {
@@ -127,7 +137,9 @@ export const getRfidTagExists = async (tagId: string) => {
  * RFIDマスタに新規登録する関数
  * @param data フォームで取得したRFID情報
  */
-export const addNewRfid = async (data: RfidsMasterDialogValues, kizaiId: number, user: string) => {
+export const addNewRfid = async (data: RfidsMasterDialogValues, kizaiId: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const now = new Date().toISOString();
   const insertData: MRfidDBValues = {
     kizai_id: kizaiId,
@@ -173,12 +185,9 @@ export const addNewRfid = async (data: RfidsMasterDialogValues, kizaiId: number,
  * @param data フォームに入力されている情報
  * @param id 更新するRFIDマスタID
  */
-export const updateRfid = async (
-  current: RfidsMasterDialogValues,
-  data: RfidsMasterDialogValues,
-  kizaiId: number,
-  user: string
-) => {
+export const updateRfid = async (current: RfidsMasterDialogValues, data: RfidsMasterDialogValues, kizaiId: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   /** 現在時刻 */
   const now = new Date().toISOString();
   const masterChanged =
@@ -249,9 +258,10 @@ export const updateRfid = async (
  */
 export const updateRfidTagSts = async (
   data: { tagId: string; sts: number; shozokuId: number }[],
-  user: string,
   delList: { rfidTagId: string; delFlg: number; mem: string | null }[]
 ) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const updateStsList = data.map((d) => ({
     rfid_tag_id: d.tagId,
     rfid_kizai_sts: d.sts,
@@ -296,7 +306,9 @@ export const updateRfidTagSts = async (
  * @param {boolean} flg 無効化フラグ
  * @param {string} user ログインユーザ名
  */
-export const updRfidDelFlg = async (tagId: string, flg: boolean, user: string) => {
+export const updRfidDelFlg = async (tagId: string, flg: boolean) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const data = { del_flg: flg ? 1 : 0, upd_dat: new Date().toISOString(), upd_user: user };
   try {
     const { error } = await updRfidDelFlgDB(tagId, data);
@@ -321,6 +333,8 @@ export const updRfidDelFlg = async (tagId: string, flg: boolean, user: string) =
  * @param {number} kizaiId 機材ID
  */
 export const deleteRfidTags = async (tagIds: string[], kizaiId: number) => {
+  await requirePermission('masters', permission.mst_upd);
+
   if (tagIds.length === 0) return;
   const connection = await pool.connect();
   try {

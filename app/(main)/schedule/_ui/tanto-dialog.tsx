@@ -49,13 +49,10 @@ export const TantoDialog = ({
   /* methods ----------------------------------------------------------------- */
   const onSubmit = async (data: WeeklyValues) => {
     setIsProcessing(true);
-    await insertWeeklyData(
-      {
-        ...data,
-        dat: datas.dat,
-      },
-      user?.name ?? ''
-    );
+    await insertWeeklyData({
+      ...data,
+      dat: datas.dat,
+    });
     setOpen(false);
     setIsProcessing(false);
     refetch();

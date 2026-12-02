@@ -102,7 +102,7 @@ export const IdoEqptDetail = (props: {
   const onSubmit = async (data: { resultAdjQty: number }) => {
     if (user && !isProcessing) {
       setIsProcessing(true);
-      const updateResult = await updIdoResultAdjQty(idoDenDetailData, data.resultAdjQty, user.name);
+      const updateResult = await updIdoResultAdjQty(idoDenDetailData, data.resultAdjQty);
       if (updateResult) {
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
@@ -141,7 +141,7 @@ export const IdoEqptDetail = (props: {
 
       setIsLoading(true);
       const deleteTagIds = idoEqptDetailList.filter((_, index) => selected.includes(index)).map((d) => d.rfidTagId);
-      const deleteResult = await delIdoResult(idoDenDetailData, deleteTagIds, user.name);
+      const deleteResult = await delIdoResult(idoDenDetailData, deleteTagIds);
       if (deleteResult) {
         const newList = idoEqptDetailList.filter((_, index) => !selected.includes(index));
         setIdoEqptDetailList(newList);

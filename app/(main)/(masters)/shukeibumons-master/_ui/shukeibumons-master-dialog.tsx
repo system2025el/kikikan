@@ -42,9 +42,9 @@ export const ShukeibumonsMasterDialog = ({
     empty: emptyShukeibumon,
     form,
     load: () => getChosenShukeibumon(shukeibumonId),
-    add: (data) => addNewShukeibumon(data, user?.name ?? ''),
-    update: (data) => updateShukeibumon(data, shukeibumonId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateShukeibumon({ ...values, delFlg }, shukeibumonId, user?.name ?? ''),
+    add: (data) => addNewShukeibumon(data),
+    update: (data) => updateShukeibumon(data, shukeibumonId),
+    setDelFlg: (values, delFlg) => updateShukeibumon({ ...values, delFlg }, shukeibumonId),
     onSaved: refetchShukeibumons,
     onClose: handleClose,
   });

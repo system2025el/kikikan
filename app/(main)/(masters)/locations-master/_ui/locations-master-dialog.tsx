@@ -43,9 +43,9 @@ export const LocationsMasterDialog = ({
     empty: emptyLoc,
     form,
     load: () => getChosenLoc(locationId),
-    add: (data) => addNewLoc(data, user?.name ?? ''),
-    update: (data) => updateLoc(data, locationId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateLoc({ ...values, delFlg }, locationId, user?.name ?? ''),
+    add: (data) => addNewLoc(data),
+    update: (data) => updateLoc(data, locationId),
+    setDelFlg: (values, delFlg) => updateLoc({ ...values, delFlg }, locationId),
     onSaved: refetchLocs,
     onClose: handleClose,
   });

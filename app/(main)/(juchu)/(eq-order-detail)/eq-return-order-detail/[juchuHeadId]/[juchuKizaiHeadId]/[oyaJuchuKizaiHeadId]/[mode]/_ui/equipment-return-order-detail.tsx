@@ -441,9 +441,6 @@ export const EquipmentReturnOrderDetail = (props: {
       return;
     }
 
-    // ユーザー名
-    const userNam = user.name;
-
     // 返却入庫日
     const updateNyukoDate = getNyukoDate(data.kicsNyukoDat, data.yardNyukoDat);
     // 使用日（返却日の翌日〜親の入庫日）
@@ -459,7 +456,7 @@ export const EquipmentReturnOrderDetail = (props: {
     if (data.juchuKizaiHeadId === 0) {
       // 新規受注機材ヘッダー追加
       try {
-        const result = await saveNewReturnJuchuKizaiHead(data, updateDateRange, userNam);
+        const result = await saveNewReturnJuchuKizaiHead(data, updateDateRange);
         if (result.ok) {
           router.replace(
             `/eq-return-order-detail/${data.juchuHeadId}/${result.juchuKizaiHeadId}/${data.oyaJuchuKizaiHeadId}/edit`
@@ -526,8 +523,7 @@ export const EquipmentReturnOrderDetail = (props: {
           data,
           updateDateRange,
           returnJuchuKizaiMeisaiList,
-          returnJuchuContainerMeisaiList,
-          userNam
+          returnJuchuContainerMeisaiList
         );
 
         // 画面情報更新

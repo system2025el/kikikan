@@ -16,6 +16,7 @@ import { selectFilteredQuot } from '@/app/_lib/db/tables/v-mitu-lst';
 import { MituMeisaiHead } from '@/app/_lib/db/types/t-mitu-meisai-head-type';
 import { MituMeisai } from '@/app/_lib/db/types/t-mitu-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 
@@ -43,6 +44,8 @@ export const getFilteredQuotList = async (
     nyuryokuUser: null,
   }
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectFilteredQuot(queries);
     if (error) {
@@ -130,6 +133,8 @@ const getMituStsSelection = async () => {
  * @returns 担当者・見積ステータス・顧客の選択肢
  */
 export const getQuotOptions = async () => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [users, mituSts, custs] = await Promise.all([
     getUsersSelection(),
     getMituStsSelection(),
@@ -144,6 +149,8 @@ export const getQuotOptions = async () => {
  * @returns 見積画面で表示される受注ヘッダ
  */
 export const getOrderForQuotation = async (id: number): Promise<JuchuValues | null> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data: juchuData, error } = await selectJuchu(id);
     if (error) {
@@ -181,6 +188,8 @@ export const getOrderForQuotation = async (id: number): Promise<JuchuValues | nu
  * @param juchuId 受注ヘッダーid
  */
 export const getMaxHonbanbiQty = async (juchuId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectMaxJuchuHonbanbiQty(juchuId);
     if (error) {
@@ -198,6 +207,8 @@ export const getMaxHonbanbiQty = async (juchuId: number) => {
  * @param mituId 選択された見積ヘッドID
  */
 export const getChosenQuot = async (mituId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   // 明細のデータ変換をする
   const transformMeisaiHead = (head: MituMeisaiHead, meisais: MituMeisai[]) => ({
     mituMeisaiHeadId: head.mitu_meisai_head_id,
@@ -345,6 +356,8 @@ export const getChosenQuot = async (mituId: number) => {
  * @returns 選択用の機材ヘッダ名、受注ヘッドID、機材明細ヘッドIDの配列
  */
 export const getJuchuKizaiHeadNamListForQuot = async (juchuId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectJuchuKizaiHeadNamList(juchuId);
     if (error) {
@@ -373,6 +386,8 @@ export const getJuchuKizaiHeadNamListForQuot = async (juchuId: number) => {
  * @returns 機材明細の配列
  */
 export const getJuchuKizaiMeisaiList = async (juchuId: number, kizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectKizaiHeadListForMitu(juchuId, kizaiHeadId);
     if (error) {
@@ -403,6 +418,8 @@ export const getJuchuKizaiMeisaiList = async (juchuId: number, kizaiHeadId: numb
  * @returns 一式でまとめた機材明細の配列
  */
 export const getJuchuIsshikiMeisai = async (juchuId: number, kizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectKizaiHeadListWithIsshikiForMitu(juchuId, kizaiHeadId);
     if (error) {
@@ -431,6 +448,8 @@ export const getJuchuIsshikiMeisai = async (juchuId: number, kizaiHeadId: number
  * @param {number[]} ids 選択された見積のヘッドIDの配列
  */
 export const updQuotDelFlg = async (ids: number[]) => {
+  await requirePermission('juchu', permission.juchu_upd);
+
   try {
     await updQuotHeadDelFlg(ids);
     await revalidatePath('/quotation-list');

@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { BASHO_ID, SAGYO_KBN_ID, SAGYO_SIJI_ID } from '@/app/_lib/constants';
-import { getCurrentUser } from '@/app/(main)/_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
 import { getIdoDen, getIdoFix, getIdoMem } from './_lib/funcs';

@@ -440,9 +440,6 @@ export const EquipmentKeepOrderDetail = (props: {
       return;
     }
 
-    // ユーザー名
-    const userNam = user.name;
-
     // 出庫日
     const updateShukoDate = getShukoDate(
       data.kicsShukoDat && new Date(data.kicsShukoDat),
@@ -464,7 +461,7 @@ export const EquipmentKeepOrderDetail = (props: {
     if (data.juchuKizaiHeadId === 0) {
       // 新規受注機材ヘッダー追加
       try {
-        const result = await saveNewKeepJuchuKizaiHead(data, userNam);
+        const result = await saveNewKeepJuchuKizaiHead(data);
         if (result.ok) {
           router.replace(
             `/eq-keep-order-detail/${data.juchuHeadId}/${result.juchuKizaiHeadId}/${data.oyaJuchuKizaiHeadId}/edit`
@@ -579,8 +576,7 @@ export const EquipmentKeepOrderDetail = (props: {
           data,
           originKeepJuchuKizaiMeisaiList,
           keepJuchuKizaiMeisaiList,
-          keepJuchuContainerMeisaiList,
-          userNam
+          keepJuchuContainerMeisaiList
         );
 
         // 画面情報更新

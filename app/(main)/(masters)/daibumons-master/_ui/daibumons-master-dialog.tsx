@@ -42,9 +42,9 @@ export const DaibumonsMasterDialog = ({
     empty: emptyDaibumon,
     form,
     load: () => getChosenDaibumon(daibumonId),
-    add: (data) => addNewDaibumon(data, user?.name ?? ''),
-    update: (data) => updateDaibumon(data, daibumonId, user?.name ?? ''),
-    setDelFlg: (values, delFlg) => updateDaibumon({ ...values, delFlg }, daibumonId, user?.name ?? ''),
+    add: (data) => addNewDaibumon(data),
+    update: (data) => updateDaibumon(data, daibumonId),
+    setDelFlg: (values, delFlg) => updateDaibumon({ ...values, delFlg }, daibumonId),
     onSaved: refetchDaibumons,
     onClose: handleClose,
   });

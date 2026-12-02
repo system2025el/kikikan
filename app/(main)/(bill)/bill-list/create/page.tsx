@@ -2,8 +2,8 @@ import { Typography } from '@mui/material';
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
-import { getCurrentUser } from '@/app/(main)/_lib/funcs';
 import { permission } from '@/app/(main)/_lib/permission';
 import { getChosenCustomerIdAndName } from '@/app/(main)/(masters)/customers-master/_lib/funcs';
 

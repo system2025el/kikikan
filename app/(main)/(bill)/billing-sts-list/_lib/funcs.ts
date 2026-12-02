@@ -5,7 +5,9 @@ import { revalidatePath } from 'next/cache';
 import { deleteSeikyuDat, upsertSeikyuDat } from '@/app/_lib/db/tables/t-seikyu-date-juchu-kizai';
 import { selectFilteredBillingSituations, selectUnbilledCusts } from '@/app/_lib/db/tables/v-seikyu-date-lst';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
+import { permission } from '@/app/(main)/_lib/permission';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
 
 import { BillingStsSearchValues, BillingStsTableValues, UnbilledCustsSearchValues } from './types';
@@ -26,6 +28,8 @@ export const getFilteredBillingSituations = async (
     sts: ['1'],
   }
 ): Promise<BillingStsTableValues[]> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   if (!queries.sts.includes('1') && !queries.sts.includes('2')) {
     return []; // 空配列を返す
   }
@@ -67,18 +71,17 @@ export const getFilteredBillingSituations = async (
  * @param param0
  * @param user ログインユーザー
  */
-export const changeSeikyuDat = async (
-  {
-    juchuId,
-    kziHeadId,
-    newDat,
-  }: {
-    juchuId: number;
-    kziHeadId: number;
-    newDat: Date | null;
-  },
-  user: string
-) => {
+export const changeSeikyuDat = async ({
+  juchuId,
+  kziHeadId,
+  newDat,
+}: {
+  juchuId: number;
+  kziHeadId: number;
+  newDat: Date | null;
+}) => {
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
+
   try {
     if (newDat) {
       await upsertSeikyuDat({
@@ -106,6 +109,8 @@ export const getUnbilledCusts = async (
     selectedDate: { value: '4', range: { from: null, to: null } },
   }
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectUnbilledCusts(queries);
     if (error) {

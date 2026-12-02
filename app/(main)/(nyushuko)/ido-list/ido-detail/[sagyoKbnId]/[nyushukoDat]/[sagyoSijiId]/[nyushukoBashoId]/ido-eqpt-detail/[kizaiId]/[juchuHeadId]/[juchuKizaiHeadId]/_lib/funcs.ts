@@ -11,6 +11,8 @@ import { selectIdoDenOne } from '@/app/_lib/db/tables/v-ido-den3-lst';
 import { selectIdoEqptDetail } from '@/app/_lib/db/tables/v-ido-den3-result';
 import { IdoDen } from '@/app/_lib/db/types/t-ido-den-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { IdoEqptDetailTableValues, IdoEqptDetailValues } from './types';
 
@@ -23,6 +25,8 @@ export const getIdoDenDetail = async (
   juchuHeadId: number,
   juchuKizaiHeadId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectIdoDenOne(
       sagyoKbnId,
@@ -76,6 +80,8 @@ export const getIdoEqptDetail = async (
   juchuHeadId: number,
   juchuKizaiHeadId: number
 ) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { data, error } = await selectIdoEqptDetail(
       sagyoKbnId,
@@ -110,7 +116,9 @@ export const getIdoEqptDetail = async (
   }
 };
 
-export const delIdoResult = async (idoDenDetailData: IdoEqptDetailValues, deleteTagIds: string[], userNam: string) => {
+export const delIdoResult = async (idoDenDetailData: IdoEqptDetailValues, deleteTagIds: string[]) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const connection = await pool.connect();
   try {
     await connection.query('BEGIN');
@@ -171,11 +179,9 @@ export const delIdoResult = async (idoDenDetailData: IdoEqptDetailValues, delete
   }
 };
 
-export const updIdoResultAdjQty = async (
-  idoDenDetailData: IdoEqptDetailValues,
-  resultAdjQty: number,
-  userNam: string
-) => {
+export const updIdoResultAdjQty = async (idoDenDetailData: IdoEqptDetailValues, resultAdjQty: number) => {
+  const { name: userNam } = await requirePermission('nyushuko', permission.nyushuko_upd);
+
   const connection = await pool.connect();
 
   const updateData: IdoDen = {
@@ -215,6 +221,8 @@ export const updIdoResultAdjQty = async (
  * @returns
  */
 export const getIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDenDatDat: string, sagyoId: number) => {
+  await requirePermission('nyushuko', permission.nyushuko_ref);
+
   try {
     const { error } = await selectIdoFix(sagyoKbnId, sagyoSijiId, sagyoDenDatDat, sagyoId);
     if (error) {

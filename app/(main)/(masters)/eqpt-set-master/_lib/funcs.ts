@@ -14,7 +14,9 @@ import {
 } from '@/app/_lib/db/tables/m-kizai-set';
 import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { EqptSelection } from '@/app/(main)/_lib/eqpt-selection-types';
+import { permission } from '@/app/(main)/_lib/permission';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 
 import { getEqptNam } from '../../rfid-master/[kizaiId]/_lib/funcs';
@@ -27,6 +29,8 @@ import { EqptSetsMasterDialogValues, EqptSetsMasterTableValues } from './types';
  * @returns {Promise<EqptSetsMasterTableValues[]>} 機材セットマスタテーブルに表示するデータ配列（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredEqptSets = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { rows } = await selectFilteredEqptSets(query);
     // if (error) {
@@ -59,6 +63,8 @@ export const getFilteredEqptSets = async (query: string = '') => {
  * @returns oyaEqptNam 親機材名、eqptSet セット内容
  */
 export const getEqptSetMasterDialogData = async (oyaId: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   const [oyaEqptNam, eqptSet] = await Promise.all([getEqptNam(oyaId), getChosenEqptSet(oyaId)]);
   return { oyaEqptNam, eqptSet };
 };
@@ -94,7 +100,9 @@ const getChosenEqptSet = async (id: number) => {
  * 機材セットマスタに新規登録する関数
  * @param data フォームで取得した機材セット情報
  */
-export const addNewEqptSet = async (data: EqptSetsMasterDialogValues, user: string) => {
+export const addNewEqptSet = async (data: EqptSetsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const insertData = data.setEqptList.map((d) => ({
     kizai_id: data.eqptId,
     set_kizai_id: d.id,
@@ -121,7 +129,9 @@ export const addNewEqptSet = async (data: EqptSetsMasterDialogValues, user: stri
  * @param data フォームに入力されている情報
  * @param id 更新する機材セットマスタID
  */
-export const updateEqptSet = async (newData: EqptSetsMasterDialogValues, currentSetIds: number[], user: string) => {
+export const updateEqptSet = async (newData: EqptSetsMasterDialogValues, currentSetIds: number[]) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const now = new Date().toISOString();
   // 削除対象のセット機材IDリストを生成
   const delList = currentSetIds
@@ -190,6 +200,8 @@ export const updateEqptSet = async (newData: EqptSetsMasterDialogValues, current
  * @param oyaId 親機材の機材id
  */
 export const delEqptSets = async (oyaId: number) => {
+  await requirePermission('masters', permission.mst_upd);
+
   try {
     const { error } = await deleteEqptSets(oyaId);
     if (error) {
@@ -206,6 +218,8 @@ export const delEqptSets = async (oyaId: number) => {
  * @returns {Promise<SelectTypes[]>} 選択肢配列
  */
 export const getEqptsForOyaEqptSelection = async (): Promise<SelectTypes[]> => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { rows } = await selectActiveEqptsForSet();
 
@@ -238,6 +252,8 @@ export const getEqptsForOyaEqptSelection = async (): Promise<SelectTypes[]> => {
  * @returns 有効な機材の配列
  */
 export const getEqptsForSetEqptSelection = async (): Promise<EqptSelection[]> => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const data = await selectActiveEqpts('');
     if (!data || data.rowCount === 0) {
