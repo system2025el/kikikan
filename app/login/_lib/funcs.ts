@@ -12,6 +12,7 @@ import { UserValues } from './types';
  * 担当者マスタに登録があるかもここで確かめる。ログイン後に別の Server Action を呼ぶと、
  * middleware が「ログイン済みで /login」を /dashboard へ転送してしまうため。
  * セッション（トークン）は httpOnly の cookie にだけ書き、画面には成否だけを返す。
+ * 担当者マスタに無いときはサインアウトして cookie を消してから返す。
  * @param {UserValues} data
  * @returns ok: 認証に成功したか、registered: 担当者マスタに登録があるか
  */
@@ -25,7 +26,13 @@ export const login = async (data: UserValues): Promise<{ ok: boolean; registered
     if (error || !auth.user?.email) return { ok: false, registered: false };
 
     const { rows } = await selectOneUser(auth.user.email);
-    return { ok: true, registered: rows.length > 0 };
+    if (rows.length === 0) {
+      // 認証は通ったが担当者マスタに無い：cookie を残すと middleware（ログイン済みで /login → /dashboard）と
+      // layout（m_user に無い → /login）の間でリダイレクトが続くので、ここでサインアウトしておく
+      await supabase.auth.signOut({ scope: 'local' });
+      return { ok: true, registered: false };
+    }
+    return { ok: true, registered: true };
   } catch (e) {
     logError(e);
     throw e;
