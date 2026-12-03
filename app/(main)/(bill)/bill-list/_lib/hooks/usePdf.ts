@@ -365,8 +365,9 @@ export const usePdf = (): [(param: BillHeadValues, keisho: string) => Promise<Bl
       height: 35,
     });
 
-    let drawPositionY = billingTableBottomY - 10;
     const rowHeight = 20;
+    // 請求額・署名の下から明細までの余白（明細3行分あけて、一式表示の明細ヘッダー4つ目がページをまたがないようにする）
+    let drawPositionY = billingTableBottomY - 10 - rowHeight * 3;
     const pageWidth = 525; // ページ幅に合わせて調整
     const pageMarginBottom = 50; // ページ下余白
 
