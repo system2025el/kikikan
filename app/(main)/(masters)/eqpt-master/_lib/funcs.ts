@@ -9,7 +9,7 @@ import { updateMasterUpdates } from '@/app/_lib/db/tables/m-master-update';
 import { selectCountOfTheEqpt } from '@/app/_lib/db/tables/m-rfid';
 import { selectFilteredEqpts } from '@/app/_lib/db/tables/v-kizai-list';
 import { logError } from '@/app/_lib/log-error';
-import { requirePermission } from '@/app/(main)/_lib/auth';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../_lib/constants';
@@ -37,7 +37,7 @@ export const getFilteredEqpts = async (
     ngFlg: false,
   }
 ) => {
-  await requirePermission('masters', permission.mst_ref);
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
 
   try {
     const [kizai, doptions, soptions, boption] = await Promise.all([
@@ -92,7 +92,7 @@ export const getFilteredEqpts = async (
  * @returns selections ダイアログの選択肢、eqpt 選んだ機材と保有数（新規のときは null）
  */
 export const getEqptMasterDialogData = async (eqptId: number) => {
-  await requirePermission('masters', permission.mst_ref);
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
 
   const [selections, eqpt] = await Promise.all([
     getAllSelections(),

@@ -17,7 +17,7 @@ import { selectOneRfid, selectRfidsOfTheKizai } from '@/app/_lib/db/tables/v-rfi
 import { MRfidDBValues } from '@/app/_lib/db/types/m-rfid-type';
 import { RfidStatusResultValues } from '@/app/_lib/db/types/t-rfid-status-result-type';
 import { logError } from '@/app/_lib/log-error';
-import { requirePermission } from '@/app/(main)/_lib/auth';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../../_lib/constants';
@@ -31,7 +31,7 @@ import { RfidsMasterDialogValues, RfidsMasterTableValues } from './types';
  * @returns {Promise<RfidsMasterTableValues[]>} RFIDマスタテーブルに表示するデータ
  */
 export const getRfidsOfTheKizai = async (kizaiId: number) => {
-  await requirePermission('masters', permission.mst_ref);
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
 
   try {
     const kizai = await selectRfidsOfTheKizai(kizaiId);
@@ -67,7 +67,7 @@ export const getRfidsOfTheKizai = async (kizaiId: number) => {
  * @returns {string} 機材名
  */
 export const getEqptNam = async (id: number): Promise<string> => {
-  await requirePermission('masters', permission.mst_ref);
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
 
   try {
     const { data, error } = await selectOneEqpt(id);
@@ -87,7 +87,7 @@ export const getEqptNam = async (id: number): Promise<string> => {
  * @returns {Promise<RfidsMasterDialogValues | undefined>} RFID情報
  */
 export const getChosenRfid = async (id: string) => {
-  await requirePermission('masters', permission.mst_ref);
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
 
   try {
     const { data, error } = await selectOneRfid(id);
@@ -119,7 +119,7 @@ export const getChosenRfid = async (id: string) => {
  * @returns {Promise<boolean>} 登録されていれば true
  */
 export const getRfidTagExists = async (tagId: string) => {
-  await requirePermission('masters', permission.mst_ref);
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
 
   try {
     const { data, error } = await selectOneRfid(tagId);
