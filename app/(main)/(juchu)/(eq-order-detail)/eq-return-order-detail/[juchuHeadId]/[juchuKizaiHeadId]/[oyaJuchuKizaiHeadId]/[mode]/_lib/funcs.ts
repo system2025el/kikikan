@@ -111,15 +111,18 @@ export const saveNewReturnJuchuKizaiHead = async (
     );
 
     // 返却受注機材本番日(使用中)追加
-    const addReturnJuchuSiyouHonbanbiData: JuchuKizaiHonbanbiValues[] = updateDateRange.map((d) => ({
-      juchuHeadId: data.juchuHeadId,
-      juchuKizaiHeadId: newJuchuKizaiHeadId,
-      juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.use,
-      juchuHonbanbiDat: new Date(d),
-      mem: '',
-      juchuHonbanbiAddQty: 0,
-    }));
-    await addAllHonbanbi(data.juchuHeadId, newJuchuKizaiHeadId, addReturnJuchuSiyouHonbanbiData, userNam, connection);
+    // 返却日＝親の入庫日なら使用日は無い（在庫は親と一緒に翌日戻る）ので登録しない
+    if (updateDateRange.length > 0) {
+      const addReturnJuchuSiyouHonbanbiData: JuchuKizaiHonbanbiValues[] = updateDateRange.map((d) => ({
+        juchuHeadId: data.juchuHeadId,
+        juchuKizaiHeadId: newJuchuKizaiHeadId,
+        juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.use,
+        juchuHonbanbiDat: new Date(d),
+        mem: '',
+        juchuHonbanbiAddQty: 0,
+      }));
+      await addAllHonbanbi(data.juchuHeadId, newJuchuKizaiHeadId, addReturnJuchuSiyouHonbanbiData, userNam, connection);
+    }
 
     // 受注本番日テンプレートから本番日数を算出する。
     // 返却ヘッダーは本番日の行を持たないため、更新するのは本番日数だけ。
@@ -214,7 +217,10 @@ const updReturnHeadAndHonbanbi = async (ctx: SaveReturnJuchuKizaiContext, update
     juchuHonbanbiAddQty: 0,
   }));
   await delSiyouHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId, connection);
-  await addAllHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId, addReturnJuchuSiyouHonbanbiData, userNam, connection);
+  // 返却日＝親の入庫日なら使用日は無い（在庫は親と一緒に翌日戻る）ので削除だけ行う
+  if (addReturnJuchuSiyouHonbanbiData.length > 0) {
+    await addAllHonbanbi(data.juchuHeadId, data.juchuKizaiHeadId, addReturnJuchuSiyouHonbanbiData, userNam, connection);
+  }
 
   // 返却日が変わると適用期間（返却日の翌日〜親の入庫日）が変わるため本番日数を計算し直す。
   // 返却ヘッダーは本番日の行を持たないため、更新するのは本番日数だけ。

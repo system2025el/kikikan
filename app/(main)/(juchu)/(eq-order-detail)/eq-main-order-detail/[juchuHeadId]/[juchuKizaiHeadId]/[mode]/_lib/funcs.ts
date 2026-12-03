@@ -2599,13 +2599,16 @@ const resetReturnHeadHonbanbi = async (ctx: SaveJuchuKizaiContext, updateNyukoDa
       juchuHonbanbiAddQty: 0,
     }));
     await delSiyouHonbanbi(returnHead.juchu_head_id, returnHead.juchu_kizai_head_id, connection);
-    await addAllHonbanbi(
-      returnHead.juchu_head_id,
-      returnHead.juchu_kizai_head_id,
-      returnJuchuSiyouHonbanbiData,
-      userNam,
-      connection
-    );
+    // 返却日＝親の入庫日なら使用日は無い（在庫は親と一緒に翌日戻る）ので削除だけ行う
+    if (returnJuchuSiyouHonbanbiData.length > 0) {
+      await addAllHonbanbi(
+        returnHead.juchu_head_id,
+        returnHead.juchu_kizai_head_id,
+        returnJuchuSiyouHonbanbiData,
+        userNam,
+        connection
+      );
+    }
 
     // 返却ヘッダーは本番日の行を持たないため、本番日数だけを更新する
     await expandHonbanbiTemplate(
