@@ -1,4 +1,4 @@
--- 適用状況: ステージング 2026-11-25 / 本番 未適用
+-- 適用状況: ステージング 2026-11-25 / 本番 2026-12-03
 -- =====================================================================
 -- 20261120-return-use-next-day.sql のロールバックSQLを「生成する」SQL（読み取りのみ）
 --
@@ -8,7 +8,7 @@
 --
 -- 生成:
 --   $PG/psql.exe "$(cat .stg_url)" -q -At -v ON_ERROR_STOP=1 \
---     -f ../db-data/staging-only/20261120-return-use-next-day.rollback.sql -o ~/db-backup/<日時>/return-use-next-day.rollback-data.sql
+--     -f ../db-data/applied/20261120-return-use-next-day.rollback.sql -o ~/db-backup/<日時>/return-use-next-day.rollback-data.sql
 --   （-q -At で、SQL文だけが1行ずつ出る。BEGIN / COMMIT の行も含む）
 -- ロールバック:
 --   $PG/psql.exe "$(cat .stg_url)" -v ON_ERROR_STOP=1 -f ~/db-backup/<日時>/return-use-next-day.rollback-data.sql

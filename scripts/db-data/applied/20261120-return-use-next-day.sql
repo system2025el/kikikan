@@ -1,4 +1,4 @@
--- 適用状況: ステージング 2026-11-25 / 本番 未適用
+-- 適用状況: ステージング 2026-11-25 / 本番 2026-12-03
 -- =====================================================================
 -- 返却受注機材ヘッダーの使用日（種別1）から返却日当日の行を消し、「返却日の翌日〜親の入庫日」にそろえる
 --
@@ -43,10 +43,10 @@
 -- 適用手順（scripts/README.md の「適用手順」も参照。ポートは 5432）:
 --   1. 先にロールバックSQLを生成して保存する（読み取りのみ）
 --        $PG/psql.exe "$(cat .stg_url)" -q -At -v ON_ERROR_STOP=1 \
---          -f ../db-data/staging-only/20261120-return-use-next-day.rollback.sql -o ~/db-backup/<日時>/return-use-next-day.rollback-data.sql
+--          -f ../db-data/applied/20261120-return-use-next-day.rollback.sql -o ~/db-backup/<日時>/return-use-next-day.rollback-data.sql
 --   2. リハーサル（BEGIN/COMMIT を落として自前の BEGIN〜ROLLBACK で包む。scripts/README.md の「リハーサルの落とし穴」）
 --   3. 適用
---        $PG/psql.exe "$(cat .stg_url)" -v ON_ERROR_STOP=1 -f ../db-data/staging-only/20261120-return-use-next-day.sql
+--        $PG/psql.exe "$(cat .stg_url)" -v ON_ERROR_STOP=1 -f ../db-data/applied/20261120-return-use-next-day.sql
 --   本番は .prod_url で同じ手順。事前に pg_dump のバックアップも取る。
 --   アプリ（getReturnUseRange）のデプロイ後に流すこと。先に流すと、旧コードで保存し直したヘッダーがまた返却日からに戻る。
 -- =====================================================================
