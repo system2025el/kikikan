@@ -17,10 +17,14 @@
 --   受注の削除フラグは見ない（削除済みの受注も含めてそろえる。在庫・画面には元々出ない）。
 --
 -- 変更内容（対象ヘッダーごと）:
---   1. t_juchu_kizai_head.juchu_honbanbi_qty（本番日数）を、新しい期間「返却日の翌日〜種別1の最後の日」で数え直す。
---      数え方はアプリの expandHonbanbiTemplate と同じ：受注本番日テンプレート（juchu_kizai_head_id = 0、種別10/20/30/40）
---      のうち期間内の 本番（40）の日数 ＋ 期間内の全種別の加算数（juchu_honbanbi_add_qty）の合計。
---      期間が空（返却日＝親の入庫日）なら 0。値が変わらないヘッダーは更新しない。
+--   1. t_juchu_kizai_head.juchu_honbanbi_qty（本番日数）から、返却日当日の分を引く。
+--      返却日当日の分はアプリの expandHonbanbiTemplate の数え方で1日分：受注本番日テンプレート
+--      （juchu_kizai_head_id = 0、種別10/20/30/40）のうち、返却日が 本番（40）なら1 ＋ 返却日の全種別の加算数
+--      （juchu_honbanbi_add_qty）の合計。0 未満にはしない。返却日の分が 0 のヘッダーは更新しない。
+--      ※ 2026-12-03 に「新しい期間で数え直す」から変更した。本番の事前確認で、154件中23件の本番日数が
+--        今のテンプレートの値と食い違っていた（以前は返却明細で本番日数を手入力できた。9.5 などの値がある）。
+--        数え直すとそれらを返却日と関係なく上書きしてしまうため、返却日の分だけを引く形にした。
+--        今の値がテンプレートどおりのヘッダーでは、数え直しと同じ結果になる。
 --      upd_dat / upd_user は入れる値が無いので変えない（scripts/db-data/README.md の方針）。
 --   2. t_juchu_kizai_honbanbi の返却日当日の種別1の行を DELETE する（1ヘッダー1行）。
 --   ※ 1 は 2 の前に行う（2 の後だと対象の判定「最初の日＝返却日」が成り立たなくなるため）。
@@ -32,7 +36,8 @@
 --   （2026-11-20 確認。新しく作る請求の初期値が変わる）。
 --
 -- 期待件数:
---   ステージング（2026-11-25）: old 64 / new 1 → UPDATE 24・DELETE 64。本番は未計測。適用前に .rollback.sql（ロールバックSQLを生成するSQL）を流し、出力される INSERT の行数＝DELETE 件数、
+--   ステージング（2026-11-25、変更前の「数え直す」版で適用）: old 64 / new 1 → UPDATE 24・DELETE 64。
+--   本番（2026-12-03 事前確認）: old 154。返却日の分を引く版での UPDATE 件数はリハーサルで確かめる。適用前に .rollback.sql（ロールバックSQLを生成するSQL）を流し、出力される INSERT の行数＝DELETE 件数、
 --   UPDATE の行数 ≧ このファイルの UPDATE 件数（値が変わらないものは更新しないため）になることを確かめる。
 --
 -- 適用手順（scripts/README.md の「適用手順」も参照。ポートは 5432）:
@@ -102,9 +107,9 @@ ORDER BY 1;
 -- 対象だけに絞る
 DELETE FROM tmp_return_use WHERE start_dat IS DISTINCT FROM ret_dat;
 
--- 1. 本番日数を新しい期間（返却日の翌日〜種別1の最後の日）で数え直す
+-- 1. 本番日数から返却日当日の分を引く（0 未満にはしない）
 UPDATE public.t_juchu_kizai_head h
-   SET juchu_honbanbi_qty = q.new_qty
+   SET juchu_honbanbi_qty = GREATEST(h.juchu_honbanbi_qty - q.ret_day_qty, 0)
   FROM (
     SELECT
       t.juchu_head_id,
@@ -116,14 +121,15 @@ UPDATE public.t_juchu_kizai_head h
         WHERE tp.juchu_head_id = t.juchu_head_id
           AND tp.juchu_kizai_head_id = 0
           AND tp.juchu_honbanbi_shubetu_id IN (10, 20, 30, 40)
-          AND tp.juchu_honbanbi_dat BETWEEN t.ret_dat + 1 AND t.end_dat
-      ), 0) AS new_qty
+          AND tp.juchu_honbanbi_dat = t.ret_dat
+      ), 0) AS ret_day_qty
     FROM tmp_return_use t
   ) q
  WHERE h.juchu_head_id = q.juchu_head_id
    AND h.juchu_kizai_head_id = q.juchu_kizai_head_id
    AND h.juchu_kizai_head_kbn = 2
-   AND h.juchu_honbanbi_qty IS DISTINCT FROM q.new_qty;
+   AND q.ret_day_qty <> 0
+   AND h.juchu_honbanbi_qty IS DISTINCT FROM GREATEST(h.juchu_honbanbi_qty - q.ret_day_qty, 0);
 
 -- 2. 返却日当日の使用日（種別1）を消す
 DELETE FROM public.t_juchu_kizai_honbanbi b
