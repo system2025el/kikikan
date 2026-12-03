@@ -1,7 +1,8 @@
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
-import { getCurrentUser } from '../_lib/funcs';
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
+
 import { getBumonsData } from './_lib/funcs';
 import { Stock } from './_ui/stock';
 

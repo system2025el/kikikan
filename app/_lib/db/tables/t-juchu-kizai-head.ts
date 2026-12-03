@@ -121,28 +121,8 @@ export const selectReturnJuchuKizaiHead = async (juchuHeadId: number, juchuKizai
 };
 
 /**
- * 子受注機材ヘッダー確認
- * @param juchuHeadId 受注ヘッダーid
- * @returns
- */
-export const selectChildJuchuKizaiHeadConfirm = async (juchuHeadId: number, juchuKizaiHeadIdv: number[]) => {
-  const supabase = await createClient();
-  try {
-    return await supabase
-      .schema(SCHEMA)
-      .from('t_juchu_kizai_head')
-      .select('*', { count: 'exact', head: true })
-      .eq('juchu_head_id', juchuHeadId)
-      .in('oya_juchu_kizai_head_id', juchuKizaiHeadIdv)
-      .neq('juchu_kizai_head_kbn', JUCHU_KIZAI_HEAD_KBN.normal);
-  } catch (e) {
-    throw new Error('[selectChildJuchuKizaiHeadConfirm] DBエラー:', { cause: e });
-  }
-};
-
-/**
  * 子受注機材ヘッダー（返却・キープ）の件数取得（トランザクション内）
- * 出発解除の処理で、画面で確認した後に作られた子伝票も含めて確かめ直すために使う
+ * 出発解除の処理で、子伝票があれば解除させないために使う
  * @param juchuHeadId 受注ヘッダーid
  * @param juchuKizaiHeadIds 親の受注機材ヘッダーid
  * @param connection
@@ -200,7 +180,7 @@ export const selectMaxJuchuHonbanbiQty = async (juchuId: number) => {
  *
  * 通常ヘッダーは出庫日〜入庫日（KICS/YARDのうち出庫は最も早い日、入庫は最も遅い日。
  * getShukoDate/getNyukoDateと同じ考え方）。
- * 返却ヘッダーは出庫日を持たないため、使用日（種別1。返却日〜親の入庫日）の範囲を使う。
+ * 返却ヘッダーは出庫日を持たないため、使用日（種別1。返却日の翌日〜親の入庫日）の範囲を使う。
  * キープヘッダーは対象外。
  * @param juchuHeadId 受注ヘッダーid
  * @param connection コネクション

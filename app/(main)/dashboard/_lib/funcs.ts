@@ -1,6 +1,7 @@
 'use server';
 import { selectMinusZaikoList, selectshukoTimeList, selectVehiclesList } from '@/app/_lib/db/tables/dashboard';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin } from '@/app/(main)/_lib/auth';
 
 import { DashboardTableValues, MinusZaikoValues } from './types';
 
@@ -86,6 +87,8 @@ const getVehiclesList = async (startDate: string, totalDays: number) => {
  * @returns 出庫時刻未設定・車両未設定・マイナス在庫の各リスト
  */
 export const getDashboardData = async (startDate: string, totalDays: number) => {
+  await requireLogin();
+
   const [shukoData, vehiclesData, minusZaikoData] = await Promise.all([
     getShukoList(startDate, totalDays),
     getVehiclesList(startDate, totalDays),

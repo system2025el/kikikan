@@ -5,6 +5,8 @@ import { revalidatePath } from 'next/cache';
 import { insertNewBumon, selectOneBumon, upDateBumonDB } from '@/app/_lib/db/tables/m-bumon';
 import { selectFilteredBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../_lib/constants';
 import { getAllBumonDSSelections, getDaibumonsSelection, getShukeibumonsSelection } from '../../_lib/funcs';
@@ -19,6 +21,8 @@ import { BumonsMasterDialogValues, BumonsMasterTableValues } from './types';
 export const getFilteredBumons = async (
   queries: { q: string; d: number | null; s: number | null } = { q: '', d: null, s: null }
 ) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const [bumons, doptions, soptions] = await Promise.all([
       selectFilteredBumons(queries),
@@ -55,6 +59,8 @@ export const getFilteredBumons = async (
  * @returns selections ダイアログの選択肢、bumon 選んだ部門（新規のときは null）
  */
 export const getBumonMasterDialogData = async (bumonId: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   const [selections, bumon] = await Promise.all([
     getAllBumonDSSelections(),
     bumonId === FAKE_NEW_ID ? null : getChosenbumon(bumonId),
@@ -94,7 +100,9 @@ const getChosenbumon = async (id: number) => {
  * 部門マスタに新規登録する関数
  * @param data フォームで取得した部門情報
  */
-export const addNewBumon = async (data: BumonsMasterDialogValues, user: string) => {
+export const addNewBumon = async (data: BumonsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewBumon(data, user);
     await revalidatePath('/bumons-master');
@@ -112,7 +120,9 @@ export const addNewBumon = async (data: BumonsMasterDialogValues, user: string) 
  * @param data フォームに入力されている情報
  * @param id 更新する部門マスタID
  */
-export const updateBumon = async (rawData: BumonsMasterDialogValues, id: number, user: string) => {
+export const updateBumon = async (rawData: BumonsMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateDate = {
     bumon_id: id,

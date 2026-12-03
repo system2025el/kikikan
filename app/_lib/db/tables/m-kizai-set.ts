@@ -129,7 +129,7 @@ export const selectOneEqptSet = async (id: number) => {
  * @param data 挿入するデータ
  */
 export const insertNewEqptSet = async (data: MKizaiSetDBValues[], connection: PoolClient) => {
-  const cols = Object.keys(data[0]);
+  const cols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
   const placeholders = data
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;
@@ -137,7 +137,7 @@ export const insertNewEqptSet = async (data: MKizaiSetDBValues[], connection: Po
       return `(${group.join(',')})`;
     })
     .join(',');
-  const values = data.flatMap((d) => Object.values(d));
+  const values = data.flatMap((d) => cols.map((c) => d[c]));
   const query = `
           INSERT INTO ${SCHEMA}.m_kizai_set (${cols.join(',')})
       VALUES 
@@ -157,8 +157,8 @@ export const insertNewEqptSet = async (data: MKizaiSetDBValues[], connection: Po
  * @param id 更新する機材セットのset_kizai_id
  */
 export const updateEqptSetDB = async (data: MKizaiSetDBValues[], connection: PoolClient) => {
-  const cols = Object.keys(data[0]);
-  const values = data.flatMap((d) => Object.values(d));
+  const cols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
+  const values = data.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = data
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;
@@ -202,8 +202,8 @@ export const delEqptSetListPg = async (
   idList: { kizai_id: number; set_kizai_id: number }[],
   connection: PoolClient
 ) => {
-  const cols = Object.keys(idList[0]);
-  const values = idList.flatMap((d) => Object.values(d));
+  const cols = Object.keys(idList[0]) as (keyof (typeof idList)[0])[];
+  const values = idList.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = idList
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;

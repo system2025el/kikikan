@@ -20,8 +20,8 @@ import { permission } from '@/app/(main)/_lib/permission';
 import { openOrFocusTab } from '@/app/(main)/_lib/tab-focus';
 import { User } from '@/app/(main)/_lib/types';
 import { LightTooltipWithText } from '@/app/(main)/(masters)/_ui/tables';
-import { buildNyukoListPath } from '@/app/(main)/nyuko-list/_lib/search-params';
-import { buildShukoListPath } from '@/app/(main)/shuko-list/_lib/search-params';
+import { buildNyukoListPath } from '@/app/(main)/(nyushuko)/nyuko-list/_lib/search-params';
+import { buildShukoListPath } from '@/app/(main)/(nyushuko)/shuko-list/_lib/search-params';
 
 import { LoanJuchu, LoanStockTableValues, LoanUseTableValues } from '../_lib/types';
 
@@ -311,12 +311,10 @@ export const UseTable = (props: UseTableProps) => {
                     key={colIndex}
                     style={{
                       backgroundColor: cell.juchuHonbanbiColor,
-                      // 返却で使用数が減る日を赤にする。事前準備（事前数）から出庫日（合計数）のように増える日は赤にしない
-                      color:
-                        cell.planQty <= 0 ||
-                        (row[colIndex - 1]?.planQty && row[colIndex].planQty < row[colIndex - 1].planQty)
-                          ? 'red'
-                          : 'black',
+                      // 0以下と、返却日（翌日に使用数が減る日。判定は取得SQLの decreaseFlg）を赤にする。
+                      // 返却で0になった日は取得SQLで空欄・白にしてある。
+                      // planQty は DB の SUM（bigint/numeric）で、node-pg が文字列で返すので数値にしてから比べる
+                      color: Number(cell.planQty) <= 0 || cell.decreaseFlg ? 'red' : 'black',
                     }}
                   >
                     {cell.planQty}

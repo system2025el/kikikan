@@ -44,25 +44,20 @@ export const selectJuchuSharyoMeisai = async (juchuHeadId: number, sharyoHeadId:
  * @returns {number} 新規挿入した車両明細ヘッダID
  */
 export const insertJuchuSharyoHead = async (data: JuchuSharyoHeadDBValues, connection: PoolClient) => {
+  // 車両ヘッダーidと表示順はDBで採番する
   const { juchu_sharyo_head_id, dsp_ord_num, ...rest } = data;
-  const cols = Object.keys(data);
-  const values = Object.values(rest);
-  let num: number = 0;
-  const placeholders = cols
-    .map((c, i) => {
-      if (c === 'juchu_sharyo_head_id') {
-        return `(SELECT coalesce(max(juchu_sharyo_head_id),0) + 1 FROM ${SCHEMA}.t_juchu_sharyo_head WHERE juchu_head_id = ${data.juchu_head_id})`;
-      }
-      if (c === 'dsp_ord_num') {
-        return `(SELECT coalesce(max(dsp_ord_num),0) + 1 FROM ${SCHEMA}.t_juchu_sharyo_head WHERE juchu_head_id = ${data.juchu_head_id})`;
-      }
-      return `$${(num += 1)}`;
-    })
-    .join(', ');
+  const cols = Object.keys(rest) as (keyof typeof rest)[];
+  const values = [...cols.map((c) => rest[c]), data.juchu_head_id];
+  /** 採番の条件に使う受注ヘッダーidのプレースホルダー（values の末尾） */
+  const juchuHeadIdParam = `$${values.length}`;
   const query = `
     INSERT INTO
-        ${SCHEMA}.t_juchu_sharyo_head (${cols.join(',')})
-    VALUES (${placeholders})
+        ${SCHEMA}.t_juchu_sharyo_head (juchu_sharyo_head_id, dsp_ord_num, ${cols.join(',')})
+    VALUES (
+      (SELECT coalesce(max(juchu_sharyo_head_id),0) + 1 FROM ${SCHEMA}.t_juchu_sharyo_head WHERE juchu_head_id = ${juchuHeadIdParam}),
+      (SELECT coalesce(max(dsp_ord_num),0) + 1 FROM ${SCHEMA}.t_juchu_sharyo_head WHERE juchu_head_id = ${juchuHeadIdParam}),
+      ${cols.map((_, i) => `$${i + 1}`).join(', ')}
+    )
     RETURNING juchu_sharyo_head_id;
   `;
   try {
@@ -108,8 +103,8 @@ export const deleteJuchuSharyoHead = async (
   ids: { juchu_head_id: number; juchu_sharyo_head_id: number }[],
   connection: PoolClient
 ) => {
-  const cols = Object.keys(ids[0]);
-  const values = ids.flatMap((d) => Object.values(d));
+  const cols = Object.keys(ids[0]) as (keyof (typeof ids)[0])[];
+  const values = ids.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = ids
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;

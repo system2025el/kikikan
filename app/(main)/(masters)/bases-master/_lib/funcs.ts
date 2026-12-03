@@ -10,6 +10,8 @@ import {
   upDateShozokuDB,
 } from '@/app/_lib/db/tables/m-shozoku';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 
 import { emptyBase } from './datas';
@@ -42,6 +44,8 @@ export const getBasesSelections = async (): Promise<SelectTypes[]> => {
  * @returns {Promise<BasesMasterTableValues[]>} 所属マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredBases = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredShozokus(query);
     if (error) {
@@ -70,6 +74,8 @@ export const getFilteredBases = async (query: string = '') => {
  * @returns {Promise<BasesMasterDialogValues>} - 所属の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenBase = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneShozoku(id);
     if (error) {
@@ -95,7 +101,9 @@ export const getChosenBase = async (id: number) => {
  * 所属マスタに新規登録する関数
  * @param data フォームで取得した所属情報
  */
-export const addNewBase = async (data: BasesMasterDialogValues, user: string) => {
+export const addNewBase = async (data: BasesMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewShozoku(data, user);
     await revalidatePath('/bases-master');
@@ -110,7 +118,9 @@ export const addNewBase = async (data: BasesMasterDialogValues, user: string) =>
  * @param data フォームに入力されている情報
  * @param id 更新する所属マスタID
  */
-export const updateBase = async (rawData: BasesMasterDialogValues, id: number, user: string) => {
+export const updateBase = async (rawData: BasesMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     shozoku_id: id,

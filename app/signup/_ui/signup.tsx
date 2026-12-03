@@ -115,24 +115,33 @@ export const Signup = () => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Stack direction="column" spacing={4} justifyContent="center" alignItems="center" width="100%" height="100vh">
+      <Stack
+        direction="column"
+        spacing={4}
+        justifyContent="center"
+        alignItems="center"
+        width="100%"
+        height="100vh"
+        px={2}
+        boxSizing="border-box"
+      >
         <Typography variant="caption" color="error">
           {error}
         </Typography>
 
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>ログインID（メールアドレス）</Typography>
           <TextFieldElement name="email" control={control} type="email" required fullWidth />
         </Box>
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>パスワード</Typography>
           <TextFieldElement name="password" control={control} type="password" required fullWidth />
         </Box>
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>パスワードの確認</Typography>
           <TextFieldElement name="checkPassword" control={control} type="password" required fullWidth />
         </Box>
-        <Box display="flex" width={'30%'} justifyContent="flex-end">
+        <Box display="flex" width="100%" maxWidth={400} justifyContent="flex-end">
           <Button type="submit">登録</Button>
         </Box>
       </Stack>

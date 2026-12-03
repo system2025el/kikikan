@@ -15,8 +15,8 @@ export const insertBillMeisaiHead = async (data: SeikyuMeisaiHead[], connection:
   if (!data || Object.keys(data).length === 0) {
     throw new Error('請求明細ヘッダーが空です。');
   }
-  const billHeadCols = Object.keys(data[0]);
-  const billValues = data.flatMap((d) => Object.values(d).map((value) => value ?? null));
+  const billHeadCols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
+  const billValues = data.flatMap((d) => billHeadCols.map((c) => d[c] ?? null));
   const placeholders = data
     .map((_, rowIndex) => {
       const start = rowIndex * billHeadCols.length + 1;

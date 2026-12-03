@@ -7,6 +7,7 @@ import { selectMergeUseListBulk, selectStockList, selectUseListBulk } from '@/ap
 import { selectLoanJuchuData, selectLoanJuchuReturnData } from '@/app/_lib/db/tables/v-juchu-kizai-den';
 import { selectLoanKizai } from '@/app/_lib/db/tables/v-kizai-list';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getNyukoDate, getShukoDate } from '@/app/(main)/_lib/date-funcs';
 
@@ -18,6 +19,8 @@ import { HonbanbiColorValues, LoanJuchu, LoanKizai, LoanStockTableValues, LoanUs
  * @returns LoanKizai
  */
 export const getLoanKizaiData = async (kizaiId: number) => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectLoanKizai(kizaiId);
 
@@ -45,6 +48,8 @@ export const getLoanKizaiData = async (kizaiId: number) => {
  * @returns 受注データ
  */
 export const getLoanJuchuData = async (kizaiId: number, strDat: Date) => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectLoanJuchuData(kizaiId, strDat);
 
@@ -83,6 +88,8 @@ export const getLoanJuchuData = async (kizaiId: number, strDat: Date) => {
  * @returns 受注データ
  */
 export const getLoanJuchuReturnData = async (kizaiId: number, strDat: Date) => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectLoanJuchuReturnData(kizaiId, strDat);
 
@@ -146,6 +153,8 @@ export const getAllLoanUseData = async (
   kizaiId: number,
   date: Date
 ) => {
+  await requireLogin();
+
   const stringDate = toJapanYMDString(date, '-');
   try {
     const result: QueryResult<LoanUseTableValues> = await selectUseListBulk(targetIds, kizaiId, stringDate);
@@ -190,6 +199,8 @@ const getAllMergeLoanUseData = async (
  * @returns loanJuchuData は受注・受注機材ヘッダーで重複を除いた貸出受注（並べ替えは画面側で行う）
  */
 export const getLoanSituationData = async (kizaiId: number, strDat: Date) => {
+  await requireLogin();
+
   const [eqStockData, loanJuchuData] = await Promise.all([
     getLoanStockData(kizaiId, strDat),
     getLoanJuchuData(kizaiId, strDat),
@@ -212,7 +223,15 @@ export const getLoanSituationData = async (kizaiId: number, strDat: Date) => {
         )
       : [];
 
-  return { eqStockData, loanJuchuData: uniqueData, loanUseData };
+  // 貸出受注は出庫日〜入庫日が表示期間と重なるもので選んでいるが、全数返却した後は使用数を空欄にするので、
+  // 表示期間がすべて返却後だと数字が1つも無い行になる。使用数が1日も出ない受注は一覧から外す
+  const shownKeys = new Set(
+    loanUseData.filter((d) => d.planQty !== null).map((d) => `${d.juchuHeadId}-${d.juchuKizaiHeadId}`)
+  );
+  const shownJuchuData = uniqueData.filter((d) => shownKeys.has(`${d.juchuHeadId}-${d.juchuKizaiHeadId}`));
+  const shownUseData = loanUseData.filter((d) => shownKeys.has(`${d.juchuHeadId}-${d.juchuKizaiHeadId}`));
+
+  return { eqStockData, loanJuchuData: shownJuchuData, loanUseData: shownUseData };
 };
 
 /**
@@ -222,6 +241,8 @@ export const getLoanSituationData = async (kizaiId: number, strDat: Date) => {
  * @returns 貸出状況用在庫データ
  */
 export const getLoanStockData = async (kizaiId: number, date: Date) => {
+  await requireLogin();
+
   const stringDate = toJapanYMDString(date, '-');
   try {
     const result: QueryResult<LoanStockTableValues> = await selectStockList(kizaiId, stringDate);
@@ -238,6 +259,8 @@ export const getLoanStockData = async (kizaiId: number, date: Date) => {
  * @returns
  */
 export const getColor = async () => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectColor();
     if (error) {

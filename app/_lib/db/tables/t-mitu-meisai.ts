@@ -10,8 +10,8 @@ export const insertQuotMeisai = async (data: MituMeisai[], connection: PoolClien
   if (!data || Object.keys(data).length === 0) {
     throw new Error('見積明細が空です。');
   }
-  const quotHeadCols = Object.keys(data[0]);
-  const quotValues = data.flatMap((d) => Object.values(d).map((value) => value ?? null));
+  const quotHeadCols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
+  const quotValues = data.flatMap((d) => quotHeadCols.map((c) => d[c] ?? null));
   const placeholders = data
     .map((_, rowIndex) => {
       const start = rowIndex * quotHeadCols.length + 1;

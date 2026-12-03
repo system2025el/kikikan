@@ -9,6 +9,8 @@ import {
   upDateShukeibumonDB,
 } from '@/app/_lib/db/tables/m-shukeibumon';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { emptyShukeibumon } from './datas';
 import { ShukeibumonsMasterDialogValues, ShukeibumonsMasterTableValues } from './types';
@@ -19,6 +21,8 @@ import { ShukeibumonsMasterDialogValues, ShukeibumonsMasterTableValues } from '.
  * @returns {Promise<ShukeibumonsMasterTableValues[]>} 集計部門マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredShukeibumons = async (query: string = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredShukeibumons(query);
     if (error) {
@@ -48,6 +52,8 @@ export const getFilteredShukeibumons = async (query: string = '') => {
  * @returns {Promise<ShukeibumonsMasterDialogValues>} - 集計部門の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenShukeibumon = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneShukeibumon(id);
     if (error) {
@@ -73,7 +79,9 @@ export const getChosenShukeibumon = async (id: number) => {
  * 集計部門マスタに新規登録する関数
  * @param data フォームで取得した集計部門情報
  */
-export const addNewShukeibumon = async (data: ShukeibumonsMasterDialogValues, user: string) => {
+export const addNewShukeibumon = async (data: ShukeibumonsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewShukeibumon(data, user);
     await revalidatePath('/bumons-master');
@@ -90,7 +98,9 @@ export const addNewShukeibumon = async (data: ShukeibumonsMasterDialogValues, us
  * @param data フォームに入力されている情報
  * @param id 更新する集計部門マスタID
  */
-export const updateShukeibumon = async (rawData: ShukeibumonsMasterDialogValues, id: number, user: string) => {
+export const updateShukeibumon = async (rawData: ShukeibumonsMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     shukei_bumon_id: id,

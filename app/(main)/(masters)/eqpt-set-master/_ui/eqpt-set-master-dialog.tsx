@@ -119,10 +119,10 @@ export const EqptSetsMasterDialog = ({
       setIsLoading(true);
       try {
         if (isNew) {
-          await addNewEqptSet(data, user?.name ?? '');
+          await addNewEqptSet(data);
         } else {
           if (action === 'save') {
-            await updateEqptSet(data, currentSetList, user?.name ?? '');
+            await updateEqptSet(data, currentSetList);
           }
         }
       } catch (e) {

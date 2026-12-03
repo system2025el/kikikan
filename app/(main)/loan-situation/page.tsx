@@ -1,9 +1,9 @@
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { LoanList } from '@/app/(main)/loan-situation/_ui/loan-list';
 
-import { getCurrentUser } from '../_lib/funcs';
 import { getSectionShortSelections } from '../(masters)/sections-master/_lib/funcs';
 
 export const metadata: Metadata = {

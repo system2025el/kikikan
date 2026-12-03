@@ -207,7 +207,7 @@ export const Quotation = ({
     try {
       if (isNew) {
         // 登録された見積ヘッダID
-        const id = await addQuot(data, user?.name ?? '');
+        const id = await addQuot(data);
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
         reset(data);
@@ -218,7 +218,7 @@ export const Quotation = ({
         router.replace(`/quotation-list/edit/${id}`);
         return;
       } else {
-        await updateQuot(data, user?.name ?? '');
+        await updateQuot(data);
       }
       setSnackBarMessage('保存しました');
       setSnackBarOpen(true);

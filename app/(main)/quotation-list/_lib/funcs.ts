@@ -2,39 +2,28 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { selectOneEqpt } from '@/app/_lib/db/tables/m-kizai';
-import { selectBundledEqptIds, selectSetOptions } from '@/app/_lib/db/tables/m-kizai-set';
 import { selectActiveMituSts } from '@/app/_lib/db/tables/m-mitu-sts';
 import { selectActiveUsers } from '@/app/_lib/db/tables/m-user';
 import { selectMaxJuchuHonbanbiQty } from '@/app/_lib/db/tables/t-juchu-kizai-head';
 import { selectChosenMitu, updQuotHeadDelFlg } from '@/app/_lib/db/tables/t-mitu-head';
 import { selectQuotMeisai } from '@/app/_lib/db/tables/t-mitu-meisai';
 import { selectQuotMeisaiHead } from '@/app/_lib/db/tables/t-mitu-meisai-head';
-import { selectActiveBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { selectJuchuKizaiHeadNamList } from '@/app/_lib/db/tables/v-juchu-kizai-head-lst';
 import { selectJuchu } from '@/app/_lib/db/tables/v-juchu-lst';
-import { selectChosenEqptsDetails } from '@/app/_lib/db/tables/v-kizai-list';
-import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { selectKizaiHeadListForMitu } from '@/app/_lib/db/tables/v-mitu-kizai';
 import { selectKizaiHeadListWithIsshikiForMitu } from '@/app/_lib/db/tables/v-mitu-kizai-isshiki';
 import { selectFilteredQuot } from '@/app/_lib/db/tables/v-mitu-lst';
 import { MituMeisaiHead } from '@/app/_lib/db/types/t-mitu-meisai-head-type';
 import { MituMeisai } from '@/app/_lib/db/types/t-mitu-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 
 import { permission } from '../../_lib/permission';
 import { FAKE_NEW_ID } from '../../(masters)/_lib/constants';
 import { getCustomerSelection } from '../../(masters)/_lib/funcs';
-import {
-  EqptSelection,
-  JuchuValues,
-  QuotHeadValues,
-  QuotMeisaiHeadValues,
-  QuotSearchValues,
-  SelectedEqptsValues,
-} from './types';
+import { JuchuValues, QuotHeadValues, QuotMeisaiHeadValues, QuotSearchValues } from './types';
 
 /**
  * 請求一覧に表示する配列を取得する関数
@@ -55,6 +44,8 @@ export const getFilteredQuotList = async (
     nyuryokuUser: null,
   }
 ) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectFilteredQuot(queries);
     if (error) {
@@ -142,6 +133,8 @@ const getMituStsSelection = async () => {
  * @returns 担当者・見積ステータス・顧客の選択肢
  */
 export const getQuotOptions = async () => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [users, mituSts, custs] = await Promise.all([
     getUsersSelection(),
     getMituStsSelection(),
@@ -156,6 +149,8 @@ export const getQuotOptions = async () => {
  * @returns 見積画面で表示される受注ヘッダ
  */
 export const getOrderForQuotation = async (id: number): Promise<JuchuValues | null> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data: juchuData, error } = await selectJuchu(id);
     if (error) {
@@ -193,6 +188,8 @@ export const getOrderForQuotation = async (id: number): Promise<JuchuValues | nu
  * @param juchuId 受注ヘッダーid
  */
 export const getMaxHonbanbiQty = async (juchuId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectMaxJuchuHonbanbiQty(juchuId);
     if (error) {
@@ -210,6 +207,8 @@ export const getMaxHonbanbiQty = async (juchuId: number) => {
  * @param mituId 選択された見積ヘッドID
  */
 export const getChosenQuot = async (mituId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   // 明細のデータ変換をする
   const transformMeisaiHead = (head: MituMeisaiHead, meisais: MituMeisai[]) => ({
     mituMeisaiHeadId: head.mitu_meisai_head_id,
@@ -357,6 +356,8 @@ export const getChosenQuot = async (mituId: number) => {
  * @returns 選択用の機材ヘッダ名、受注ヘッドID、機材明細ヘッドIDの配列
  */
 export const getJuchuKizaiHeadNamListForQuot = async (juchuId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectJuchuKizaiHeadNamList(juchuId);
     if (error) {
@@ -385,6 +386,8 @@ export const getJuchuKizaiHeadNamListForQuot = async (juchuId: number) => {
  * @returns 機材明細の配列
  */
 export const getJuchuKizaiMeisaiList = async (juchuId: number, kizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectKizaiHeadListForMitu(juchuId, kizaiHeadId);
     if (error) {
@@ -415,6 +418,8 @@ export const getJuchuKizaiMeisaiList = async (juchuId: number, kizaiHeadId: numb
  * @returns 一式でまとめた機材明細の配列
  */
 export const getJuchuIsshikiMeisai = async (juchuId: number, kizaiHeadId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectKizaiHeadListWithIsshikiForMitu(juchuId, kizaiHeadId);
     if (error) {
@@ -443,172 +448,12 @@ export const getJuchuIsshikiMeisai = async (juchuId: number, kizaiHeadId: number
  * @param {number[]} ids 選択された見積のヘッドIDの配列
  */
 export const updQuotDelFlg = async (ids: number[]) => {
+  await requirePermission('juchu', permission.juchu_upd);
+
   try {
     await updQuotHeadDelFlg(ids);
     await revalidatePath('/quotation-list');
   } catch (e) {
     throw e;
   }
-};
-
-/**
- * 機材選択画面に表示するための、無効化フラグなし・表示順の部門の配列を取得する関数
- * @returns 無効化フラグなし、表示順部門の配列
- */
-const getBumonsForEqptSelection = async () => {
-  try {
-    const { data, error } = await selectActiveBumons();
-    if (error) {
-      throw new Error('[selectActiveBumons] DBエラー:', { cause: error });
-    }
-    if (!data || data.length === 0) {
-      return [];
-    }
-    return data.map((d, index) => ({
-      id: d.bumon_id!,
-      label: d.bumon_nam ?? '',
-      tblDspNum: index,
-    }));
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * セットオプションを持つ機材のIDの配列を取得する関数
- * @param idList 選ばれた機材たちの機材IDリスト
- * @returns セットオプション付きの機材の配列、なかった場合は空配列を返す
- */
-export const checkSetoptions = async (idList: number[]): Promise<number[]> => {
-  try {
-    const { rows: setIdList } = await selectBundledEqptIds(idList);
-    if (!setIdList || setIdList.length === 0) return [];
-    return Array.from(new Set(setIdList.map((d) => d.kizai_id)));
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 機材選択に表示するための機材リスト
- * @param query 検索キーワード
- * @returns 検索キーワードに合致する機材の配列
- */
-export const getEqptsForEqptSelection = async (query: string = ''): Promise<EqptSelection[] | undefined> => {
-  try {
-    const data = await selectActiveEqpts(query);
-    if (!data || data.rowCount === 0) {
-      return [];
-    }
-    return data.rows;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * 最終的に選ばれたすべの機材IDから、機材の配列を取得する関数
- * @param idList 最終的に選ばれたすべの機材IDの配列
- * @returns {SelectedEqptsValues[]} 見積の機材明細に渡す機材の配列
- */
-export const getSelectedEqpts = async (idList: number[]) => {
-  try {
-    const { data, error } = await selectChosenEqptsDetails(idList);
-    if (error) {
-      throw new Error('[selectChosenEqptsDetails] DBエラー:', { cause: error });
-    }
-    if (!data) return [];
-    const selectedEqpts: SelectedEqptsValues[] = data.map((d) => ({
-      kizaiId: d.kizai_id ?? 0,
-      kizaiNam: d.kizai_nam ?? '',
-      shozokuId: d.shozoku_id ?? 0,
-      shozokuNam: d.shozoku_nam ?? '',
-      kizaiGrpCod: d.kizai_grp_cod ?? '',
-      dspOrdNum: d.dsp_ord_num ?? 0,
-      regAmt: d.reg_amt ?? 0,
-      kizaiQty: d.kizai_qty ?? 0,
-      ctnFlg: d.ctn_flg === 1 ? true : false,
-      indentNum: 0,
-    }));
-    return selectedEqpts;
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * セットオプション付き機材の、セットオプション機材リストを取得する関数
- * @param kizaiId セットオプション付き機材の機材ID
- * @returns {EqptSelection[]} セットオプションの配列
- */
-const getSetOptions = async (kizaiId: number) => {
-  try {
-    let setList: EqptSelection[];
-
-    const [setOptions, eqptNam] = await Promise.all([selectSetOptions(kizaiId), selectOneEqpt(kizaiId)]);
-    if (!setOptions || eqptNam.error) {
-      throw new Error('セットオプション取得時エラー');
-    }
-    if (!setOptions.rows || setOptions.rowCount === 0) {
-      setList = [];
-    }
-    setList = setOptions.rows.map((d) => ({
-      kizaiId: d.set_kizai_id,
-      kizaiNam: d.kizai_nam,
-      shozokuNam: d.shozoku_nam,
-      bumonId: d.bumon_id,
-      kizaiGrpCod: d.kizai_grp_cod,
-      ctnFlg: d.ctn_flg,
-    }));
-
-    return { setList: setList, eqptNam: eqptNam.data.kizai_nam ?? '' };
-  } catch (e) {
-    logError(e);
-    throw e;
-  }
-};
-
-/**
- * セットオプション選択ダイアログで、1つのセット有機材を表示するときのデータを取得する
- * （親機材の詳細・セットオプション一覧。開いたときはセットの無い単独機材の詳細も）
- * Server Action は1本ずつ順番に処理されるので、画面からは1回の呼び出しで済ませ、サーバー側で同時に取る
- * （エラーの記録は中で呼ぶ各取得関数が行う）
- * @param oyaKizaiId 表示するセット有機材の機材id
- * @param soloKizaiIds セットの無い単独機材の機材id（開いたときだけ渡す。null なら取らない）
- * @returns oya 親機材の詳細、sets セットオプション一覧と親機材名、solo 単独機材の詳細（取らないときは空配列）
- */
-export const getSetOptionDialogData = async (oyaKizaiId: number, soloKizaiIds: number[] | null) => {
-  const [oya, sets, solo] = await Promise.all([
-    getSelectedEqpts([oyaKizaiId]),
-    getSetOptions(oyaKizaiId),
-    soloKizaiIds ? getSelectedEqpts(soloKizaiIds) : [],
-  ]);
-  return { oya, sets, solo };
-};
-
-/**
- * セットオプション選択ダイアログの「別セット選択」で、選んだセット機材と次の親機材の詳細をまとめて取得する
- * （エラーの記録は中で呼ぶ getSelectedEqpts が行う）
- * @param setKizaiIds 選んだセット機材の機材id
- * @param oyaKizaiId 親機材の機材id
- * @returns sets 選んだセット機材の詳細、oya 親機材の詳細
- */
-export const getSetAndOyaEqpts = async (setKizaiIds: number[], oyaKizaiId: number) => {
-  const [sets, oya] = await Promise.all([getSelectedEqpts(setKizaiIds), getSelectedEqpts([oyaKizaiId])]);
-  return { sets, oya };
-};
-
-/**
- * 機材選択ダイアログを開いたときのデータ（機材一覧・部門一覧）を取得する
- * Server Action は1本ずつ順番に処理されるので、画面からは1回の呼び出しで済ませ、サーバー側で2つを同時に取る
- * （エラーの記録は中で呼ぶ各取得関数が行う。受注機材明細の機材選択ダイアログにも同じ関数がある）
- * @returns eqpts 機材一覧（検索キーワードなし）、bumons 部門一覧
- */
-export const getEqptSelectionDialogData = async () => {
-  const [eqpts, bumons] = await Promise.all([getEqptsForEqptSelection(''), getBumonsForEqptSelection()]);
-  return { eqpts, bumons };
 };

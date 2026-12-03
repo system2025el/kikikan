@@ -398,14 +398,15 @@ export const selectMergeUseListBulk = async (
     const juchuHeadIds = targetIds.map((d) => d.juchuHeadId);
     const juchuKizaiHeadIds = targetIds.map((d) => d.juchuKizaiHeadId);
 
+    // 表示は開始日から91日分。右端の日も「翌日に使用数が減るか」を判定できるよう、1日多い92日分で計算してから91日分に絞る
     const query = `
       WITH target_days AS (
-        SELECT $4::date + g.i AS cal_dat 
-        FROM generate_series(0, 90) AS g(i)
+        SELECT $4::date + g.i AS cal_dat
+        FROM generate_series(0, 91) AS g(i)
       ),
       target_juchu AS (
         -- 2つの配列を同時に unnest してペア（行）を作成
-        SELECT 
+        SELECT
           unnest($2::integer[]) AS juchu_head_id,
           unnest($3::integer[]) AS juchu_kizai_head_id
       ),
@@ -426,60 +427,91 @@ export const selectMergeUseListBulk = async (
           GROUP BY kizai_id
         ) r ON r.kizai_id = m.kizai_id
         WHERE m.kizai_id = $1
+      ),
+      use_day AS (
+        SELECT
+          cal.cal_dat,
+          tj.juchu_head_id,
+          tj.juchu_kizai_head_id,
+          km.kizai_id,
+          km.kizai_qty,
+          v.plan_qty,
+          -- 返却で0になった日（範囲外と同じく使用数を空欄・背景を白にする）
+          COALESCE(v.plan_qty = 0 AND v.ret_flg, false) AS ret_zero,
+          h.juchu_honbanbi_shubetu_color
+        FROM
+          target_days cal
+        CROSS JOIN
+          target_juchu tj -- 日付 × (受注ID + 受注機材ID) の組み合わせ
+        CROSS JOIN
+          kizai_master km
+        LEFT JOIN (
+          SELECT
+            plan_dat,
+            kizai_id,
+            juchu_head_id,
+            juchu_kizai_head_id,
+            SUM(plan_qty) AS plan_qty,
+            -- その日に返却（マイナス数量の子）の行が含まれているか
+            bool_or(ret) AS ret_flg
+          -- 使うのは使用数だけなので、v_zaiko_qty_kasi（v_juchu_kizai_dat_qty_kasi に保有数を LEFT JOIN しただけのビュー）
+          -- ではなく元の使用数のビューを読む（v_zaiko_qty_kasi だと読むたびに v_kizai_qty を計算する）
+          -- 機材と日付の範囲はここで直接当てる（kizai_id も plan_dat も集計のキーなので、集約の内側まで押し込まれる）
+          FROM (
+            -- 通常の一致用データ
+            SELECT plan_dat, kizai_id, juchu_head_id, juchu_kizai_head_id, plan_qty, false AS ret
+            FROM ${SCHEMA}.v_juchu_kizai_dat_qty_kasi
+            WHERE kizai_id = $1
+              AND plan_dat >= $4::date
+              AND plan_dat < $4::date + 92
+            UNION ALL
+            -- 親一致（oya_juchu_kizai_head_id）を通常のキーに見立てたデータ。
+            -- 返却の明細はマイナス数量で保存されるので、マイナスの行を返却とみなす（キープはマイナスにならない）
+            SELECT plan_dat, kizai_id, juchu_head_id, oya_juchu_kizai_head_id AS juchu_kizai_head_id, plan_qty,
+                   plan_qty < 0 AS ret
+            FROM ${SCHEMA}.v_juchu_kizai_dat_qty_kasi
+            WHERE oya_juchu_kizai_head_id IS NOT NULL
+              AND kizai_id = $1
+              AND plan_dat >= $4::date
+              AND plan_dat < $4::date + 92
+          ) sub
+          GROUP BY plan_dat, kizai_id, juchu_head_id, juchu_kizai_head_id
+        ) v ON v.plan_dat = cal.cal_dat
+          AND v.kizai_id = km.kizai_id
+          AND v.juchu_head_id = tj.juchu_head_id
+          AND v.juchu_kizai_head_id = tj.juchu_kizai_head_id
+        LEFT JOIN
+          ${SCHEMA}.v_honbanbi_kasi_jokyo h ON h.plan_dat = cal.cal_dat
+          AND h.kizai_id = km.kizai_id
+          -- ペアの両方で結合
+          AND h.juchu_head_id = tj.juchu_head_id
+          AND h.juchu_kizai_head_id = tj.juchu_kizai_head_id
+      ),
+      use_day_next AS (
+        SELECT
+          d.*,
+          -- 翌日に使用数が減る日（返却日。返却分は返却日の翌日から減る）。翌日が範囲外（NULL）なら比べない。
+          -- 翌日が返却で0になった日は、空欄にする前の0で比べるので減ったと判定される
+          COALESCE(
+            LEAD(d.plan_qty) OVER (PARTITION BY d.juchu_head_id, d.juchu_kizai_head_id ORDER BY d.cal_dat) < d.plan_qty,
+            false
+          ) AS decrease_flg
+        FROM use_day d
       )
       SELECT
-        cal.cal_dat AS "calDat",
-        tj.juchu_head_id AS "juchuHeadId",
-        tj.juchu_kizai_head_id AS "juchuKizaiHeadId",
-        km.kizai_id AS "kizaiId",
-        km.kizai_qty AS "kizaiQty",
-        v.plan_qty AS "planQty",
-        COALESCE(h.juchu_honbanbi_shubetu_color, 'white') AS "juchuHonbanbiColor"
-      FROM
-        target_days cal
-      CROSS JOIN
-        target_juchu tj -- 日付 × (受注ID + 受注機材ID) の組み合わせ
-      CROSS JOIN
-        kizai_master km
-      LEFT JOIN (
-        SELECT
-          plan_dat,
-          kizai_id,
-          juchu_head_id,
-          juchu_kizai_head_id,
-          SUM(plan_qty) AS plan_qty
-        -- 使うのは使用数だけなので、v_zaiko_qty_kasi（v_juchu_kizai_dat_qty_kasi に保有数を LEFT JOIN しただけのビュー）
-        -- ではなく元の使用数のビューを読む（v_zaiko_qty_kasi だと読むたびに v_kizai_qty を計算する）
-        -- 機材と日付の範囲はここで直接当てる（kizai_id も plan_dat も集計のキーなので、集約の内側まで押し込まれる）
-        FROM (
-          -- 通常の一致用データ
-          SELECT plan_dat, kizai_id, juchu_head_id, juchu_kizai_head_id, plan_qty
-          FROM ${SCHEMA}.v_juchu_kizai_dat_qty_kasi
-          WHERE kizai_id = $1
-            AND plan_dat >= $4::date
-            AND plan_dat < $4::date + 91
-          UNION ALL
-          -- 親一致（oya_juchu_kizai_head_id）を通常のキーに見立てたデータ
-          SELECT plan_dat, kizai_id, juchu_head_id, oya_juchu_kizai_head_id AS juchu_kizai_head_id, plan_qty
-          FROM ${SCHEMA}.v_juchu_kizai_dat_qty_kasi
-          WHERE oya_juchu_kizai_head_id IS NOT NULL
-            AND kizai_id = $1
-            AND plan_dat >= $4::date
-            AND plan_dat < $4::date + 91
-        ) sub
-        GROUP BY plan_dat, kizai_id, juchu_head_id, juchu_kizai_head_id
-      ) v ON v.plan_dat = cal.cal_dat 
-        AND v.kizai_id = km.kizai_id
-        AND v.juchu_head_id = tj.juchu_head_id
-        AND v.juchu_kizai_head_id = tj.juchu_kizai_head_id
-      LEFT JOIN 
-        ${SCHEMA}.v_honbanbi_kasi_jokyo h ON h.plan_dat = cal.cal_dat 
-        AND h.kizai_id = km.kizai_id
-        -- ペアの両方で結合
-        AND h.juchu_head_id = tj.juchu_head_id
-        AND h.juchu_kizai_head_id = tj.juchu_kizai_head_id
-      ORDER BY 
-        tj.juchu_head_id, tj.juchu_kizai_head_id, cal.cal_dat;
+        cal_dat AS "calDat",
+        juchu_head_id AS "juchuHeadId",
+        juchu_kizai_head_id AS "juchuKizaiHeadId",
+        kizai_id AS "kizaiId",
+        kizai_qty AS "kizaiQty",
+        CASE WHEN ret_zero THEN NULL ELSE plan_qty END AS "planQty",
+        CASE WHEN ret_zero THEN 'white' ELSE COALESCE(juchu_honbanbi_shubetu_color, 'white') END AS "juchuHonbanbiColor",
+        decrease_flg AS "decreaseFlg"
+      FROM use_day_next
+      -- 92日目は判定のためだけに取っているので返さない
+      WHERE cal_dat < $4::date + 91
+      ORDER BY
+        juchu_head_id, juchu_kizai_head_id, cal_dat;
     `;
 
     const values = [kizaiId, juchuHeadIds, juchuKizaiHeadIds, date];

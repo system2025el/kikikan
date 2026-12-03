@@ -19,8 +19,10 @@ import { selectFilteredBills } from '@/app/_lib/db/tables/v-seikyu-lst';
 import { SeikyuMeisaiHead } from '@/app/_lib/db/types/t-seikyu-meisai-head-type';
 import { SeikyuMeisai } from '@/app/_lib/db/types/t-seikyu-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanYMDString } from '@/app/(main)/_lib/date-conversion';
 import { getDic } from '@/app/(main)/_lib/funcs';
+import { permission } from '@/app/(main)/_lib/permission';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
 import { getUsersSelection } from '@/app/(main)/quotation-list/_lib/funcs';
@@ -36,6 +38,8 @@ dayjs.extend(timezone);
  * @returns 選択肢用の請求ステータスの配列
  */
 export const getBillingStsSelection = async (): Promise<SelectTypes[]> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectActiveSeikyuSts();
     if (error) {
@@ -58,6 +62,8 @@ export const getBillingStsSelection = async (): Promise<SelectTypes[]> => {
  * @returns 担当者・請求ステータスの選択肢
  */
 export const getBillOptions = async () => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   const [users, sts] = await Promise.all([getUsersSelection(), getBillingStsSelection()]);
   return { users, sts };
 };
@@ -79,6 +85,8 @@ export const getFilteredBills = async (
     seikyuHeadNam: null,
   }
 ): Promise<BillsListTableValues[]> => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { rows } = await selectFilteredBills(queries);
     if (!rows || rows.length === 0) {
@@ -102,6 +110,8 @@ export const getFilteredBills = async (
  * @param seikyuId 選択された見積ヘッドID
  */
 export const getChosenBill = async (seikyuId: number) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   // 明細のデータ変換をする
   // shokeiAmt（明細行・明細ヘッド）とnebikiAftAmt（明細ヘッド）はDBに保存されておらず、
   // 常に数量・本番日数・単価から算出される値のため、画面側の計算コンポーネント
@@ -251,6 +261,8 @@ export const getJuchuKizaiHeadNamListForBill = async (queries: {
   juchuId: number | null;
   dat: Date;
 }) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const { data, error } = await selectJuchuKizaiHeadNamListFormBill(queries);
     if (error) {
@@ -278,6 +290,8 @@ export const getJuchuKizaiHeadNamListForBill = async (queries: {
  * @returns テーブル追加時に選んだ機材明細の合算した情報
  */
 export const getJuchuKizaiMeisaiHeadForBill = async (juchuHeadId: number, kizaiHeadId: number, dat: Date) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const data = await selectJuchuKizaiMeisaiHeadForBill(juchuHeadId, kizaiHeadId, dat);
     if (!data) {
@@ -333,6 +347,8 @@ export const getJuchuKizaiMeisaiHeadForBill = async (juchuHeadId: number, kizaiH
  * @returns
  */
 export const getJuchuKizaiMeisaiDetailsForBill = async (juchuHeadId: number, kizaiHeadId: number, dat: Date) => {
+  await requirePermission('juchu', permission.juchu_ref);
+
   try {
     const indentChara = await getDic(DIC_ID.indentChara);
     const data = await selectJuchuKizaiMeisaiDetailsForBill(juchuHeadId, kizaiHeadId, dat);
@@ -398,6 +414,8 @@ export const getJuchuKizaiMeisaiDetailsForBill = async (juchuHeadId: number, kiz
  * @param {number[]} ids 選択された請求のヘッドIDの配列
  */
 export const updBillDelFlg = async (ids: number[]) => {
+  await requirePermission('juchu', permission.juchu_upd);
+
   try {
     await updBillHeadDelFlg(ids);
     await revalidatePath('/bill-list');

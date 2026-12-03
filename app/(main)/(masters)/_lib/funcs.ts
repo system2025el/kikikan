@@ -7,6 +7,7 @@ import { selectActiveShozokus } from '@/app/_lib/db/tables/m-shozoku';
 import { selectActiveShukeibumons } from '@/app/_lib/db/tables/m-shukeibumon';
 import { selectActiveBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin } from '@/app/(main)/_lib/auth';
 import { SelectTypes } from '@/app/(main)/_ui/form-box';
 
 import { getSectionSelections } from '../sections-master/_lib/funcs';
@@ -91,6 +92,8 @@ export const getBumonsSelection = async () => {
  * @returns {SelectTypes[]} 所属のidと所属名のlabelを持ったオブジェクトの配列、エラーの場合空配列
  */
 export const getShozokuSelection = async () => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectActiveShozokus();
     if (error) {
@@ -163,6 +166,8 @@ export const getAllBumonDSSelections = async (): Promise<{
  * @returns 選択肢に使う顧客リスト
  */
 export const getCustomerSelection = async (): Promise<SelectTypes[]> => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectActiveCustomers();
     if (error) {
@@ -187,6 +192,8 @@ export const getCustomerSelection = async (): Promise<SelectTypes[]> => {
  * @returns 機材作業ステータスの選択肢
  */
 export const getRfidKizaiStsSelection = async () => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectActiveSagyoSts();
     if (error) {

@@ -6,8 +6,8 @@ import utc from 'dayjs/plugin/utc';
 
 import { FIX_STS, NYUSHUKO_SHUBETU_ID } from '@/app/_lib/constants';
 import { escapeLikeString } from '@/app/(main)/_lib/escape-string';
-import { NyukoListSearchValues } from '@/app/(main)/nyuko-list/_lib/types';
-import { ShukoListSearchValues } from '@/app/(main)/shuko-list/_lib/types';
+import { NyukoListSearchValues } from '@/app/(main)/(nyushuko)/nyuko-list/_lib/types';
+import { ShukoListSearchValues } from '@/app/(main)/(nyushuko)/shuko-list/_lib/types';
 
 import pool from '../postgres';
 import { SCHEMA } from '../schema';

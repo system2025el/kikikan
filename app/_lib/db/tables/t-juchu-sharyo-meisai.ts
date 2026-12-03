@@ -12,8 +12,8 @@ import { JuchuSharyoMeisaiDBValues } from '../types/t-juchu-sharyo-meisai-type';
  * @returns {number} 新規挿入した車両明細ヘッダID
  */
 export const insertJuchuSharyoMeisai = async (data: JuchuSharyoMeisaiDBValues[], connection: PoolClient) => {
-  const cols = Object.keys(data[0]);
-  const values = data.flatMap((d) => Object.values(d));
+  const cols = Object.keys(data[0]) as (keyof (typeof data)[0])[];
+  const values = data.flatMap((d) => cols.map((c) => d[c]));
   const placeholders = data
     .map((_, index) => {
       const start = index * cols.length + 1;
@@ -42,7 +42,7 @@ export const deleteJuchuSharyoMeisais = async (
   ids: { juchu_head_id: number; juchu_sharyo_head_id: number; juchu_sharyo_meisai_id?: number }[],
   connection: PoolClient
 ) => {
-  const cols = Object.keys(ids[0]);
+  const cols = Object.keys(ids[0]) as (keyof (typeof ids)[0])[];
   const placeholders = ids
     .map((_, rowIndex) => {
       const start = rowIndex * cols.length + 1;
@@ -50,7 +50,7 @@ export const deleteJuchuSharyoMeisais = async (
       return `(${group.join(',')})`;
     })
     .join(',');
-  const values = ids.flatMap((d) => Object.values(d));
+  const values = ids.flatMap((d) => cols.map((c) => d[c]));
 
   const query = `
     DELETE FROM

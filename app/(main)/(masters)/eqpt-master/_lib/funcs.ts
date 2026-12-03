@@ -9,6 +9,8 @@ import { updateMasterUpdates } from '@/app/_lib/db/tables/m-master-update';
 import { selectCountOfTheEqpt } from '@/app/_lib/db/tables/m-rfid';
 import { selectFilteredEqpts } from '@/app/_lib/db/tables/v-kizai-list';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../_lib/constants';
 import {
@@ -35,6 +37,8 @@ export const getFilteredEqpts = async (
     ngFlg: false,
   }
 ) => {
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
+
   try {
     const [kizai, doptions, soptions, boption] = await Promise.all([
       selectFilteredEqpts(queries),
@@ -88,6 +92,8 @@ export const getFilteredEqpts = async (
  * @returns selections ダイアログの選択肢、eqpt 選んだ機材と保有数（新規のときは null）
  */
 export const getEqptMasterDialogData = async (eqptId: number) => {
+  await requireLogin(); // マスタ権限が無くても閲覧できる仕様（page.tsx 参照）。編集は mst_upd
+
   const [selections, eqpt] = await Promise.all([
     getAllSelections(),
     eqptId === FAKE_NEW_ID ? null : getChosenEqpt(eqptId),
@@ -151,7 +157,9 @@ const getChosenEqpt = async (id: number) => {
  * 機材マスタに新規登録する関数
  * @param data フォームで取得した機材情報
  */
-export const addNewEqpt = async (data: EqptsMasterDialogValues, user: string) => {
+export const addNewEqpt = async (data: EqptsMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const connection = await pool.connect();
   try {
     await connection.query('BEGIN');
@@ -178,9 +186,10 @@ export const addNewEqpt = async (data: EqptsMasterDialogValues, user: string) =>
 export const updateEqpt = async (
   currentData: EqptsMasterDialogValues,
   rawData: EqptsMasterDialogValues,
-  id: number,
-  user: string
+  id: number
 ) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     kizai_id: id,

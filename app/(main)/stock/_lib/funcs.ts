@@ -6,6 +6,7 @@ import { selectStockListBulk } from '@/app/_lib/db/tables/stock-table';
 import { selectActiveBumons } from '@/app/_lib/db/tables/v_bumon_lst';
 import { selectStockKizai } from '@/app/_lib/db/tables/v-kizai-list';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin } from '@/app/(main)/_lib/auth';
 
 import { toJapanYMDString } from '../../_lib/date-conversion';
 import { Bumon, EqTableValues, StockTableValues } from './types';
@@ -15,6 +16,8 @@ import { Bumon, EqTableValues, StockTableValues } from './types';
  * @returns 部門データ
  */
 export const getBumonsData = async () => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectActiveBumons();
 
@@ -94,6 +97,8 @@ const getEqData = async (bumonId: number, keyword: string) => {
  * @returns 機材一覧と、その機材の在庫（機材×日付）
  */
 export const getStockSearchData = async (bumonId: number, keyword: string, date: Date) => {
+  await requireLogin();
+
   const eqList = await getEqData(bumonId, keyword);
   const uniqueKizaiIds = Array.from(new Set(eqList.map((d) => d.kizaiId)));
   const stockData = await getAllStockData(uniqueKizaiIds, date);
@@ -107,6 +112,8 @@ export const getStockSearchData = async (bumonId: number, keyword: string, date:
  * @returns
  */
 export const getAllStockData = async (kizaiIds: number[], date: Date) => {
+  await requireLogin();
+
   const stringDate = toJapanYMDString(date, '-');
   try {
     const result: QueryResult<StockTableValues> = await selectStockListBulk(kizaiIds, stringDate);

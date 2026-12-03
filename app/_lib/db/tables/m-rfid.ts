@@ -133,7 +133,7 @@ export const updateRfidTagDelFlgs = async (
           SET
               del_flg = v.del_flg::integer,
               mem = v.mem::text,
-              upd_dat = v.upd_dat::timestamp,
+              upd_dat = v.upd_dat::timestamptz,
               upd_user = v.upd_user::varchar
           FROM (
             VALUES

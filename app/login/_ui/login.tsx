@@ -7,7 +7,6 @@ import { TextFieldElement, useForm } from 'react-hook-form-mui';
 
 // import { supabase } from '@/app/_lib/db/supabase';
 import { serverErrorLog } from '@/app/_lib/funcs';
-import { getChosenUser } from '@/app/(main)/(masters)/users-master/_lib/funcs';
 
 import { login } from '../_lib/funcs';
 import { UserSchema, UserValues } from '../_lib/types';
@@ -53,16 +52,15 @@ const Login = () => {
   const onSubmit = async (data: UserValues) => {
     setIsLoading(true);
     try {
-      const { error } = await login(data);
-      if (error) {
+      const { ok, registered } = await login(data);
+      if (!ok) {
         const errorLog = new Error('[supabase.auth.signInWithPassword] DBエラー');
         serverErrorLog(errorLog.message);
         setError('メールアドレスかパスワードがちがいます。');
         setIsLoading(false);
         return;
       }
-      const user = await getChosenUser(data.email);
-      if (!user) {
+      if (!registered) {
         setError('メールアドレスかパスワードがちがいます。');
         setIsLoading(false);
       } else {
@@ -97,9 +95,18 @@ const Login = () => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
-      <Stack direction="column" spacing={4} justifyContent="center" alignItems="center" width="100%" height="100vh">
+      <Stack
+        direction="column"
+        spacing={4}
+        justifyContent="center"
+        alignItems="center"
+        width="100%"
+        height="100vh"
+        px={2}
+        boxSizing="border-box"
+      >
         {authErrorMessage && (
-          <Box width="30%">
+          <Box width="100%" maxWidth={400}>
             <Alert severity="error" variant="outlined" sx={{ whiteSpace: 'pre-line' }}>
               <AlertTitle>{authErrorMessage.title}</AlertTitle>
               {authErrorMessage.body}
@@ -110,17 +117,17 @@ const Login = () => {
           {error}
         </Typography>
 
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>ログインID（メールアドレス）</Typography>
           <TextFieldElement name="email" control={control} type="email" required fullWidth />
           {/* <TextField type="email" fullWidth /> */}
         </Box>
-        <Box width={'30%'}>
+        <Box width="100%" maxWidth={400}>
           <Typography>パスワード</Typography>
           <TextFieldElement name="password" control={control} type="password" required fullWidth />
           {/* <TextField type="password" fullWidth /> */}
         </Box>
-        <Box display="flex" width={'30%'} justifyContent="flex-end">
+        <Box display="flex" width="100%" maxWidth={400} justifyContent="flex-end">
           <Button type="submit" loading={isLoading}>
             次へ
           </Button>

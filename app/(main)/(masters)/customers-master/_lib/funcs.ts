@@ -9,6 +9,8 @@ import {
   upDateCustomerDB,
 } from '@/app/_lib/db/tables/m-kokyaku';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { FAKE_NEW_ID } from '../../_lib/constants';
 import { emptyCustomer } from './datas';
@@ -20,6 +22,8 @@ import { CustomersMasterDialogValues, CustomersMasterTableValues } from './types
  * @returns {Promise<CustomersMasterTableValues[]>} 顧客マスタテーブルに表示するデータ（ 検索キーワードが空の場合は全て ）
  */
 export const getFilteredCustomers = async (query: string | undefined = '') => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectFilteredCustomers(query);
     if (error) {
@@ -54,6 +58,8 @@ export const getFilteredCustomers = async (query: string | undefined = '') => {
  * @returns {Promise<CustomersMasterDialogValues>} - 顧客の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenCustomer = async (id: number) => {
+  await requirePermission('masters', permission.mst_ref);
+
   try {
     const { data, error } = await selectOneCustomer(id);
     if (error) {
@@ -96,6 +102,8 @@ export const getChosenCustomer = async (id: number) => {
  * @returns {Promise<CustomersMasterDialogValues>} - 顧客の詳細情報。取得失敗時は空オブジェクトを返します。
  */
 export const getChosenCustomerIdAndName = async (id: number) => {
+  await requireLogin();
+
   try {
     const { data, error } = await selectOneCustomer(id);
     if (error) {
@@ -156,7 +164,9 @@ export const getChosenCustomerIdAndName = async (id: number) => {
  * 顧客マスタに新規登録する関数
  * @param data フォームで取得した顧客情報
  */
-export const addNewCustomer = async (data: CustomersMasterDialogValues, user: string) => {
+export const addNewCustomer = async (data: CustomersMasterDialogValues) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   try {
     await insertNewCustomer(data, user);
     await revalidatePath('/customers-master');
@@ -171,7 +181,9 @@ export const addNewCustomer = async (data: CustomersMasterDialogValues, user: st
  * @param data フォームに入力されている情報
  * @param id 更新する顧客マスタID
  */
-export const updateCustomer = async (rawData: CustomersMasterDialogValues, id: number, user: string) => {
+export const updateCustomer = async (rawData: CustomersMasterDialogValues, id: number) => {
+  const { name: user } = await requirePermission('masters', permission.mst_upd);
+
   const date = new Date().toISOString();
   const updateData = {
     kokyaku_id: id,

@@ -97,8 +97,8 @@ export const delAndInsertSeikyuDat = async (data: SeikyuDatJuchuKizai[], connect
     // 削除処理実行
     await connection.query(deleteQuery, deleteValues);
 
-    const insertCols = Object.keys(insertData[0]);
-    const insertValues = insertData.flatMap((d) => Object.values(d).map((value) => value ?? null));
+    const insertCols = Object.keys(insertData[0]) as (keyof (typeof insertData)[0])[];
+    const insertValues = insertData.flatMap((d) => insertCols.map((c) => d[c] ?? null));
     const insertPlaceholders = insertData
       .map((_, rowIndex) => {
         const start = rowIndex * insertCols.length + 1;

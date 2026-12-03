@@ -14,7 +14,9 @@ import {
 import { MituHead } from '@/app/_lib/db/types/t-mitu-head-types';
 import { MituMeisai } from '@/app/_lib/db/types/t-mitu-meisai-type';
 import { logError } from '@/app/_lib/log-error';
+import { requirePermission } from '@/app/(main)/_lib/auth';
 import { toJapanTimeString } from '@/app/(main)/_lib/date-conversion';
+import { permission } from '@/app/(main)/_lib/permission';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
 
 import { QuotHeadValues } from '../../../_lib/types';
@@ -24,7 +26,9 @@ import { QuotHeadValues } from '../../../_lib/types';
  * @param data 見積ヘッドのデータ
  * @returns 見積ヘッドID
  */
-export const updateQuot = async (data: QuotHeadValues, user: string): Promise<number | null> => {
+export const updateQuot = async (data: QuotHeadValues): Promise<number | null> => {
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
+
   /* トランザクション準備 */
   const connection = await pool.connect();
   // 見積明細ヘッド準備
@@ -196,7 +200,8 @@ export const updateQuot = async (data: QuotHeadValues, user: string): Promise<nu
       // 削除 ---------------------------------------------
       // meisaiのIDの組み合わせ比較
       const existingMeisaiIds = await connection.query(
-        `SELECT mitu_head_id, mitu_meisai_head_id, mitu_meisai_id FROM ${SCHEMA}.t_mitu_meisai WHERE mitu_head_id = ${data.mituHeadId}`
+        `SELECT mitu_head_id, mitu_meisai_head_id, mitu_meisai_id FROM ${SCHEMA}.t_mitu_meisai WHERE mitu_head_id = $1`,
+        [data.mituHeadId]
       );
       const formedMeisai = updateMeisaiList.map((d) => ({
         mitu_head_id: d.mitu_head_id,
@@ -224,7 +229,8 @@ export const updateQuot = async (data: QuotHeadValues, user: string): Promise<nu
       }
       // meisaiHeads
       const existingMeisaiHeadIds = await connection.query(
-        `SELECT mitu_head_id, mitu_meisai_head_id FROM ${SCHEMA}.t_mitu_meisai_head WHERE mitu_head_id = ${data.mituHeadId}`
+        `SELECT mitu_head_id, mitu_meisai_head_id FROM ${SCHEMA}.t_mitu_meisai_head WHERE mitu_head_id = $1`,
+        [data.mituHeadId]
       );
       const exHeads = Array.from(
         new Set(existingMeisaiHeadIds.rows.map(({ mitu_meisai_id, ...rest }) => JSON.stringify(rest)))

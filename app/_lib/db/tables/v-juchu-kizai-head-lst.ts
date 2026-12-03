@@ -6,7 +6,7 @@ import utc from 'dayjs/plugin/utc';
 
 import { JUCHU_KIZAI_HEAD_KBN } from '@/app/_lib/constants';
 import { escapeLikeString } from '@/app/(main)/_lib/escape-string';
-import { EqptOrderSearchValues } from '@/app/(main)/eqpt-order-list/_lib/types';
+import { EqptOrderSearchValues } from '@/app/(main)/(juchu)/eqpt-order-list/_lib/types';
 
 import { SCHEMA } from '../schema';
 import { createClient } from '../supabase-server';

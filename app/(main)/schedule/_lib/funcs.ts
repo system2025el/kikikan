@@ -8,6 +8,8 @@ import { selectWeeklyList } from '@/app/_lib/db/tables/t-juchu-sharyo-head';
 import { upsertTWeekly } from '@/app/_lib/db/tables/t-weekly';
 import { TWeeklyValues } from '@/app/_lib/db/types/t-weekly-type';
 import { logError } from '@/app/_lib/log-error';
+import { requireLogin, requirePermission } from '@/app/(main)/_lib/auth';
+import { permission } from '@/app/(main)/_lib/permission';
 
 import { toJapanYMDString } from '../../_lib/date-conversion';
 import { WeeklyScheduleValues, WeeklySearchValues, WeeklyValues } from './types';
@@ -22,6 +24,8 @@ dayjs.extend(timezone);
  * @returns
  */
 export const getWeeklyScheduleList = async (query: WeeklySearchValues): Promise<WeeklyScheduleValues[]> => {
+  await requireLogin();
+
   const { startDate, endDate /*, dateCount*/ } = query;
   // const DEFAULT_COUNT = 30;
   // let count: number;
@@ -153,7 +157,9 @@ export const getWeeklyScheduleList = async (query: WeeklySearchValues): Promise<
  * @param  data フォームのデータ
  * @param {string} user ログインユーザ名
  */
-export const insertWeeklyData = async (data: WeeklyValues, user: string) => {
+export const insertWeeklyData = async (data: WeeklyValues) => {
+  const { name: user } = await requirePermission('schedule', permission.sche_upd);
+
   const now = new Date().toISOString();
   const newData: TWeeklyValues = {
     weekly_dat: toJapanYMDString(data.dat, '-'),

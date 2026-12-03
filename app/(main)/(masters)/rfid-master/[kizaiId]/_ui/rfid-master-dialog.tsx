@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { SelectElement, TextFieldElement, useForm } from 'react-hook-form-mui';
 
 import { readonlyColors } from '@/app/(main)/_lib/colors';
+import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
 import { IsDirtyAlertDialog } from '@/app/(main)/_ui/dirty-context';
 
@@ -49,6 +50,8 @@ export const RfidMasterDialog = ({
   const [isLoading, setIsLoading] = useState(true);
   /* ダイアログでの編集モードかどうか */
   const [editable, setEditable] = useState(false);
+  // エラーハンドリング
+  const [error, setError] = useState<Error | null>(null);
   /* 新規作成かどうか */
   const [isNew, setIsNew] = useState(false);
   /* 未保存ダイアログ出すかどうか */
@@ -113,7 +116,7 @@ export const RfidMasterDialog = ({
           //   setElMessage('');
           // }
           if (!tagExists /* && !elNumResult.data*/) {
-            await addNewRfid(data, kizaiId, user?.name ?? '');
+            await addNewRfid(data, kizaiId);
             handleCloseDialog();
             refetchRfids();
           }
@@ -135,7 +138,7 @@ export const RfidMasterDialog = ({
         if (action === 'save') {
           // 保存終了ボタン
           try {
-            await updateRfid(currentRfid, data, kizaiId, user?.name ?? '');
+            await updateRfid(currentRfid, data, kizaiId);
           } catch (e) {
             setSnackBarMessage('保存に失敗しました');
             setSnackBarOpen(true);
@@ -153,7 +156,7 @@ export const RfidMasterDialog = ({
         } else if (action === 'restore') {
           // 有効化ボタン
           try {
-            await updRfidDelFlg(getValues('tagId'), false, user?.name ?? '');
+            await updRfidDelFlg(getValues('tagId'), false);
           } catch (e) {
             setSnackBarMessage('有効化に失敗しました');
             setSnackBarOpen(true);
@@ -189,7 +192,7 @@ export const RfidMasterDialog = ({
   const handleConfirmDelete = async () => {
     setIsLoading(true);
     try {
-      await updRfidDelFlg(getValues('tagId'), true, user?.name ?? '');
+      await updRfidDelFlg(getValues('tagId'), true);
     } catch (e) {
       setSnackBarMessage('無効化に失敗しました');
       setSnackBarOpen(true);
@@ -214,10 +217,14 @@ export const RfidMasterDialog = ({
         setIsNew(true);
       } else {
         // 編集モード
-        const rfid1 = await getChosenRfid(rfidId);
-        if (rfid1) {
-          setCurrentRfid(rfid1);
-          reset(rfid1); // 取得したデータでフォーム初期化
+        try {
+          const rfid1 = await getChosenRfid(rfidId);
+          if (rfid1) {
+            setCurrentRfid(rfid1);
+            reset(rfid1); // 取得したデータでフォーム初期化
+          }
+        } catch (e) {
+          setError(e instanceof Error ? e : new Error(String(e)));
         }
         setIsLoading(false);
       }
@@ -225,11 +232,13 @@ export const RfidMasterDialog = ({
     getThatOneRfid();
   }, [rfidId, reset]);
 
+  if (error) throw error;
+
   return (
     <>
       <form onSubmit={handleSubmit(onSubmit)}>
         <MasterDialogTitle
-          user={user}
+          canEdit={!!((user?.permission.masters ?? 0) & permission.mst_upd)}
           editable={editable}
           handleEditable={() => setEditable(true)}
           handleClose={handleClickClose}
