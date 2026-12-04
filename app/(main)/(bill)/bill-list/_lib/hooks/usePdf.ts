@@ -366,10 +366,11 @@ export const usePdf = (): [(param: BillHeadValues, keisho: string) => Promise<Bl
     });
 
     const rowHeight = 20;
-    // 請求額・署名の下から明細までの余白（明細3行分あけて、一式表示の明細ヘッダー4つ目がページをまたがないようにする）
-    let drawPositionY = billingTableBottomY - 10 - rowHeight * 3;
+    // 請求額・署名の下から明細までの余白（明細ヘッダーどうしの間より広く、明細1行分あける）
+    let drawPositionY = billingTableBottomY - 10 - rowHeight;
     const pageWidth = 525; // ページ幅に合わせて調整
     const pageMarginBottom = 50; // ページ下余白
+    const pageTopY = 800; // 2ページ目以降の描画開始位置
 
     // 日付フォーマッタ
     function formatDate(date: string | number | Date | null | undefined) {
@@ -392,9 +393,23 @@ export const usePdf = (): [(param: BillHeadValues, keisho: string) => Promise<Bl
     let currentPage = page;
 
     // 各明細ヘッダを処理
-    param.meisaiHeads.forEach((meisai) => {
+    param.meisaiHeads.forEach((meisai, index) => {
       // 明細がなくてもヘッダ情報を出すように変更
       const meisaiList = meisai?.meisai ?? [];
+
+      // ページをまたぐなら明細ヘッダーを丸ごと次のページへ送る。
+      // 1ページに収まらない長さのときと、1つ目の明細ヘッダー（送ると1ページ目が請求額だけになる）は途中で分け、
+      // その場合も公演情報・項目見出し・明細1行目は同じページに置く
+      const infoHeight = rowHeight * 1.5 + rowHeight; // 公演情報2段
+      const tableRowCount = meisaiList.length + 3; // 項目見出し・明細・値引き行・伝票計
+      const blockHeight = infoHeight + rowHeight * tableRowCount;
+      const minBlockHeight = infoHeight + rowHeight * 2;
+      const needHeight = index > 0 && blockHeight <= pageTopY - pageMarginBottom ? blockHeight : minBlockHeight;
+      if (drawPositionY - needHeight < pageMarginBottom) {
+        currentPage = addNewPage();
+        drawPositionY = pageTopY;
+      }
+
       // --- 公演情報テーブル ---
       const colWidthsPerRow = [
         [40, 60, 40, 385],
@@ -420,7 +435,7 @@ export const usePdf = (): [(param: BillHeadValues, keisho: string) => Promise<Bl
         const currentRowHeight = rowIndex === 0 ? rowHeight * 1.5 : rowHeight;
         if (drawPositionY - currentRowHeight < pageMarginBottom) {
           currentPage = addNewPage();
-          drawPositionY = 800;
+          drawPositionY = pageTopY;
         }
         const colWidths = colWidthsPerRow[rowIndex];
         let colX = billingTableX;
@@ -576,10 +591,15 @@ export const usePdf = (): [(param: BillHeadValues, keisho: string) => Promise<Bl
       const fontSize = 10;
 
       tableData.forEach((row, rowIndex) => {
-        // 改ページ処理（重複ヘッダー防止）
-        if (drawPositionY - rowHeight < pageMarginBottom) {
+        // 改ページ処理（重複ヘッダー防止）。
+        // 最後の明細行・値引き行・伝票計は同じページに置く（値引き行は値引きが無いと空行なので、
+        // 明細行を一緒に送らないと次のページが見出し・空行・伝票計だけになる）
+        const lastDataRowIndex = tableData.length - 3;
+        const rowsToKeep =
+          rowIndex > 0 && rowIndex === lastDataRowIndex ? 3 : rowIndex === tableData.length - 2 ? 2 : 1;
+        if (drawPositionY - rowHeight * rowsToKeep < pageMarginBottom) {
           currentPage = addNewPage();
-          drawPositionY = 800;
+          drawPositionY = pageTopY;
 
           if (rowIndex !== 0) {
             const header = ['項　　　　　　　目', '数量', '本番日数', '単価', '金額'];
