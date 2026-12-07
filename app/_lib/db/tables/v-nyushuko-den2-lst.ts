@@ -127,31 +127,64 @@ export const selectJizenNyushukoDetail = async (
   }
 };
 
-export const selectCtnNyushukoDetail = async (
+/**
+ * 1つの受注機材ヘッダー・場所・日時のコンテナの予定数（トランザクション内）
+ * @param juchuHeadId 受注ヘッダーid
+ * @param juchuKizaiHeadId 受注機材ヘッダーid
+ * @param juchuKizaiHeadKbn 受注機材ヘッダー区分
+ * @param nyushukoBashoId 入出庫場所id
+ * @param nyushukoDat 入出庫日時
+ * @param sagyoKbnId 作業区分id
+ * @param connection
+ * @returns
+ */
+export const selectCtnNyushukoDetailTx = async (
   juchuHeadId: number,
   juchuKizaiHeadId: number,
   juchuKizaiHeadKbn: number,
   nyushukoBashoId: number,
   nyushukoDat: string,
-  sagyoKbnId: number
+  sagyoKbnId: number,
+  connection: PoolClient
 ) => {
-  const supabase = await createClient();
+  const query = `
+    SELECT
+      juchu_kizai_head_id,
+      kizai_id,
+      plan_qty::integer
+    FROM
+      ${SCHEMA}.v_nyushuko_den2_lst
+    WHERE
+      juchu_head_id = $1
+      AND juchu_kizai_head_id = $2
+      AND juchu_kizai_head_kbnv = $3
+      AND nyushuko_basho_id = $4
+      AND nyushuko_dat = $5::timestamptz
+      AND sagyo_kbn_id = $6
+      AND ctn_flg = 1
+    ORDER BY
+      juchu_kizai_head_id,
+      dsp_ord_num_meisai
+  `;
+
+  const values = [
+    juchuHeadId,
+    juchuKizaiHeadId,
+    juchuKizaiHeadKbn.toString(),
+    nyushukoBashoId,
+    nyushukoDat,
+    sagyoKbnId,
+  ];
+
   try {
-    return await supabase
-      .schema(SCHEMA)
-      .from('v_nyushuko_den2_lst')
-      .select('juchu_kizai_head_id, kizai_id, plan_qty')
-      .eq('juchu_head_id', juchuHeadId)
-      .eq('juchu_kizai_head_id', juchuKizaiHeadId)
-      .eq('juchu_kizai_head_kbnv', juchuKizaiHeadKbn.toString())
-      .eq('nyushuko_basho_id', nyushukoBashoId)
-      .eq('nyushuko_dat', nyushukoDat)
-      .eq('sagyo_kbn_id', sagyoKbnId)
-      .eq('ctn_flg', 1)
-      .order('juchu_kizai_head_id')
-      .order('dsp_ord_num_meisai');
+    return (
+      await connection.query<{ juchu_kizai_head_id: number | null; kizai_id: number | null; plan_qty: number | null }>(
+        query,
+        values
+      )
+    ).rows;
   } catch (e) {
-    throw new Error('[selectCtnNyushukoDetail] DBエラー:', { cause: e });
+    throw new Error('[selectCtnNyushukoDetailTx] DBエラー:', { cause: e });
   }
 };
 

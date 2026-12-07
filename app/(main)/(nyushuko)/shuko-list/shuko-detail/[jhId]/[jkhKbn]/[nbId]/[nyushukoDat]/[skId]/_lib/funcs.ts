@@ -14,9 +14,13 @@ import {
   updateJuchuContainerMeisaiPlanMem,
   upsertJuchuContainerMeisaiColumns,
 } from '@/app/_lib/db/tables/t-juchu-ctn-meisai';
-import { selectChildJuchuKizaiHeadCountTx, selectJuchuKizaiHeadNams } from '@/app/_lib/db/tables/t-juchu-kizai-head';
 import {
-  selectJuchuKizaiNyushukoConfirmList,
+  lockJuchuKizaiHeadsTx,
+  selectChildJuchuKizaiHeadCountTx,
+  selectJuchuKizaiHeadNams,
+} from '@/app/_lib/db/tables/t-juchu-kizai-head';
+import {
+  selectJuchuKizaiNyushukoConfirmListTx,
   selectJuchuKizaiNyushukoMatchTx,
 } from '@/app/_lib/db/tables/t-juchu-kizai-nyushuko';
 import { deleteShukoCtnResult } from '@/app/_lib/db/tables/t-nyushuko-ctn-result';
@@ -36,7 +40,7 @@ import {
 } from '@/app/_lib/db/tables/t-nyushuko-fix';
 import { selectActiveEqpts } from '@/app/_lib/db/tables/v-kizai-lst-sel';
 import { selectNyushukoOne } from '@/app/_lib/db/tables/v-nyushuko-den2-head';
-import { selectCtnNyushukoDetail, selectNyushukoDetail } from '@/app/_lib/db/tables/v-nyushuko-den2-lst';
+import { selectCtnNyushukoDetailTx, selectNyushukoDetail } from '@/app/_lib/db/tables/v-nyushuko-den2-lst';
 import { JuchuCtnMeisai } from '@/app/_lib/db/types/t_juchu_ctn_meisai-type';
 import { NyushukoDen } from '@/app/_lib/db/types/t-nyushuko-den-type';
 import { NyushukoFix } from '@/app/_lib/db/types/t-nyushuko-fix-type';
@@ -349,24 +353,19 @@ const syncCtnNyukoDenForHead = async (
   userNam: string,
   connection: PoolClient
 ) => {
-  // 出庫日取得
-  const { data: shukoDat, error: shukoDataError } = await selectJuchuKizaiNyushukoConfirmList({
-    juchu_head_id: shukoDetailData.juchuHeadId,
-    juchu_kizai_head_id: juchuKizaiHeadId,
-    nyushuko_shubetu_id: NYUSHUKO_SHUBETU_ID.shuko,
-  });
-  // 入庫日取得
-  const { data: nyukoDat, error: nyukoDataError } = await selectJuchuKizaiNyushukoConfirmList({
-    juchu_head_id: shukoDetailData.juchuHeadId,
-    juchu_kizai_head_id: juchuKizaiHeadId,
-    nyushuko_shubetu_id: NYUSHUKO_SHUBETU_ID.nyuko,
-  });
-  if (shukoDataError) {
-    throw new Error('[selectJuchuKizaiNyushukoConfirm] DBエラー:', { cause: shukoDataError });
-  }
-  if (nyukoDataError) {
-    throw new Error('[selectJuchuKizaiNyushukoConfirm] DBエラー:', { cause: nyukoDataError });
-  }
+  // 出庫日・入庫日（トランザクション内で読む）
+  const shukoDat = await selectJuchuKizaiNyushukoConfirmListTx(
+    shukoDetailData.juchuHeadId,
+    juchuKizaiHeadId,
+    NYUSHUKO_SHUBETU_ID.shuko,
+    connection
+  );
+  const nyukoDat = await selectJuchuKizaiNyushukoConfirmListTx(
+    shukoDetailData.juchuHeadId,
+    juchuKizaiHeadId,
+    NYUSHUKO_SHUBETU_ID.nyuko,
+    connection
+  );
 
   if (nyukoDat.length === 2) {
     const nyushukoDat = nyukoDat.find((d) => d.nyushuko_basho_id === shukoDetailData.nyushukoBashoId);
@@ -395,20 +394,18 @@ const syncCtnNyukoDenForHead = async (
       SAGYO_KBN_ID.shukoConfirmed,
       connection
     );
-    let otherShukoData: Awaited<ReturnType<typeof selectCtnNyushukoDetail>>['data'] = [];
-    if (departedBashoIds.includes(otherShukoDat.nyushuko_basho_id)) {
-      const { data, error: otherShukoDataError } = await selectCtnNyushukoDetail(
-        shukoDetailData.juchuHeadId,
-        juchuKizaiHeadId,
-        shukoDetailData.juchuKizaiHeadKbn,
-        otherShukoDat.nyushuko_basho_id,
-        otherShukoDat.nyushuko_dat,
-        shukoDetailData.sagyoKbnId
-      );
-
-      if (otherShukoDataError) throw otherShukoDataError;
-      otherShukoData = data;
-    }
+    // （同じヘッダーの出発は lockJuchuKizaiHeadsTx で順番に処理されるので、もう一方が同時に出発していても、その確定後に読める）
+    const otherShukoData = departedBashoIds.includes(otherShukoDat.nyushuko_basho_id)
+      ? await selectCtnNyushukoDetailTx(
+          shukoDetailData.juchuHeadId,
+          juchuKizaiHeadId,
+          shukoDetailData.juchuKizaiHeadKbn,
+          otherShukoDat.nyushuko_basho_id,
+          otherShukoDat.nyushuko_dat,
+          shukoDetailData.sagyoKbnId,
+          connection
+        )
+      : [];
 
     await upsNyukoDen(
       targetCtnData,
@@ -453,6 +450,14 @@ export const updShukoDetail = async (
 
   try {
     await connection.query('BEGIN');
+
+    // 0. 同じ受注機材ヘッダーの出発・出発解除・機材明細削除と同時に走らないよう、ヘッダーの行をロックする
+    //    （確認より前に取り、待ったときも確認は相手の確定後の状態でやり直す）
+    await lockJuchuKizaiHeadsTx(
+      shukoDetailData.juchuHeadId,
+      collectJuchuKizaiHeadIds(shukoDetailData, shukoDetailTableData),
+      connection
+    );
 
     // 1. 出発できるかを確かめ、出発するヘッダーと行を取り直す
     const { unfixedJuchuKizaiHeadIds, targetTableData } = await checkShukoDeparture(
@@ -671,6 +676,9 @@ export const delShukoFix = async (
 
   try {
     await connection.query('BEGIN');
+
+    // 同じ受注機材ヘッダーの出発・出発解除・機材明細削除と同時に走らないよう、ヘッダーの行をロックする
+    await lockJuchuKizaiHeadsTx(shukoDetailData.juchuHeadId, juchuKizaiHeadIds, connection);
 
     // ほかの人が先に出発解除していないか、トランザクション内で確定済みのヘッダーを取り直す
     const fixedJuchuKizaiHeadIds = await selectFixedJuchuKizaiHeadIdsTx(

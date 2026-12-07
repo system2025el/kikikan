@@ -251,6 +251,48 @@ export const selectKizaiHeadRangesForHonbanbi = async (juchuHeadId: number, conn
 };
 
 /**
+ * 受注機材ヘッダーの行をロックする（トランザクション内。COMMIT/ROLLBACK で解除）
+ * 出発・出発解除・受注画面の機材明細削除が、同じヘッダーで同時に走らないようにする
+ * （例：K と Y が同時に出発すると、どちらも相手を未出発と見て入庫伝票の予定数を上書きしてしまう）。
+ * - 複数のヘッダーは id の昇順でロックする（デッドロック防止。受注画面の保存も id の昇順で書く）
+ * - FOR NO KEY UPDATE にして、ヘッダーを参照する行の追加は止めない
+ * - 待つのは最大5秒。超えたら lock_timeout（SQLSTATE 55P03）の例外になる（出発・出発解除は toNyushukoFixErrorReason が locked に変える）
+ * - 待ち時間の上限はこの文だけに効かせ、後の処理には残さない
+ * @param juchuHeadId 受注ヘッダーid
+ * @param juchuKizaiHeadIds ロックする受注機材ヘッダーid
+ * @param connection
+ */
+export const lockJuchuKizaiHeadsTx = async (
+  juchuHeadId: number,
+  juchuKizaiHeadIds: number[],
+  connection: PoolClient
+) => {
+  const ids = [...new Set(juchuKizaiHeadIds)].sort((a, b) => a - b);
+  if (ids.length === 0) return;
+
+  const query = `
+    SELECT
+      juchu_kizai_head_id
+    FROM
+      ${SCHEMA}.t_juchu_kizai_head
+    WHERE
+      juchu_head_id = $1
+      AND juchu_kizai_head_id = ANY($2::int[])
+    ORDER BY
+      juchu_kizai_head_id
+    FOR NO KEY UPDATE
+  `;
+
+  try {
+    await connection.query(`SET LOCAL lock_timeout = '5s'`);
+    await connection.query(query, [juchuHeadId, ids]);
+    await connection.query(`SET LOCAL lock_timeout = DEFAULT`);
+  } catch (e) {
+    throw new Error('[lockJuchuKizaiHeadsTx] DBエラー:', { cause: e });
+  }
+};
+
+/**
  * 受注機材ヘッダーの本番日数のみ更新
  * 受注本番日テンプレートを展開し直した際に、金額算出用の本番日数を合わせるために使う。
  * @param juchuHeadId 受注ヘッダーid
