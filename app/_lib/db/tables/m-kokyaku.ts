@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { PoolClient } from 'pg';
+
 import { escapeOrLikeString } from '@/app/(main)/_lib/escape-string';
 import { CustomersMasterDialogValues } from '@/app/(main)/(masters)/customers-master/_lib/types';
 
@@ -24,6 +26,24 @@ export const selectKokyaku = async (kokyaku_id: number) => {
       .single();
   } catch (e) {
     throw new Error('[selectKokyaku] DBエラー:', { cause: e });
+  }
+};
+
+/**
+ * 顧客名が一致する顧客のidを取得する（見積の保存で、入力された顧客名から顧客idを引く）
+ * @param kokyakuNam 顧客名
+ * @param connection トランザクションの接続
+ * @returns 一致した顧客のid（無ければ空配列）
+ */
+export const selectKokyakuIdByNam = async (kokyakuNam: string | null | undefined, connection: PoolClient) => {
+  try {
+    const result = await connection.query<{ kokyaku_id: number }>(
+      `SELECT kokyaku_id FROM ${SCHEMA}.m_kokyaku WHERE kokyaku_nam = $1`,
+      [kokyakuNam]
+    );
+    return result.rows;
+  } catch (e) {
+    throw new Error('[selectKokyakuIdByNam] DBエラー:', { cause: e });
   }
 };
 

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 
 import pool from '@/app/_lib/db/postgres';
 import { SCHEMA } from '@/app/_lib/db/schema';
+import { selectKokyakuIdByNam } from '@/app/_lib/db/tables/m-kokyaku';
 import { insertQuotHead } from '@/app/_lib/db/tables/t-mitu-head';
 import { insertQuotMeisai } from '@/app/_lib/db/tables/t-mitu-meisai';
 import { insertQuotMeisaiHead } from '@/app/_lib/db/tables/t-mitu-meisai-head';
@@ -57,9 +58,7 @@ export const addQuot = async (data: QuotHeadValues): Promise<number | null> => {
     const newMituHeadId = await connection.query(`
        SELECT coalesce(max(mitu_head_id),109999) + 1 as newid FROM ${SCHEMA}.t_mitu_head WHERE mitu_head_id > 109999
       `);
-    const kokyakuId = await connection.query(
-      `SELECT kokyaku_id from ${SCHEMA}.m_kokyaku WHERE kokyaku_nam = '${data.kokyaku}'`
-    );
+    const kokyakuId = await selectKokyakuIdByNam(data.kokyaku, connection);
     // 見積ヘッド
     const quotHead: MituHead = {
       mitu_head_id: newMituHeadId.rows[0].newid,
@@ -67,7 +66,7 @@ export const addQuot = async (data: QuotHeadValues): Promise<number | null> => {
       mitu_sts: data.mituSts,
       mitu_dat: data.mituDat ? toJapanTimeString(data.mituDat) : null,
       mitu_head_nam: data.mituHeadNam,
-      kokyaku_id: kokyakuId.rows[0]?.kokyaku_id ?? null,
+      kokyaku_id: kokyakuId[0]?.kokyaku_id ?? null,
       kokyaku_nam: data.kokyaku,
       nyuryoku_user: data.nyuryokuUser,
       mitu_str_dat: data.mituRange.strt ? toJapanTimeString(data.mituRange.strt) : null,
