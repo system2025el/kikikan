@@ -23,6 +23,12 @@ export const generateMetadata = async (props: {
   searchParams: Promise<{ jkhId?: string }>;
 }): Promise<Metadata> => {
   const params = await props.params;
+  const titlePrefix = isJizenSagyoKbn(Number(params.skId)) ? '事前明細' : '出庫明細';
+  const description = '出庫明細ページです';
+  // getShukoDetail は権限が無いと例外を投げ、Page の「権限がありません」より先にエラーページになるので先に確かめる
+  const user = await getCurrentUser();
+  if (!user || !(user.permission.nyushuko & permission.nyushuko_ref)) return { title: titlePrefix, description };
+
   const { jkhId } = await props.searchParams;
   const product = await getShukoDetail(
     Number(params.jhId),
@@ -34,8 +40,8 @@ export const generateMetadata = async (props: {
   );
 
   return {
-    title: `${isJizenSagyoKbn(Number(params.skId)) ? '事前明細' : '出庫明細'} ${product?.koenNam ?? ''}`,
-    description: '出庫明細ページです',
+    title: `${titlePrefix} ${product?.koenNam ?? ''}`,
+    description,
   };
 };
 
