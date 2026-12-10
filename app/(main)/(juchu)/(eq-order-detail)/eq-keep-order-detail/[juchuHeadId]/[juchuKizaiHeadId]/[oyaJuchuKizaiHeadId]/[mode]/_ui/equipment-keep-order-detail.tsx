@@ -60,6 +60,7 @@ import {
   saveKeepJuchuKizai,
   saveNewKeepJuchuKizaiHead,
 } from '../_lib/funcs';
+import { detectKeepSaveChanges, KeepPlanChangedTarget, KeepSaveChanges } from '../_lib/save-changes';
 import {
   KeepJuchuContainerMeisaiValues,
   KeepJuchuKizaiHeadSchema,
@@ -416,7 +417,159 @@ export const EquipmentKeepOrderDetail = (props: {
   };
 
   /**
+   * 新規のキープ受注機材ヘッダーを保存し、保存したヘッダーの画面へ移る
+   * 親が出発済みでなくなっていたら保存せずに知らせる
+   * @param data キープ受注機材ヘッダーデータ
+   */
+  const saveNewHead = async (data: KeepJuchuKizaiHeadValues) => {
+    try {
+      const result = await saveNewKeepJuchuKizaiHead(data);
+      if (result.ok) {
+        router.replace(
+          `/eq-keep-order-detail/${data.juchuHeadId}/${result.juchuKizaiHeadId}/${data.oyaJuchuKizaiHeadId}/edit`
+        );
+      } else {
+        // 受注画面を開いた後に親が出発解除された
+        setIsLoading(false);
+        setAlertTitle('親の明細が出発済みではありません');
+        setAlertMessage('出発解除された可能性があります。受注画面を開き直してください');
+        setAlertOpen(true);
+      }
+    } catch (e) {
+      setIsLoading(false);
+      setSnackBarMessage('保存に失敗しました');
+      setSnackBarOpen(true);
+    }
+  };
+
+  /**
+   * 保存前の入力チェック（更新時のみ）
+   * キープしたコンテナがある所属のキープ入庫日時が無ければ、該当の欄を赤枠にし、見えるように開いてアラートを出す
+   * @param data キープ受注機材ヘッダーデータ
+   * @returns 保存してよければ true
+   */
+  const validateBeforeSave = (data: KeepJuchuKizaiHeadValues) => {
+    const kicsContainer = keepJuchuContainerMeisaiList.filter((d) => d.kicsKeepQty && !d.delFlag);
+    const yardContainer = keepJuchuContainerMeisaiList.filter((d) => d.yardKeepQty && !d.delFlag);
+
+    if ((kicsContainer.length > 0 && !data.kicsNyukoDat) || (yardContainer.length > 0 && !data.yardNyukoDat)) {
+      if (kicsContainer.length > 0 && !data.kicsNyukoDat) {
+        setError('kicsNyukoDat', {
+          type: 'manual',
+          message: '',
+        });
+      }
+      if (yardContainer.length > 0 && !data.yardNyukoDat) {
+        setError('yardNyukoDat', {
+          type: 'manual',
+          message: '',
+        });
+      }
+      // どの所属のキープ入庫日時が問題かは上の赤枠でしか伝わらないため、閉じていたら開いて見せる
+      setJuchuKizaiHeadExpanded(true);
+      setAlertTitle('入出庫日時が入力されていません');
+      setAlertMessage('入出庫日時を入力してください');
+      setAlertOpen(true);
+      return false;
+    }
+
+    return true;
+  };
+
+  /**
+   * 作業中確認
+   * 出庫日時の変更で実績が消える、または実績のある明細のキープ数を変えたときは、1つのダイアログで警告する
+   * @param data キープ受注機材ヘッダーデータ
+   * @param changes 何が変わったか
+   * @param planChangedTargets キープ数を変えた明細
+   * @returns 保存を続けてよければ true（確認が要らないときも true）。キャンセル・確認の失敗は false
+   */
+  const confirmWorking = async (
+    data: KeepJuchuKizaiHeadValues,
+    changes: KeepSaveChanges,
+    planChangedTargets: KeepPlanChangedTarget[]
+  ) => {
+    if (!changes.kicsShukoDat && !changes.yardShukoDat && planChangedTargets.length === 0) return true;
+
+    try {
+      const isWorking =
+        (changes.kicsShukoDat || changes.yardShukoDat) &&
+        (await checkShukoStatus(data.juchuHeadId, data.juchuKizaiHeadId));
+      const planChangedCount = await getPlanChangedResultCount(
+        data.juchuHeadId,
+        data.juchuKizaiHeadId,
+        planChangedTargets
+      );
+
+      if (isWorking || planChangedCount > 0) {
+        // ダイアログを表示し、ユーザーが「保存」か「キャンセル」を押すまでここで待機する
+        return await handleWorkingConfirmOpen(isWorking, planChangedCount);
+      }
+      return true;
+    } catch (e) {
+      setSnackBarMessage('作業確認に失敗しました');
+      setSnackBarOpen(true);
+      return false;
+    }
+  };
+
+  /**
+   * 保存後に、変わったものに応じて画面のデータを取り直す
+   * @param data 保存したキープ受注機材ヘッダー
+   * @param changes 何が変わったか
+   * @param updateShukoDate 保存後のキープ出庫日
+   * @param updateNyukoDate 保存後のキープ入庫日
+   */
+  const reloadAfterSave = async (
+    data: KeepJuchuKizaiHeadValues,
+    changes: KeepSaveChanges,
+    updateShukoDate: Date | null,
+    updateNyukoDate: Date
+  ) => {
+    if (changes.head) {
+      reset(data);
+      // 出庫日更新
+      setKeepShukoDate(updateShukoDate);
+      // 入庫日更新
+      setKeepNyukoDate(updateNyukoDate);
+    }
+
+    if (changes.meisai && changes.ctn) {
+      // 明細とコンテナの両方が変わったときは、1回の Server Action でまとめて取り直す
+      const { keepJuchuKizaiMeisaiData, keepJuchuContainerMeisaiData } = await getKeepJuchuKizaiDetailData(
+        data.juchuHeadId,
+        data.juchuKizaiHeadId,
+        data.oyaJuchuKizaiHeadId
+      );
+      setKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
+      setOriginKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
+      setOriginKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
+      setKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
+    } else if (changes.meisai) {
+      // 受注機材明細
+      const keepJuchuKizaiMeisaiData = await getKeepJuchuKizaiMeisai(
+        data.juchuHeadId,
+        data.juchuKizaiHeadId,
+        data.oyaJuchuKizaiHeadId
+      );
+      if (keepJuchuKizaiMeisaiData) {
+        setKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
+        setOriginKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
+      }
+    } else if (changes.ctn) {
+      const keepJuchuContainerMeisaiData = await getKeepJuchuContainerMeisai(
+        data.juchuHeadId,
+        data.juchuKizaiHeadId,
+        data.oyaJuchuKizaiHeadId
+      );
+      setOriginKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
+      setKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
+    }
+  };
+
+  /**
    * 保存ボタン押下時
+   * 前提の確認 → 入力チェック → 変更の判定 → 作業中確認 → 保存 → 画面の取り直し の順に行う
    * @param data 受注機材ヘッダーデータ
    * @returns
    */
@@ -425,16 +578,20 @@ export const EquipmentKeepOrderDetail = (props: {
     setIsProcessing(true);
     setIsLoading(true);
 
+    /** 保存せずに終える */
+    const cancelSave = () => {
+      setIsLoading(false);
+      setIsProcessing(false);
+    };
+
     try {
       const lockResult = await lock();
       if (!lockResult) {
-        setIsProcessing(false);
-        setIsLoading(false);
+        cancelSave();
         return;
       }
     } catch (e) {
-      setIsProcessing(false);
-      setIsLoading(false);
+      cancelSave();
       setSnackBarMessage('サーバー接続エラー');
       setSnackBarOpen(true);
       return;
@@ -452,188 +609,64 @@ export const EquipmentKeepOrderDetail = (props: {
     );
 
     if (!updateNyukoDate) {
-      setIsLoading(false);
-      setIsProcessing(false);
+      cancelSave();
       return;
     }
 
     // 新規
     if (data.juchuKizaiHeadId === 0) {
-      // 新規受注機材ヘッダー追加
-      try {
-        const result = await saveNewKeepJuchuKizaiHead(data);
-        if (result.ok) {
-          router.replace(
-            `/eq-keep-order-detail/${data.juchuHeadId}/${result.juchuKizaiHeadId}/${data.oyaJuchuKizaiHeadId}/edit`
-          );
-        } else {
-          // 受注画面を開いた後に親が出発解除された
-          setIsLoading(false);
-          setAlertTitle('親の明細が出発済みではありません');
-          setAlertMessage('出発解除された可能性があります。受注画面を開き直してください');
-          setAlertOpen(true);
-        }
-      } catch (e) {
-        setIsLoading(false);
-        setSnackBarMessage('保存に失敗しました');
-        setSnackBarOpen(true);
-      }
+      await saveNewHead(data);
+      setIsProcessing(false);
+      return;
+    }
 
-      // 更新
-    } else {
-      const kicsContainer = keepJuchuContainerMeisaiList.filter((d) => d.kicsKeepQty && !d.delFlag);
-      const yardContainer = keepJuchuContainerMeisaiList.filter((d) => d.yardKeepQty && !d.delFlag);
+    // 更新
+    if (!validateBeforeSave(data)) {
+      cancelSave();
+      return;
+    }
 
-      if ((kicsContainer.length > 0 && !data.kicsNyukoDat) || (yardContainer.length > 0 && !data.yardNyukoDat)) {
-        if (kicsContainer.length > 0 && !data.kicsNyukoDat) {
-          setError('kicsNyukoDat', {
-            type: 'manual',
-            message: '',
-          });
-        }
-        if (yardContainer.length > 0 && !data.yardNyukoDat) {
-          setError('yardNyukoDat', {
-            type: 'manual',
-            message: '',
-          });
-        }
-        // どの所属のキープ入庫日時が問題かは上の赤枠でしか伝わらないため、閉じていたら開いて見せる
-        setJuchuKizaiHeadExpanded(true);
-        setAlertTitle('入出庫日時が入力されていません');
-        setAlertMessage('入出庫日時を入力してください');
-        setAlertOpen(true);
-        setIsLoading(false);
-        setIsProcessing(false);
-        return;
-      }
+    const { changes, planChangedTargets } = detectKeepSaveChanges({
+      isDirty,
+      dirtyFields,
+      originMeisai: originKeepJuchuKizaiMeisaiList,
+      meisai: keepJuchuKizaiMeisaiList,
+      originCtn: originKeepJuchuContainerMeisaiList,
+      ctn: keepJuchuContainerMeisaiList,
+    });
 
-      // 更新判定
-      const checkJuchuKizaiHead = isDirty;
-      const checkKicsShukoDat = dirtyFields.kicsShukoDat ? true : false;
-      const checkKicsNyukoDat = dirtyFields.kicsNyukoDat ? true : false;
-      const checkYardShukoDat = dirtyFields.yardShukoDat ? true : false;
-      const checkYardNyukoDat = dirtyFields.yardNyukoDat ? true : false;
-      const checkJuchuKizaiMeisai =
-        JSON.stringify(originKeepJuchuKizaiMeisaiList) !==
-        JSON.stringify(keepJuchuKizaiMeisaiList.filter((data) => !data.delFlag));
-      const checkJuchuContainerMeisai =
-        JSON.stringify(originKeepJuchuContainerMeisaiList) !==
-        JSON.stringify(keepJuchuContainerMeisaiList.filter((data) => !data.delFlag));
+    if (!(await confirmWorking(data, changes, planChangedTargets))) {
+      cancelSave();
+      return;
+    }
 
-      // キープ数を変えた明細（保存済みで出庫場所を変えていない明細のみ。出庫場所を変えた明細は元の伝票・実績を削除して作り直す）
-      // 出庫の伝票の予定数はキープ数なので、実績があれば出庫明細の数量が変わる（数量変更）ので警告する
-      const originKeepMeisaiMap = new Map(
-        originKeepJuchuKizaiMeisaiList.map((d) => [`${d.juchuKizaiMeisaiId}_${d.kizaiId}`, d])
+    try {
+      await saveKeepJuchuKizai(
+        changes,
+        data,
+        originKeepJuchuKizaiMeisaiList,
+        keepJuchuKizaiMeisaiList,
+        keepJuchuContainerMeisaiList
       );
-      const planChangedTargets = keepJuchuKizaiMeisaiList.flatMap((d) => {
-        const origin =
-          d.saveFlag && !d.delFlag ? originKeepMeisaiMap.get(`${d.juchuKizaiMeisaiId}_${d.kizaiId}`) : undefined;
-        return origin && origin.shozokuId === d.shozokuId && origin.keepQty !== d.keepQty
-          ? [{ juchuKizaiMeisaiId: d.juchuKizaiMeisaiId, kizaiId: d.kizaiId, shozokuId: d.shozokuId, jizen: false }]
-          : [];
-      });
+    } catch (e) {
+      setIsLoading(false);
+      setSnackBarMessage('保存に失敗しました');
+      setSnackBarOpen(true);
+      setIsProcessing(false);
+      return;
+    }
 
-      // 出庫日時の変更、または実績のある明細のキープ数の変更があれば作業中チェック（1つのダイアログで警告する）
-      if (checkKicsShukoDat || checkYardShukoDat || planChangedTargets.length > 0) {
-        try {
-          const isWorking =
-            (checkKicsShukoDat || checkYardShukoDat) &&
-            (await checkShukoStatus(data.juchuHeadId, data.juchuKizaiHeadId));
-          const planChangedCount = await getPlanChangedResultCount(
-            data.juchuHeadId,
-            data.juchuKizaiHeadId,
-            planChangedTargets
-          );
-
-          if (isWorking || planChangedCount > 0) {
-            // ダイアログを表示し、ユーザーが「保存」か「キャンセル」を押すまでここで待機する
-            const isConfirmed = await handleWorkingConfirmOpen(isWorking, planChangedCount);
-
-            if (!isConfirmed) {
-              setIsLoading(false);
-              setIsProcessing(false);
-              return;
-            }
-          }
-        } catch (e) {
-          setIsLoading(false);
-          setIsProcessing(false);
-          setSnackBarMessage('作業確認に失敗しました');
-          setSnackBarOpen(true);
-          return;
-        }
-      }
-
-      try {
-        await saveKeepJuchuKizai(
-          checkJuchuKizaiHead,
-          checkKicsShukoDat,
-          checkKicsNyukoDat,
-          checkYardShukoDat,
-          checkYardNyukoDat,
-          checkJuchuKizaiMeisai,
-          checkJuchuContainerMeisai,
-          data,
-          originKeepJuchuKizaiMeisaiList,
-          keepJuchuKizaiMeisaiList,
-          keepJuchuContainerMeisaiList
-        );
-
-        // 画面情報更新
-        if (checkJuchuKizaiHead) {
-          reset(data);
-          // 出庫日更新
-          setKeepShukoDate(updateShukoDate);
-          // 入庫日更新
-          setKeepNyukoDate(updateNyukoDate);
-        }
-
-        try {
-          if (checkJuchuKizaiMeisai && checkJuchuContainerMeisai) {
-            // 明細とコンテナの両方が変わったときは、1回の Server Action でまとめて取り直す
-            const { keepJuchuKizaiMeisaiData, keepJuchuContainerMeisaiData } = await getKeepJuchuKizaiDetailData(
-              data.juchuHeadId,
-              data.juchuKizaiHeadId,
-              data.oyaJuchuKizaiHeadId
-            );
-            setKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
-            setOriginKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
-            setOriginKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
-            setKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
-          } else if (checkJuchuKizaiMeisai) {
-            // 受注機材明細
-            const keepJuchuKizaiMeisaiData = await getKeepJuchuKizaiMeisai(
-              data.juchuHeadId,
-              data.juchuKizaiHeadId,
-              data.oyaJuchuKizaiHeadId
-            );
-            if (keepJuchuKizaiMeisaiData) {
-              setKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
-              setOriginKeepJuchuKizaiMeisaiList(keepJuchuKizaiMeisaiData);
-            }
-          } else if (checkJuchuContainerMeisai) {
-            const keepJuchuContainerMeisaiData = await getKeepJuchuContainerMeisai(
-              data.juchuHeadId,
-              data.juchuKizaiHeadId,
-              data.oyaJuchuKizaiHeadId
-            );
-            setOriginKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
-            setKeepJuchuContainerMeisaiList(keepJuchuContainerMeisaiData ?? []);
-          }
-          setOtherDirty(false);
-          setIsLoading(false);
-          setSnackBarMessage('保存しました');
-          setSnackBarOpen(true);
-        } catch (e) {
-          setIsLoading(false);
-          setSnackBarMessage('データの再取得に失敗しました');
-          setSnackBarOpen(true);
-        }
-      } catch (e) {
-        setIsLoading(false);
-        setSnackBarMessage('保存に失敗しました');
-        setSnackBarOpen(true);
-      }
+    // 画面情報更新
+    try {
+      await reloadAfterSave(data, changes, updateShukoDate, updateNyukoDate);
+      setOtherDirty(false);
+      setIsLoading(false);
+      setSnackBarMessage('保存しました');
+      setSnackBarOpen(true);
+    } catch (e) {
+      setIsLoading(false);
+      setSnackBarMessage('データの再取得に失敗しました');
+      setSnackBarOpen(true);
     }
     setIsProcessing(false);
   };
