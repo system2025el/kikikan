@@ -107,6 +107,13 @@ import {
   withJizen,
 } from '../_lib/jizen';
 import { detectSaveChanges, needsWorkingCheck, SaveChanges, WorkingCheckTargets } from '../_lib/save-changes';
+import {
+  buildNewHeadIdoList,
+  getRemainAfterSeparation,
+  getSeparationWarningTargets,
+  subtractSeparatedIdo,
+  subtractSeparatedMeisai,
+} from '../_lib/separation';
 import { toEqStockList } from '../_lib/stock-list';
 import {
   IdoJuchuKizaiMeisaiValues,
@@ -2148,44 +2155,11 @@ const EquipmentOrderDetail = (props: {
       }
     }
 
-    // ユーザー名
-    const userNam = user.name;
-
     // 受注機材ヘッダー
     const newJuchuKizaiHead = { ...getValues(), headNam: headNam };
 
-    // 機材id
-    const ids = [...new Set(selectEq.map((d) => d.kizaiId))];
     // 選択された機材に対する移動データ
-    const selectIdoList = idoJuchuKizaiMeisaiList
-      .filter((d) => ids.includes(d.kizaiId) && !d.delFlag && d.sagyoDenDat)
-      .map((d) => ({ ...d, planKizaiQty: 0, planYobiQty: 0, planQty: 0 }));
-
-    const sum = selectEq
-      .filter((d) => !d.delFlag)
-      .reduce((acc, current) => {
-        const key = current.kizaiId;
-        const currentTotals = acc.get(key) ?? { planKizaiQty: 0, planYobiQty: 0, planQty: 0 };
-        currentTotals.planKizaiQty += current.planKizaiQty;
-        currentTotals.planYobiQty += current.planYobiQty;
-        currentTotals.planQty += current.planQty;
-
-        acc.set(key, currentTotals);
-
-        return acc;
-      }, new Map<number, { planKizaiQty: number; planYobiQty: number; planQty: number }>());
-
-    // 移動データの数値更新
-    const idoList = selectIdoList.map((d) =>
-      sum.get(d.kizaiId)
-        ? {
-            ...d,
-            planKizaiQty: sum.get(d.kizaiId)!.planKizaiQty,
-            planYobiQty: sum.get(d.kizaiId)!.planYobiQty,
-            planQty: sum.get(d.kizaiId)!.planQty,
-          }
-        : { ...d, delFlag: true }
-    );
+    const { newIdoList: idoList } = buildNewHeadIdoList(selectEq, idoJuchuKizaiMeisaiList);
 
     // コピー処理
     const newJuchuKizaiHeadId = await juchuMeisaiCopy(
@@ -2270,55 +2244,10 @@ const EquipmentOrderDetail = (props: {
       return;
     }
 
-    // 分離する機材に出庫の実績・補正数があれば、分離前に警告する
-    // 一部の分離は分離元の予定数が減り（出庫明細に数量変更として出る）、全数の分離は分離元の伝票・実績が削除される
-    try {
-      const separateRows = selectEq
-        .filter((eq) => eq.planKizaiQty !== 0 || eq.planYobiQty !== 0)
-        .flatMap((eq) => {
-          const moto = juchuKizaiMeisaiList.find((d) => d.dspOrdNum === eq.dspOrdNum);
-          return moto ? [{ eq, moto, remainQty: moto.planQty - eq.planQty }] : [];
-        });
-      // 全数の分離：分離元の伝票（全作業区分・全場所）と実績がまとめて削除されるので、場所を問わず数える
-      const allTargets = separateRows
-        .filter((r) => r.moto.planKizaiQty - r.eq.planKizaiQty === 0 && r.moto.planYobiQty - r.eq.planYobiQty === 0)
-        .map((r) => r.eq);
-      // 一部の分離：予定数が変わるのは今の出庫場所の本番の伝票と、事前数を合計数まで下げる場合の事前の伝票だけ
-      const partialTargets = separateRows
-        .filter((r) => !allTargets.includes(r.eq))
-        .flatMap(({ moto, remainQty }) => {
-          const target = {
-            juchuKizaiMeisaiId: moto.juchuKizaiMeisaiId,
-            kizaiId: moto.kizaiId,
-            shozokuId: moto.shozokuId,
-          };
-          return [
-            { ...target, jizen: false },
-            ...(moto.jizenDat && (moto.jizenQty ?? 0) > remainQty ? [{ ...target, jizen: true }] : []),
-          ];
-        });
-      const [partialCount, allCount] = await Promise.all([
-        getPlanChangedResultCount(juchuHeadData.juchuHeadId, getValues('juchuKizaiHeadId'), partialTargets),
-        getShukoResultKizaiCount(allTargets),
-      ]);
-
-      if (partialCount > 0 || allCount > 0) {
-        // ダイアログを表示し、ユーザーが「分離」か「戻る」を押すまでここで待機する
-        const isConfirmed = await handleSeparationConfirmOpen(partialCount, allCount);
-        if (!isConfirmed) {
-          setIsProcessing(false);
-          return;
-        }
-      }
-    } catch (e) {
+    if (!(await confirmSeparationWorking(selectEq))) {
       setIsProcessing(false);
-      setSnackBarMessage('作業確認に失敗しました');
-      setSnackBarOpen(true);
       return;
     }
-
-    // ユーザー名
-    const userNam = user.name;
 
     // 受注機材ヘッダー（分離先）
     // 分離先は分離する明細のみを持つため、その合計から割引金額（確定）を再計算する
@@ -2328,86 +2257,16 @@ const EquipmentOrderDetail = (props: {
       nebikiAmt: calcNebikiAmt(selectEq, getValues('juchuHonbanbiQty'), getValues('nebikiRat')),
     };
 
-    // 機材id
-    const ids = [...new Set(selectEq.map((d) => d.kizaiId))];
-    // 移動対象機材
-    const idoData = idoJuchuKizaiMeisaiList.filter((d) => ids.includes(d.kizaiId) && !d.delFlag && d.sagyoDenDat);
-    // 選択された機材に対する移動データ
-    const selectIdoList = idoData
-      .filter((d) => ids.includes(d.kizaiId))
-      .map((d) => ({ ...d, planKizaiQty: 0, planYobiQty: 0, planQty: 0 }));
-
-    const sum = selectEq
-      .filter((d) => !d.delFlag)
-      .reduce((acc, current) => {
-        const key = current.kizaiId;
-        const currentTotals = acc.get(key) ?? { planKizaiQty: 0, planYobiQty: 0, planQty: 0 };
-        currentTotals.planKizaiQty += current.planKizaiQty;
-        currentTotals.planYobiQty += current.planYobiQty;
-        currentTotals.planQty += current.planQty;
-
-        acc.set(key, currentTotals);
-
-        return acc;
-      }, new Map<number, { planKizaiQty: number; planYobiQty: number; planQty: number }>());
-
-    // 移動データの数値更新
-    const idoList = selectIdoList.map((d) =>
-      sum.get(d.kizaiId)
-        ? {
-            ...d,
-            planKizaiQty: sum.get(d.kizaiId)!.planKizaiQty,
-            planYobiQty: sum.get(d.kizaiId)!.planYobiQty,
-            planQty: sum.get(d.kizaiId)!.planQty,
-          }
-        : { ...d, delFlag: true }
-    );
-
-    // 元データ更新
-    const updateJuchuKizaiMeisaiList = juchuKizaiMeisaiList.map((data) => {
-      const eq = selectEq.find((d) => d.dspOrdNum === data.dspOrdNum);
-      if (!eq) return data;
-
-      const planKizaiQty = data.planKizaiQty - eq.planKizaiQty;
-      const planYobiQty = data.planYobiQty - eq.planYobiQty;
-
-      return {
-        ...data,
-        planKizaiQty,
-        planYobiQty,
-        planQty: data.planQty - eq.planQty,
-        // 受注数、予備数が両方0になった場合は削除
-        delFlag: planKizaiQty === 0 && planYobiQty === 0,
-      };
-    });
-
+    // 分離先に付ける移動明細と、分離後の分離元の明細・移動明細
+    const { idoData, newIdoList } = buildNewHeadIdoList(selectEq, idoJuchuKizaiMeisaiList);
+    const motoMeisaiList = subtractSeparatedMeisai(juchuKizaiMeisaiList, selectEq);
+    const motoIdoList = subtractSeparatedIdo(idoData, newIdoList);
     // コンテナは出庫明細で管理するため分離の対象にしない（分離元のコンテナはそのまま残す）
-    const updateJuchuContainerMeisaiList = juchuContainerMeisaiList;
-
-    const updateIdoJuchuKizaiMeisaiList = idoData.map((data) => {
-      const ido = idoList.find((d) => d.kizaiId === data.kizaiId);
-      if (!ido) return data;
-
-      const planKizaiQty = data.planKizaiQty - ido.planKizaiQty;
-      const planYobiQty = data.planYobiQty - ido.planYobiQty;
-
-      return {
-        ...data,
-        planKizaiQty,
-        planYobiQty,
-        planQty: data.planQty - ido.planQty,
-        // 受注数、予備数が両方0になった場合は削除
-        delFlag: planKizaiQty === 0 && planYobiQty === 0,
-      };
-    });
+    const motoCtnList = juchuContainerMeisaiList;
 
     // 受注機材ヘッダー（分離元）
     // 分離元は残った明細の合計から割引金額（確定）を再計算する
-    const motoNebikiAmt = calcNebikiAmt(
-      updateJuchuKizaiMeisaiList,
-      getValues('juchuHonbanbiQty'),
-      getValues('nebikiRat')
-    );
+    const motoNebikiAmt = calcNebikiAmt(motoMeisaiList, getValues('juchuHonbanbiQty'), getValues('nebikiRat'));
     const motoJuchuKizaiHead = { ...getValues(), nebikiAmt: motoNebikiAmt };
 
     // 分離処理
@@ -2419,52 +2278,15 @@ const EquipmentOrderDetail = (props: {
       dateRange,
       selectEq,
       selectCtn,
-      idoList,
-      updateJuchuKizaiMeisaiList,
-      updateJuchuContainerMeisaiList,
-      updateIdoJuchuKizaiMeisaiList,
+      newIdoList,
+      motoMeisaiList,
+      motoCtnList,
+      motoIdoList,
       juchuHonbanbiList
     );
 
     if (newJuchuKizaiHeadId) {
-      // 削除された明細を除いた状態に更新
-      // 準備数が分離後の合計数を超えた明細は、サーバー側で合計数まで下げているので画面も合わせる
-      const beforeRemainList = updateJuchuKizaiMeisaiList.filter((data) => !data.delFlag);
-      const remainJuchuKizaiMeisaiList = beforeRemainList.map((data) =>
-        data.jizenDat && (data.jizenQty ?? 0) > data.planQty ? { ...data, jizenQty: data.planQty } : data
-      );
-      // 分離対象外の移動明細を残したまま、分離対象の移動明細のみ差し替える
-      const updateIdoMap = new Map(updateIdoJuchuKizaiMeisaiList.map((data) => [data.kizaiId, data]));
-      const remainIdoJuchuKizaiMeisaiList = idoJuchuKizaiMeisaiList
-        .map((data) => updateIdoMap.get(data.kizaiId) ?? data)
-        .filter((data) => !data.delFlag);
-      // 在庫テーブルは表示中の機材明細と同じ並びのため、削除された明細のindexを除く
-      let visibleIndex = 0;
-      const deleteStockIndexes: number[] = [];
-      juchuKizaiMeisaiList.forEach((data, i) => {
-        if (data.delFlag) return;
-        if (updateJuchuKizaiMeisaiList[i].delFlag) {
-          deleteStockIndexes.push(visibleIndex);
-        }
-        visibleIndex++;
-      });
-
-      // 分離元の内容はサーバー側で保存済みのため、再計算した割引金額（確定）を新しい基準として反映する
-      nebikiSyncedRef.current = false;
-      reset(motoJuchuKizaiHead);
-
-      setOriginJuchuKizaiMeisaiList(remainJuchuKizaiMeisaiList);
-      setJuchuKizaiMeisaiList(remainJuchuKizaiMeisaiList);
-      setOriginJuchuContainerMeisaiList(updateJuchuContainerMeisaiList);
-      setJuchuContainerMeisaiList(updateJuchuContainerMeisaiList);
-      setOriginIdoJuchuKizaiMeisaiList(remainIdoJuchuKizaiMeisaiList);
-      setIdoJuchuKizaiMeisaiList(remainIdoJuchuKizaiMeisaiList);
-      if (deleteStockIndexes.length > 0) {
-        setOriginEqStockList((prev) => prev.filter((_, index) => !deleteStockIndexes.includes(index)));
-        setEqStockList((prev) => prev.filter((_, index) => !deleteStockIndexes.includes(index)));
-      }
-      // 準備数を下げた分、準備日〜出庫日の前日の在庫を戻す
-      applyJizenStockDiff(remainJuchuKizaiMeisaiList, beforeRemainList, true);
+      applySeparatedMoto(motoJuchuKizaiHead, motoMeisaiList, motoCtnList, motoIdoList);
 
       setSeparationDialogOpen(false);
       setSnackBarMessage('分離しました');
@@ -2475,6 +2297,71 @@ const EquipmentOrderDetail = (props: {
       setSnackBarOpen(true);
     }
     setIsProcessing(false);
+  };
+
+  /**
+   * 分離前の確認
+   * 分離する機材に出庫の実績・補正数があれば、分離前に警告する
+   * 一部の分離は分離元の予定数が減り（出庫明細に数量変更として出る）、全数の分離は分離元の伝票・実績が削除される
+   * @param selectEq 分離する機材（分離する数量）
+   * @returns 分離を続けてよければ true（警告が要らないときも true）。戻る・確認の失敗は false
+   */
+  const confirmSeparationWorking = async (selectEq: JuchuKizaiMeisaiValues[]) => {
+    try {
+      const { partialTargets, allTargets } = getSeparationWarningTargets(selectEq, juchuKizaiMeisaiList);
+      const [partialCount, allCount] = await Promise.all([
+        getPlanChangedResultCount(juchuHeadData.juchuHeadId, getValues('juchuKizaiHeadId'), partialTargets),
+        getShukoResultKizaiCount(allTargets),
+      ]);
+
+      if (partialCount > 0 || allCount > 0) {
+        // ダイアログを表示し、ユーザーが「分離」か「戻る」を押すまでここで待機する
+        return await handleSeparationConfirmOpen(partialCount, allCount);
+      }
+      return true;
+    } catch (e) {
+      setSnackBarMessage('作業確認に失敗しました');
+      setSnackBarOpen(true);
+      return false;
+    }
+  };
+
+  /**
+   * 分離が済んだ分離元の内容を画面の基準にする（フォーム・明細・コンテナ・移動明細・在庫テーブル）
+   * @param motoJuchuKizaiHead 分離元の受注機材ヘッダー（割引金額は再計算したもの）
+   * @param motoMeisaiList 分離後の分離元の明細
+   * @param motoCtnList 分離元のコンテナ
+   * @param motoIdoList 分離後の分離元の移動明細
+   */
+  const applySeparatedMoto = (
+    motoJuchuKizaiHead: JuchuKizaiHeadValues,
+    motoMeisaiList: JuchuKizaiMeisaiValues[],
+    motoCtnList: JuchuContainerMeisaiValues[],
+    motoIdoList: IdoJuchuKizaiMeisaiValues[]
+  ) => {
+    const { beforeRemainMeisai, remainMeisai, remainIdo, deleteStockIndexes } = getRemainAfterSeparation(
+      juchuKizaiMeisaiList,
+      motoMeisaiList,
+      idoJuchuKizaiMeisaiList,
+      motoIdoList
+    );
+
+    // 分離元の内容はサーバー側で保存済みのため、再計算した割引金額（確定）を新しい基準として反映する
+    nebikiSyncedRef.current = false;
+    reset(motoJuchuKizaiHead);
+
+    setOriginJuchuKizaiMeisaiList(remainMeisai);
+    setJuchuKizaiMeisaiList(remainMeisai);
+    setOriginJuchuContainerMeisaiList(motoCtnList);
+    setJuchuContainerMeisaiList(motoCtnList);
+    setOriginIdoJuchuKizaiMeisaiList(remainIdo);
+    setIdoJuchuKizaiMeisaiList(remainIdo);
+    if (deleteStockIndexes.length > 0) {
+      setOriginEqStockList((prev) => prev.filter((_, index) => !deleteStockIndexes.includes(index)));
+      setEqStockList((prev) => prev.filter((_, index) => !deleteStockIndexes.includes(index)));
+    }
+    // 準備数を下げた分、準備日〜出庫日の前日の在庫を戻す
+    applyJizenStockDiff(remainMeisai, beforeRemainMeisai, true);
   };
 
   // 並び替えダイアログ開

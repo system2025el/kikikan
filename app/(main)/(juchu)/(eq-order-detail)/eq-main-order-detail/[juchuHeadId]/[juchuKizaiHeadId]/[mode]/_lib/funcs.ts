@@ -450,122 +450,6 @@ const delJuchuKizaiMeisai = async (juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[
   }
 };
 
-// 【保留・2026-11-17】コピー・分離のコンテナ処理（コメントアウト中）からしか使わないため、一緒にコメントアウトしている。
-// /**
-//  * 受注コンテナ明細新規追加
-//  * @param juchuContainerMeisaiData 受注コンテナ明細データ
-//  * @param userNam ユーザー名
-//  * @returns
-//  */
-// const addJuchuContainerMeisai = async (
-//   juchuContainerMeisaiData: JuchuContainerMeisaiValues[],
-//   userNam: string,
-//   connection: PoolClient
-// ) => {
-//   const newKicsData: JuchuCtnMeisai[] = juchuContainerMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     kizai_id: d.kizaiId,
-//     plan_kizai_qty: d.planKicsKizaiQty,
-//     shozoku_id: 1,
-//     mem: d.mem,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   const newYardData: JuchuCtnMeisai[] = juchuContainerMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     kizai_id: d.kizaiId,
-//     plan_kizai_qty: d.planYardKizaiQty,
-//     shozoku_id: 2,
-//     mem: d.mem,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   const mergeData = [...newKicsData, ...newYardData];
-//
-//   try {
-//     await insertJuchuContainerMeisai(mergeData, connection);
-//   } catch (e) {
-//     if (e instanceof Error) {
-//       console.error(`[ERROR] ${e.message}`);
-//       if (e.cause) {
-//         console.error(`[CAUSE]`, e.cause);
-//       }
-//     } else {
-//       console.error(e);
-//     }
-//     throw e;
-//   }
-// };
-
-// 【保留・2026-11-17】コピー・分離のコンテナ処理（コメントアウト中）からしか使わないため、一緒にコメントアウトしている。
-// /**
-//  * 受注コンテナ明細更新
-//  * @param juchuContainerMeisaiData 受注コンテナ明細データ
-//  * @param userNam ユーザー名
-//  * @returns
-//  */
-// const updJuchuContainerMeisai = async (
-//   juchuContainerMeisaiData: JuchuContainerMeisaiValues[],
-//   userNam: string,
-//   connection: PoolClient
-// ) => {
-//   const updateKicsData: JuchuCtnMeisai[] = juchuContainerMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     kizai_id: d.kizaiId,
-//     plan_kizai_qty: d.planKicsKizaiQty,
-//     shozoku_id: 1,
-//     mem: d.mem,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     upd_dat: new Date().toISOString(),
-//     upd_user: userNam,
-//   }));
-//
-//   const updateYardData: JuchuCtnMeisai[] = juchuContainerMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     kizai_id: d.kizaiId,
-//     plan_kizai_qty: d.planYardKizaiQty,
-//     shozoku_id: 2,
-//     mem: d.mem,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     upd_dat: new Date().toISOString(),
-//     upd_user: userNam,
-//   }));
-//
-//   const mergeData = [...updateKicsData, ...updateYardData];
-//
-//   try {
-//     for (const data of mergeData) {
-//       await updateJuchuContainerMeisai(data, connection);
-//     }
-//   } catch (e) {
-//     if (e instanceof Error) {
-//       console.error(`[ERROR] ${e.message}`);
-//       if (e.cause) {
-//         console.error(`[CAUSE]`, e.cause);
-//       }
-//     } else {
-//       console.error(e);
-//     }
-//     throw e;
-//   }
-// };
-
 /**
  * 出庫伝票新規追加
  * @param juchuKizaiHeadData 受注機材ヘッダーデータ
@@ -1045,227 +929,6 @@ const syncJizen = async (
   }
 };
 
-// 【保留・2026-11-17】コピー・分離のコンテナ処理（コメントアウト中）からしか使わないため、一緒にコメントアウトしている。
-// /**
-//  * コンテナ出庫伝票新規追加
-//  * @param juchuCtnMeisaiData 受注コンテナ明細データ
-//  * @param shukoDat 出庫日
-//  * @param sagyoId 作業id
-//  * @param userNam ユーザー名
-//  * @param connection
-//  * @returns
-//  */
-// const addCtnShukoDen = async (
-//   juchuCtnMeisaiData: JuchuContainerMeisaiValues[],
-//   shukoDat: Date,
-//   sagyoId: number,
-//   userNam: string,
-//   connection: PoolClient
-// ) => {
-//   const newCtnShukoStandbyData: NyushukoDen[] = juchuCtnMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     sagyo_kbn_id: SAGYO_KBN_ID.shukoPicking,
-//     sagyo_den_dat: shukoDat.toISOString(),
-//     sagyo_id: sagyoId,
-//     kizai_id: d.kizaiId,
-//     plan_qty: sagyoId === BASHO_ID.kics ? d.planKicsKizaiQty : d.planYardKizaiQty,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   const newCtnShukoCheckData: NyushukoDen[] = juchuCtnMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     sagyo_kbn_id: SAGYO_KBN_ID.shukoConfirmation,
-//     sagyo_den_dat: shukoDat.toISOString(),
-//     sagyo_id: sagyoId,
-//     kizai_id: d.kizaiId,
-//     plan_qty: sagyoId === BASHO_ID.kics ? d.planKicsKizaiQty : d.planYardKizaiQty,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   const mergeData = [...newCtnShukoStandbyData, ...newCtnShukoCheckData];
-//
-//   try {
-//     await insertNyushukoDen(mergeData, connection);
-//   } catch (e) {
-//     if (e instanceof Error) {
-//       console.error(`[ERROR] ${e.message}`);
-//       if (e.cause) {
-//         console.error(`[CAUSE]`, e.cause);
-//       }
-//     } else {
-//       console.error(e);
-//     }
-//     throw e;
-//   }
-// };
-
-// 【保留・2026-11-17】コピー・分離のコンテナ処理（コメントアウト中）からしか使わないため、一緒にコメントアウトしている。
-// /**
-//  * コンテナ入庫伝票新規追加
-//  * @param juchuCtnMeisaiData 受注コンテナ明細データ
-//  * @param nyukoDat 入庫日
-//  * @param sagyoId 作業id
-//  * @param userNam ユーザー名
-//  * @param connection
-//  * @returns
-//  */
-// const addCtnNyukoDen = async (
-//   juchuCtnMeisaiData: JuchuContainerMeisaiValues[],
-//   nyukoDat: Date,
-//   sagyoId: number,
-//   planQtyId: number,
-//   userNam: string,
-//   connection: PoolClient
-// ) => {
-//   const newCtnNyukoData: NyushukoDen[] = juchuCtnMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     sagyo_kbn_id: SAGYO_KBN_ID.nyukoCount,
-//     sagyo_den_dat: nyukoDat.toISOString(),
-//     sagyo_id: sagyoId,
-//     kizai_id: d.kizaiId,
-//     plan_qty:
-//       planQtyId === BASHO_ID.kics ? d.planKicsKizaiQty : planQtyId === BASHO_ID.yard ? d.planYardKizaiQty : d.planQty,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   try {
-//     await insertNyushukoDen(newCtnNyukoData, connection);
-//   } catch (e) {
-//     if (e instanceof Error) {
-//       console.error(`[ERROR] ${e.message}`);
-//       if (e.cause) {
-//         console.error(`[CAUSE]`, e.cause);
-//       }
-//     } else {
-//       console.error(e);
-//     }
-//     throw e;
-//   }
-// };
-
-// 【保留・2026-11-17】コピー・分離のコンテナ処理（コメントアウト中）からしか使わないため、一緒にコメントアウトしている。
-// /**
-//  * コンテナ出庫伝票更新
-//  * @param juchuCtnMeisaiData
-//  * @param shukoDat
-//  * @param sagyoId
-//  * @param userNam
-//  * @param connection
-//  * @returns
-//  */
-// const updCtnShukoDen = async (
-//   juchuCtnMeisaiData: JuchuContainerMeisaiValues[],
-//   shukoDat: Date,
-//   sagyoId: number,
-//   userNam: string,
-//   connection: PoolClient
-// ) => {
-//   const updCtnShukoStandbyData: NyushukoDen[] = juchuCtnMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     sagyo_kbn_id: SAGYO_KBN_ID.shukoPicking,
-//     sagyo_den_dat: shukoDat.toISOString(),
-//     sagyo_id: sagyoId,
-//     kizai_id: d.kizaiId,
-//     plan_qty: sagyoId === BASHO_ID.kics ? d.planKicsKizaiQty : d.planYardKizaiQty,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   const updCtnShukoCheckData: NyushukoDen[] = juchuCtnMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     sagyo_kbn_id: SAGYO_KBN_ID.shukoConfirmation,
-//     sagyo_den_dat: shukoDat.toISOString(),
-//     sagyo_id: sagyoId,
-//     kizai_id: d.kizaiId,
-//     plan_qty: sagyoId === BASHO_ID.kics ? d.planKicsKizaiQty : d.planYardKizaiQty,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   const mergeData = [...updCtnShukoStandbyData, ...updCtnShukoCheckData];
-//
-//   try {
-//     for (const data of mergeData) {
-//       await updateNyushukoDen(data, connection);
-//     }
-//   } catch (e) {
-//     if (e instanceof Error) {
-//       console.error(`[ERROR] ${e.message}`);
-//       if (e.cause) {
-//         console.error(`[CAUSE]`, e.cause);
-//       }
-//     } else {
-//       console.error(e);
-//     }
-//     throw e;
-//   }
-// };
-
-// 【保留・2026-11-17】コピー・分離のコンテナ処理（コメントアウト中）からしか使わないため、一緒にコメントアウトしている。
-// const updCtnNyukoDen = async (
-//   juchuCtnMeisaiData: JuchuContainerMeisaiValues[],
-//   nyukoDat: Date,
-//   sagyoId: number,
-//   planQtyId: number,
-//   userNam: string,
-//   connection: PoolClient
-// ) => {
-//   const updCtnNyukoData: NyushukoDen[] = juchuCtnMeisaiData.map((d) => ({
-//     juchu_head_id: d.juchuHeadId,
-//     juchu_kizai_head_id: d.juchuKizaiHeadId,
-//     juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-//     sagyo_kbn_id: SAGYO_KBN_ID.nyukoCount,
-//     sagyo_den_dat: nyukoDat.toISOString(),
-//     sagyo_id: sagyoId,
-//     kizai_id: d.kizaiId,
-//     plan_qty:
-//       planQtyId === BASHO_ID.kics ? d.planKicsKizaiQty : planQtyId === BASHO_ID.yard ? d.planYardKizaiQty : d.planQty,
-//     dsp_ord_num: d.dspOrdNum,
-//     indent_num: d.indentNum,
-//     add_dat: new Date().toISOString(),
-//     add_user: userNam,
-//   }));
-//
-//   try {
-//     for (const data of updCtnNyukoData) {
-//       await updateNyushukoDen(data, connection);
-//     }
-//   } catch (e) {
-//     if (e instanceof Error) {
-//       console.error(`[ERROR] ${e.message}`);
-//       if (e.cause) {
-//         console.error(`[CAUSE]`, e.cause);
-//       }
-//     } else {
-//       console.error(e);
-//     }
-//     throw e;
-//   }
-// };
-
 /**
  * コンテナ入庫伝票追加更新
  * @param juchuKizaiMeisaiData
@@ -1679,6 +1342,145 @@ const updNyushukoHonbanbi = async (
 };
 
 /**
+ * コピー・分離で作る新しい受注機材ヘッダーの、受注機材入出庫と使用日（種別1）・出庫日（種別2）・入庫日（種別3）を追加する
+ * @param juchuKizaiHeadData 新しい受注機材ヘッダーデータ
+ * @param newJuchuKizaiHeadId 新しい受注機材ヘッダーid
+ * @param shukoDate 出庫日
+ * @param nyukoDate 入庫日
+ * @param dateRange 出庫日から入庫日
+ * @param userNam ユーザー名
+ * @param connection トランザクションの接続
+ */
+const addNewHeadNyushukoAndHonbanbi = async (
+  juchuKizaiHeadData: JuchuKizaiHeadValues,
+  newJuchuKizaiHeadId: number,
+  shukoDate: Date,
+  nyukoDate: Date,
+  dateRange: string[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  // 受注機材入出庫追加
+  await addJuchuKizaiNyushuko(
+    juchuKizaiHeadData.juchuHeadId,
+    newJuchuKizaiHeadId,
+    juchuKizaiHeadData.kicsShukoDat,
+    juchuKizaiHeadData.yardShukoDat,
+    juchuKizaiHeadData.kicsNyukoDat,
+    juchuKizaiHeadData.yardNyukoDat,
+    userNam,
+    connection
+  );
+
+  // 受注機材本番日(入出庫、使用中)追加
+  const addJuchuSiyouHonbanbiData: JuchuKizaiHonbanbiValues[] = dateRange.map((d) => ({
+    juchuHeadId: juchuKizaiHeadData.juchuHeadId,
+    juchuKizaiHeadId: newJuchuKizaiHeadId,
+    juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.use,
+    juchuHonbanbiDat: new Date(d),
+    mem: '',
+    juchuHonbanbiAddQty: 0,
+  }));
+  const addJuchuHonbanbiData: JuchuKizaiHonbanbiValues[] = [
+    {
+      juchuHeadId: juchuKizaiHeadData.juchuHeadId,
+      juchuKizaiHeadId: newJuchuKizaiHeadId,
+      juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.shuko,
+      juchuHonbanbiDat: shukoDate,
+      mem: '',
+      juchuHonbanbiAddQty: 0,
+    },
+    {
+      juchuHeadId: juchuKizaiHeadData.juchuHeadId,
+      juchuKizaiHeadId: newJuchuKizaiHeadId,
+      juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.nyuko,
+      juchuHonbanbiDat: nyukoDate,
+      mem: '',
+      juchuHonbanbiAddQty: 0,
+    },
+  ];
+  const mergeHonbanbiData: JuchuKizaiHonbanbiValues[] = [...addJuchuSiyouHonbanbiData, ...addJuchuHonbanbiData];
+  await addAllHonbanbi(juchuKizaiHeadData.juchuHeadId, newJuchuKizaiHeadId, mergeHonbanbiData, userNam, connection);
+};
+
+/**
+ * コピー・分離で選んだ機材を、新しい受注機材ヘッダーの明細として追加し、機材の入出庫伝票を作る
+ * 明細idと並び順は1から振り直す
+ * @param juchuKizaiHeadData 新しい受注機材ヘッダーデータ
+ * @param newJuchuKizaiHeadId 新しい受注機材ヘッダーid
+ * @param selectEq 選択機材
+ * @param userNam ユーザー名
+ * @param connection トランザクションの接続
+ */
+const addNewHeadKizaiMeisai = async (
+  juchuKizaiHeadData: JuchuKizaiHeadValues,
+  newJuchuKizaiHeadId: number,
+  selectEq: JuchuKizaiMeisaiValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  // 受注機材明細id
+  let newJuchuKizaiMeisaiId = 1;
+  // 並び順
+  let dspOrdNum = 1;
+
+  const newJuchuKizaiMeisai = selectEq.map((d) => ({
+    ...d,
+    juchuKizaiHeadId: newJuchuKizaiHeadId,
+    juchuKizaiMeisaiId: newJuchuKizaiMeisaiId++,
+    dspOrdNum: dspOrdNum++,
+  }));
+
+  // 受注機材明細追加
+  await addJuchuKizaiMeisai(newJuchuKizaiMeisai, userNam, connection);
+
+  // 機材入出庫伝票追加
+  await addNyushukoDen(juchuKizaiHeadData, newJuchuKizaiMeisai, userNam, connection);
+};
+
+/**
+ * コピー・分離で、選んだ機材の移動明細を新しい受注機材ヘッダーに付けて追加する（移動伝票idは最大値＋1）
+ * @param newJuchuKizaiHeadId 新しい受注機材ヘッダーid
+ * @param idoList 移動データ
+ * @param userNam ユーザー名
+ * @param connection トランザクションの接続
+ */
+const addNewHeadIdoDen = async (
+  newJuchuKizaiHeadId: number,
+  idoList: IdoJuchuKizaiMeisaiValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  const idoDenMaxId = await getIdoDenJuchuMaxId();
+  const newIdoDenId = idoDenMaxId ? idoDenMaxId + 1 : 1;
+
+  const newIdoList = idoList.map((d) => ({ ...d, juchuKizaiHeadId: newJuchuKizaiHeadId }));
+
+  // 移動受注機材明細追加
+  await addIdoDenJuchu(newIdoDenId, newIdoList, userNam, connection);
+};
+
+/**
+ * コピー・分離で、元の受注本番日（仕込・RH・GP・本番）を新しい受注機材ヘッダーに追加する
+ * @param juchuHeadId 受注ヘッダーid
+ * @param newJuchuKizaiHeadId 新しい受注機材ヘッダーid
+ * @param juchuHonbanbiList 受注本番日データ
+ * @param userNam ユーザー名
+ * @param connection トランザクションの接続
+ */
+const addNewHeadHonbanbi = async (
+  juchuHeadId: number,
+  newJuchuKizaiHeadId: number,
+  juchuHonbanbiList: JuchuKizaiHonbanbiValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  for (const data of juchuHonbanbiList) {
+    await addHonbanbi(juchuHeadId, newJuchuKizaiHeadId, data, userNam, connection);
+  }
+};
+
+/**
  * コピー
  * @param juchuKizaiHeadData 受注機材ヘッダーデータ
  * @param shukoDate 出庫日
@@ -1688,8 +1490,9 @@ const updNyushukoHonbanbi = async (
  * @param selectCtn 選択コンテナ
  * @param idoList 移動データ
  * @param juchuHonbanbiList 受注本番日データ
- * @param userNam ユーザー名
  * @returns
+ *
+ * 処理は段ごとに関数に分けてあり、ここでは段の呼び出しとトランザクションだけを持つ。段の順番は変えないこと。
  */
 export const juchuMeisaiCopy = async (
   juchuKizaiHeadData: JuchuKizaiHeadValues,
@@ -1713,228 +1516,42 @@ export const juchuMeisaiCopy = async (
     // 受注機材ヘッダーid
     const newJuchuKizaiHeadId = JuchuKizaiHeadMaxId ? JuchuKizaiHeadMaxId.juchu_kizai_head_id + 1 : 1;
 
-    // 受注機材ヘッダー追加
+    // 1. 受注機材ヘッダー追加
     await addJuchuKizaiHead(newJuchuKizaiHeadId, juchuKizaiHeadData, JUCHU_KIZAI_HEAD_KBN.normal, userNam, connection);
 
-    // 受注機材入出庫追加
-    await addJuchuKizaiNyushuko(
-      juchuKizaiHeadData.juchuHeadId,
+    // 2. 受注機材入出庫・使用日・出庫日・入庫日
+    await addNewHeadNyushukoAndHonbanbi(
+      juchuKizaiHeadData,
       newJuchuKizaiHeadId,
-      juchuKizaiHeadData.kicsShukoDat,
-      juchuKizaiHeadData.yardShukoDat,
-      juchuKizaiHeadData.kicsNyukoDat,
-      juchuKizaiHeadData.yardNyukoDat,
+      shukoDate,
+      nyukoDate,
+      dateRange,
       userNam,
       connection
     );
 
-    // 受注機材本番日(入出庫、使用中)追加
-    const addJuchuSiyouHonbanbiData: JuchuKizaiHonbanbiValues[] = dateRange.map((d) => ({
-      juchuHeadId: juchuKizaiHeadData.juchuHeadId,
-      juchuKizaiHeadId: newJuchuKizaiHeadId,
-      juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.use,
-      juchuHonbanbiDat: new Date(d),
-      mem: '',
-      juchuHonbanbiAddQty: 0,
-    }));
-    const addJuchuHonbanbiData: JuchuKizaiHonbanbiValues[] = [
-      {
-        juchuHeadId: juchuKizaiHeadData.juchuHeadId,
-        juchuKizaiHeadId: newJuchuKizaiHeadId,
-        juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.shuko,
-        juchuHonbanbiDat: shukoDate,
-        mem: '',
-        juchuHonbanbiAddQty: 0,
-      },
-      {
-        juchuHeadId: juchuKizaiHeadData.juchuHeadId,
-        juchuKizaiHeadId: newJuchuKizaiHeadId,
-        juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.nyuko,
-        juchuHonbanbiDat: nyukoDate,
-        mem: '',
-        juchuHonbanbiAddQty: 0,
-      },
-    ];
-    const mergeHonbanbiData: JuchuKizaiHonbanbiValues[] = [...addJuchuSiyouHonbanbiData, ...addJuchuHonbanbiData];
-    await addAllHonbanbi(juchuKizaiHeadData.juchuHeadId, newJuchuKizaiHeadId, mergeHonbanbiData, userNam, connection);
-
-    // 並び順
-    let dspOrdNum = 1;
-
-    // 受注機材明細
+    // 3. 受注機材明細・機材の入出庫伝票
     if (selectEq.length > 0) {
-      // 受注機材明細id
-      let newJuchuKizaiMeisaiId = 1;
-
-      const newJuchuKizaiMeisai = selectEq.map((d) => ({
-        ...d,
-        juchuKizaiHeadId: newJuchuKizaiHeadId,
-        juchuKizaiMeisaiId: newJuchuKizaiMeisaiId++,
-        dspOrdNum: dspOrdNum++,
-      }));
-
-      // 受注機材明細追加
-      await addJuchuKizaiMeisai(newJuchuKizaiMeisai, userNam, connection);
-
-      // 機材入出庫伝票追加
-      await addNyushukoDen(juchuKizaiHeadData, newJuchuKizaiMeisai, userNam, connection);
+      await addNewHeadKizaiMeisai(juchuKizaiHeadData, newJuchuKizaiHeadId, selectEq, userNam, connection);
     }
 
-    // 受注コンテナ明細
-    // 【保留・2026-11-17】コピーのコンテナ処理はコメントアウトしている。
-    // メイン受注機材明細ではコンテナを扱わない（コンテナは出庫明細で管理する。CLAUDE.md「コンテナ管理と受注削除」）。
-    // 画面（equipment-order-detail.tsx）は juchuContainerMeisaiList={[]} を渡しており selectCtn はいつも空なので、この分岐は実行されていなかった。
-    // メイン画面でコンテナのコピーを復活させるかが未定のため、削除せずに残している。復活させるときはコメントを外し、画面側でコンテナ明細を渡すこと。
-    // if (selectCtn.length > 0) {
-    //   // 受注コンテナ明細id
-    //   let newJuchuContainerMeisaiId = 1;
-    //
-    //   const newJuchuCtnMeisai = selectCtn.map((d) => ({
-    //     ...d,
-    //     juchuKizaiHeadId: newJuchuKizaiHeadId,
-    //     juchuKizaiMeisaiId: newJuchuContainerMeisaiId++,
-    //     dspOrdNum: dspOrdNum++,
-    //   }));
-    //
-    //   // 受注コンテナ明細追加
-    //   await addJuchuContainerMeisai(newJuchuCtnMeisai, userNam, connection);
-    //
-    //   // コンテナ入出庫伝票追加
-    //   if (juchuKizaiHeadData.kicsShukoDat) {
-    //     // コンテナ出庫伝票追加(KICS)
-    //     await addCtnShukoDen(newJuchuCtnMeisai, juchuKizaiHeadData.kicsShukoDat, BASHO_ID.kics, userNam, connection);
-    //   }
-    //
-    //   if (juchuKizaiHeadData.yardShukoDat) {
-    //     // コンテナ出庫伝票追加(YARD)
-    //     await addCtnShukoDen(newJuchuCtnMeisai, juchuKizaiHeadData.yardShukoDat, BASHO_ID.yard, userNam, connection);
-    //   }
-    //
-    //   if (juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat) {
-    //     if (juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (juchuKizaiHeadData.kicsShukoDat && !juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (!juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     }
-    //   } else if (juchuKizaiHeadData.kicsNyukoDat && !juchuKizaiHeadData.yardNyukoDat) {
-    //     if (juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         3,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (juchuKizaiHeadData.kicsShukoDat && !juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (!juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     }
-    //   } else if (!juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat) {
-    //     if (juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         3,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (juchuKizaiHeadData.kicsShukoDat && !juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (!juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     }
-    //   }
-    // }
+    // コンテナはコピーしない（メイン受注機材明細ではコンテナを扱わず、出庫明細で管理する。CLAUDE.md「コンテナ管理と受注削除」）。
+    // 以前コメントアウトで残していたコンテナのコピー処理は 2026-12-10 に削除した（108b6725 までの juchuMeisaiCopy にある）。
 
-    // 移動受注機材明細
+    // 4. 移動受注機材明細
     if (idoList.length > 0) {
-      const idoDenMaxId = await getIdoDenJuchuMaxId();
-      const newIdoDenId = idoDenMaxId ? idoDenMaxId + 1 : 1;
-
-      const newIdoList = idoList.map((d) => ({ ...d, juchuKizaiHeadId: newJuchuKizaiHeadId }));
-
-      // 移動受注機材明細追加
-      await addIdoDenJuchu(newIdoDenId, newIdoList, userNam, connection);
+      await addNewHeadIdoDen(newJuchuKizaiHeadId, idoList, userNam, connection);
     }
 
-    // 受注本番日追加
+    // 5. 受注本番日（仕込・RH・GP・本番）
     if (juchuHonbanbiList.length > 0) {
-      for (const data of juchuHonbanbiList) {
-        await addHonbanbi(juchuKizaiHeadData.juchuHeadId, newJuchuKizaiHeadId, data, userNam, connection);
-      }
+      await addNewHeadHonbanbi(
+        juchuKizaiHeadData.juchuHeadId,
+        newJuchuKizaiHeadId,
+        juchuHonbanbiList,
+        userNam,
+        connection
+      );
     }
 
     await connection.query('COMMIT');
@@ -1955,20 +1572,103 @@ export const juchuMeisaiCopy = async (
 };
 
 /**
+ * 分離で全数を分離した元の明細（受注数・予備数が両方0）を削除する
+ * 事前（80/90）の伝票・実績も作業区分を問わず消える（本番と同じ動き）。事前準備の行も消す
+ * 【未決】実績のある明細を全数分離すると実績も消える（画面で警告するだけ。動きをどうするかは未決）
+ * @param deleteEq 全数を分離した元の明細
+ * @param connection トランザクションの接続
+ */
+const delAllSeparatedMotoKizaiMeisai = async (deleteEq: JuchuKizaiMeisaiValues[], connection: PoolClient) => {
+  if (deleteEq.length === 0) return;
+
+  await delJuchuKizaiMeisai(deleteEq, connection);
+  await delNyushukoDen(deleteEq, connection);
+  await delNyushukoResult(deleteEq, connection);
+  for (const d of deleteEq) {
+    await deleteJuchuKizaiJizen(
+      {
+        juchu_head_id: d.juchuHeadId,
+        juchu_kizai_head_id: d.juchuKizaiHeadId,
+        juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
+        kizai_id: d.kizaiId,
+      },
+      connection
+    );
+  }
+};
+
+/**
+ * 分離で一部を分離した元の明細の数量と入出庫伝票を更新する
+ * 事前準備は元の明細に残す（実績も元の明細のまま）。準備数が分離後の合計数を超えたら合計数まで下げる
+ * @param juchuKizaiHeadData 受注機材ヘッダーデータ
+ * @param remainEq 一部を分離した元の明細（分離後の数量）
+ * @param userNam ユーザー名
+ * @param connection トランザクションの接続
+ */
+const updPartSeparatedMotoKizaiMeisai = async (
+  juchuKizaiHeadData: JuchuKizaiHeadValues,
+  remainEq: JuchuKizaiMeisaiValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  if (remainEq.length === 0) return;
+
+  await updJuchuKizaiMeisai(remainEq, userNam, connection);
+
+  // 元機材入出庫伝票更新
+  await updNyushukoDen(juchuKizaiHeadData, remainEq, userNam, connection);
+
+  const overJizen = remainEq.filter((d) => d.jizenDat && (d.jizenQty ?? 0) > d.planQty);
+  for (const d of overJizen) {
+    await syncJizen([d], [{ ...d, jizenQty: d.planQty }], userNam, connection);
+  }
+};
+
+/**
+ * 分離で元の移動明細を、全数を分離したものは削除し、残りは分離後の数量に更新する
+ * @param updateIdoList 元の移動明細（分離後の数量。delFlag は受注数・予備数が両方0になったもの）
+ * @param userNam ユーザー名
+ * @param connection トランザクションの接続
+ */
+const separateMotoIdoDen = async (
+  updateIdoList: IdoJuchuKizaiMeisaiValues[],
+  userNam: string,
+  connection: PoolClient
+) => {
+  // 元移動受注機材明細（受注数・予備数が両方0）削除
+  const deleteIdo = updateIdoList.filter((d) => d.idoDenId && d.delFlag);
+  if (deleteIdo.length > 0) {
+    await delIdoDenJuchu(
+      deleteIdo.map((d) => d.idoDenId as number),
+      connection
+    );
+  }
+
+  // 元移動受注機材明細更新
+  const remainIdo = updateIdoList.filter((d) => !d.delFlag);
+  if (remainIdo.length > 0) {
+    await updIdoDenJuchu(remainIdo, userNam, connection);
+  }
+};
+
+/**
  * 分離
- * @param juchuKizaiHeadData
- * @param shukoDate
- * @param nyukoDate
- * @param dateRange
- * @param selectEq
- * @param selectCtn
- * @param idoList
- * @param updateEq
- * @param updateCtn
- * @param updateIdoList
- * @param juchuHonbanbiList
- * @param userNam
- * @returns
+ * @param juchuKizaiHeadData 新しい受注機材ヘッダーデータ
+ * @param motoJuchuKizaiHeadData 元の受注機材ヘッダーデータ（割引金額は分離後で再計算したもの）
+ * @param shukoDate 出庫日
+ * @param nyukoDate 入庫日
+ * @param dateRange 出庫日から入庫日
+ * @param selectEq 分離する機材（分離する数量）
+ * @param selectCtn 分離するコンテナ（使っていない。画面はいつも空で渡す）
+ * @param idoList 分離する機材の移動データ
+ * @param updateEq 元の明細（分離後の数量。delFlag は全数を分離したもの）
+ * @param updateCtn 元のコンテナ（使っていない。画面はいつも空で渡す）
+ * @param updateIdoList 元の移動データ（分離後の数量）
+ * @param juchuHonbanbiList 受注本番日データ
+ * @returns 新しい受注機材ヘッダーid。失敗は null
+ *
+ * 処理は段ごとに関数に分けてあり、ここでは段の呼び出しとトランザクションだけを持つ。段の順番は変えないこと
+ * （元のヘッダーを伝票・実績より先に書く。CLAUDE.md「入出庫の到着・出発（確定）」のロック順）。
  */
 export const juchuMeisaiSeparation = async (
   juchuKizaiHeadData: JuchuKizaiHeadValues,
@@ -1996,389 +1696,62 @@ export const juchuMeisaiSeparation = async (
     // 受注機材ヘッダーid
     const newJuchuKizaiHeadId = JuchuKizaiHeadMaxId ? JuchuKizaiHeadMaxId.juchu_kizai_head_id + 1 : 1;
 
-    // 受注機材ヘッダー追加
+    // 1. 受注機材ヘッダー追加
     await addJuchuKizaiHead(newJuchuKizaiHeadId, juchuKizaiHeadData, JUCHU_KIZAI_HEAD_KBN.normal, userNam, connection);
 
-    // 元受注機材ヘッダー更新（分離により機材合計が変わるため、再計算した割引金額を保存する）
+    // 2. 元受注機材ヘッダー更新（分離により機材合計が変わるため、再計算した割引金額を保存する）
     await updJuchuKizaiHead(motoJuchuKizaiHeadData, userNam, connection);
 
-    // 受注機材入出庫追加
-    await addJuchuKizaiNyushuko(
-      juchuKizaiHeadData.juchuHeadId,
+    // 3. 受注機材入出庫・使用日・出庫日・入庫日
+    await addNewHeadNyushukoAndHonbanbi(
+      juchuKizaiHeadData,
       newJuchuKizaiHeadId,
-      juchuKizaiHeadData.kicsShukoDat,
-      juchuKizaiHeadData.yardShukoDat,
-      juchuKizaiHeadData.kicsNyukoDat,
-      juchuKizaiHeadData.yardNyukoDat,
+      shukoDate,
+      nyukoDate,
+      dateRange,
       userNam,
       connection
     );
 
-    // 受注機材本番日(入出庫、使用中)追加
-    const addJuchuSiyouHonbanbiData: JuchuKizaiHonbanbiValues[] = dateRange.map((d) => ({
-      juchuHeadId: juchuKizaiHeadData.juchuHeadId,
-      juchuKizaiHeadId: newJuchuKizaiHeadId,
-      juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.use,
-      juchuHonbanbiDat: new Date(d),
-      mem: '',
-      juchuHonbanbiAddQty: 0,
-    }));
-    const addJuchuHonbanbiData: JuchuKizaiHonbanbiValues[] = [
-      {
-        juchuHeadId: juchuKizaiHeadData.juchuHeadId,
-        juchuKizaiHeadId: newJuchuKizaiHeadId,
-        juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.shuko,
-        juchuHonbanbiDat: shukoDate,
-        mem: '',
-        juchuHonbanbiAddQty: 0,
-      },
-      {
-        juchuHeadId: juchuKizaiHeadData.juchuHeadId,
-        juchuKizaiHeadId: newJuchuKizaiHeadId,
-        juchuHonbanbiShubetuId: HONBANBI_SHUBETU_ID.nyuko,
-        juchuHonbanbiDat: nyukoDate,
-        mem: '',
-        juchuHonbanbiAddQty: 0,
-      },
-    ];
-    const mergeHonbanbiData: JuchuKizaiHonbanbiValues[] = [...addJuchuSiyouHonbanbiData, ...addJuchuHonbanbiData];
-    await addAllHonbanbi(juchuKizaiHeadData.juchuHeadId, newJuchuKizaiHeadId, mergeHonbanbiData, userNam, connection);
+    // コンテナは分離しない（メイン受注機材明細ではコンテナを扱わず、出庫明細で管理する。CLAUDE.md「コンテナ管理と受注削除」）。
+    // 以前コメントアウトで残していたコンテナの分離処理は 2026-12-10 に削除した（108b6725 までの juchuMeisaiSeparation にある）。
 
-    // 並び順
-    let dspOrdNum = 1;
-
-    // 受注機材明細
     if (selectEq.length > 0) {
-      // 受注機材明細id
-      let newJuchuKizaiMeisaiId = 1;
+      // 4. 受注機材明細・機材の入出庫伝票
+      await addNewHeadKizaiMeisai(juchuKizaiHeadData, newJuchuKizaiHeadId, selectEq, userNam, connection);
 
-      const newJuchuKizaiMeisai = selectEq.map((d) => ({
-        ...d,
-        juchuKizaiHeadId: newJuchuKizaiHeadId,
-        juchuKizaiMeisaiId: newJuchuKizaiMeisaiId++,
-        dspOrdNum: dspOrdNum++,
-      }));
+      // 5. 全数を分離した元の明細の削除
+      await delAllSeparatedMotoKizaiMeisai(
+        updateEq.filter((d) => d.delFlag),
+        connection
+      );
 
-      // 受注機材明細追加
-      await addJuchuKizaiMeisai(newJuchuKizaiMeisai, userNam, connection);
-
-      // 機材入出庫伝票追加
-      await addNyushukoDen(juchuKizaiHeadData, newJuchuKizaiMeisai, userNam, connection);
-
-      // 元受注機材明細（受注数・予備数が両方0）削除
-      const deleteEq = updateEq.filter((d) => d.delFlag);
-      if (deleteEq.length > 0) {
-        await delJuchuKizaiMeisai(deleteEq, connection);
-        // 事前（80/90）の伝票・実績も作業区分を問わず消える（本番と同じ動き）。事前準備の行も消す
-        await delNyushukoDen(deleteEq, connection);
-        await delNyushukoResult(deleteEq, connection);
-        for (const d of deleteEq) {
-          await deleteJuchuKizaiJizen(
-            {
-              juchu_head_id: d.juchuHeadId,
-              juchu_kizai_head_id: d.juchuKizaiHeadId,
-              juchu_kizai_meisai_id: d.juchuKizaiMeisaiId,
-              kizai_id: d.kizaiId,
-            },
-            connection
-          );
-        }
-      }
-
-      // 元受注機材明細更新
-      const remainEq = updateEq.filter((d) => !d.delFlag);
-      if (remainEq.length > 0) {
-        await updJuchuKizaiMeisai(remainEq, userNam, connection);
-
-        // 元機材入出庫伝票更新
-        await updNyushukoDen(juchuKizaiHeadData, remainEq, userNam, connection);
-
-        // 事前準備は元の明細に残す（実績も元の明細のまま）。準備数が分離後の合計数を超えたら合計数まで下げる
-        const overJizen = remainEq.filter((d) => d.jizenDat && (d.jizenQty ?? 0) > d.planQty);
-        for (const d of overJizen) {
-          await syncJizen([d], [{ ...d, jizenQty: d.planQty }], userNam, connection);
-        }
-      }
+      // 6. 一部を分離した元の明細の数量の更新
+      await updPartSeparatedMotoKizaiMeisai(
+        juchuKizaiHeadData,
+        updateEq.filter((d) => !d.delFlag),
+        userNam,
+        connection
+      );
     }
 
-    // 受注コンテナ明細
-    // 【保留・2026-11-17】分離のコンテナ処理はコメントアウトしている。
-    // メイン受注機材明細ではコンテナを扱わない（コンテナは出庫明細で管理する。CLAUDE.md「コンテナ管理と受注削除」）。
-    // 画面（equipment-order-detail.tsx）は juchuContainerMeisaiList={[]} を渡しており selectCtn はいつも空なので、この分岐は実行されていなかった。
-    // メイン画面でコンテナの分離を復活させるかが未定のため、削除せずに残している。復活させるときはコメントを外し、画面側でコンテナ明細を渡すこと。
-    // if (selectCtn.length > 0) {
-    //   // 受注コンテナ明細id
-    //   let newJuchuContainerMeisaiId = 1;
-    //
-    //   const newJuchuCtnMeisai = selectCtn.map((d) => ({
-    //     ...d,
-    //     juchuKizaiHeadId: newJuchuKizaiHeadId,
-    //     juchuKizaiMeisaiId: newJuchuContainerMeisaiId++,
-    //     dspOrdNum: dspOrdNum++,
-    //   }));
-    //
-    //   // 受注コンテナ明細追加
-    //   await addJuchuContainerMeisai(newJuchuCtnMeisai, userNam, connection);
-    //
-    //   // 元受注コンテナ明細更新
-    //   await updJuchuContainerMeisai(updateCtn, userNam, connection);
-    //
-    //   if (juchuKizaiHeadData.kicsShukoDat) {
-    //     // コンテナ出庫伝票追加(KICS)
-    //     await addCtnShukoDen(newJuchuCtnMeisai, juchuKizaiHeadData.kicsShukoDat, BASHO_ID.kics, userNam, connection);
-    //
-    //     // 元コンテナ出庫伝票更新(KICS)
-    //     await updCtnShukoDen(updateCtn, juchuKizaiHeadData.kicsShukoDat, BASHO_ID.kics, userNam, connection);
-    //   }
-    //
-    //   if (juchuKizaiHeadData.yardShukoDat) {
-    //     // コンテナ出庫伝票追加(YARD)
-    //     await addCtnShukoDen(newJuchuCtnMeisai, juchuKizaiHeadData.yardShukoDat, BASHO_ID.yard, userNam, connection);
-    //
-    //     // 元コンテナ出庫伝票更新(YARD)
-    //     await updCtnShukoDen(updateCtn, juchuKizaiHeadData.yardShukoDat, BASHO_ID.yard, userNam, connection);
-    //   }
-    //
-    //   if (juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat) {
-    //     if (juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(KICS)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(YARD)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (juchuKizaiHeadData.kicsShukoDat && !juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(KICS)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (!juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(YARD)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     }
-    //   } else if (juchuKizaiHeadData.kicsNyukoDat && !juchuKizaiHeadData.yardNyukoDat) {
-    //     if (juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         3,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(KICS)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.others,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (juchuKizaiHeadData.kicsShukoDat && !juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(KICS)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (!juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(KICS)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(KICS)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.kicsNyukoDat,
-    //         BASHO_ID.kics,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     }
-    //   } else if (!juchuKizaiHeadData.kicsNyukoDat && juchuKizaiHeadData.yardNyukoDat) {
-    //     if (juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         3,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(YARD)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.others,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (juchuKizaiHeadData.kicsShukoDat && !juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(YARD)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.kics,
-    //         userNam,
-    //         connection
-    //       );
-    //     } else if (!juchuKizaiHeadData.kicsShukoDat && juchuKizaiHeadData.yardShukoDat) {
-    //       // コンテナ入庫伝票追加(YARD)
-    //       await addCtnNyukoDen(
-    //         newJuchuCtnMeisai,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //
-    //       // 元コンテナ入庫伝票更新(YARD)
-    //       await updCtnNyukoDen(
-    //         updateCtn,
-    //         juchuKizaiHeadData.yardNyukoDat,
-    //         BASHO_ID.yard,
-    //         BASHO_ID.yard,
-    //         userNam,
-    //         connection
-    //       );
-    //     }
-    //   }
-    // }
-
-    // 移動受注機材明細
     if (idoList.length > 0) {
-      const idoDenMaxId = await getIdoDenJuchuMaxId();
-      const newIdoDenId = idoDenMaxId ? idoDenMaxId + 1 : 1;
+      // 7. 移動受注機材明細
+      await addNewHeadIdoDen(newJuchuKizaiHeadId, idoList, userNam, connection);
 
-      const newIdoList = idoList.map((d) => ({ ...d, juchuKizaiHeadId: newJuchuKizaiHeadId }));
-
-      // 移動受注機材明細追加
-      await addIdoDenJuchu(newIdoDenId, newIdoList, userNam, connection);
-
-      // 元移動受注機材明細（受注数・予備数が両方0）削除
-      const deleteIdo = updateIdoList.filter((d) => d.idoDenId && d.delFlag);
-      if (deleteIdo.length > 0) {
-        await delIdoDenJuchu(
-          deleteIdo.map((d) => d.idoDenId as number),
-          connection
-        );
-      }
-
-      // 元移動受注機材明細更新
-      const remainIdo = updateIdoList.filter((d) => !d.delFlag);
-      if (remainIdo.length > 0) {
-        await updIdoDenJuchu(remainIdo, userNam, connection);
-      }
+      // 8. 元の移動明細の削除・更新
+      await separateMotoIdoDen(updateIdoList, userNam, connection);
     }
 
-    // 受注本番日追加
+    // 9. 受注本番日（仕込・RH・GP・本番）
     if (juchuHonbanbiList.length > 0) {
-      for (const data of juchuHonbanbiList) {
-        await addHonbanbi(juchuKizaiHeadData.juchuHeadId, newJuchuKizaiHeadId, data, userNam, connection);
-      }
+      await addNewHeadHonbanbi(
+        juchuKizaiHeadData.juchuHeadId,
+        newJuchuKizaiHeadId,
+        juchuHonbanbiList,
+        userNam,
+        connection
+      );
     }
 
     await connection.query('COMMIT');

@@ -89,6 +89,57 @@ export const selectQuotMeisai = async (id: number) => {
 };
 
 /**
+ * 明細ヘッドごとの明細idの最大値を取得する（見積の保存で、新しい明細のidを振る）
+ * @param mituMeisaiHeadIds 明細ヘッドidの配列
+ * @param mituHeadId 見積ヘッドID
+ * @param connection トランザクションの接続
+ * @returns 明細ヘッドidと明細idの最大値の配列（明細の無い明細ヘッドは含まない）
+ */
+export const selectQuotMeisaiMaxIds = async (
+  mituMeisaiHeadIds: number[],
+  mituHeadId: number,
+  connection: PoolClient
+) => {
+  const query = `
+    SELECT mitu_meisai_head_id, MAX(mitu_meisai_id) as max_id
+    FROM ${SCHEMA}.t_mitu_meisai
+    WHERE mitu_meisai_head_id = ANY($1::bigint[]) AND mitu_head_id = $2
+    GROUP BY mitu_meisai_head_id;
+  `;
+  try {
+    const result = await connection.query<{ mitu_meisai_head_id: number; max_id: number }>(query, [
+      mituMeisaiHeadIds,
+      mituHeadId,
+    ]);
+    return result.rows;
+  } catch (e) {
+    throw new Error('[selectQuotMeisaiMaxIds] DBエラー:', { cause: e });
+  }
+};
+
+/**
+ * 見積の明細のキーを取得する（見積の保存で、画面から消えた明細を削除する）
+ * @param mituHeadId 見積ヘッドID
+ * @param connection トランザクションの接続
+ * @returns 明細のキーの配列
+ */
+export const selectQuotMeisaiKeys = async (mituHeadId: number | null | undefined, connection: PoolClient) => {
+  try {
+    const result = await connection.query<{
+      mitu_head_id: number;
+      mitu_meisai_head_id: number;
+      mitu_meisai_id: number;
+    }>(
+      `SELECT mitu_head_id, mitu_meisai_head_id, mitu_meisai_id FROM ${SCHEMA}.t_mitu_meisai WHERE mitu_head_id = $1`,
+      [mituHeadId]
+    );
+    return result.rows;
+  } catch (e) {
+    throw new Error('[selectQuotMeisaiKeys] DBエラー:', { cause: e });
+  }
+};
+
+/**
  * 明細ID合致するものをt_mitu_meisaiから削除する関数
  * @param ids 削除する明細のIDの組み合わせの配列
  */
