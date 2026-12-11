@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
 import { getChosenQuot, getQuotOptions } from '../../_lib/funcs';
+import { withQuotTotals } from '../../_lib/quot-totals';
 import { QuotHeadValues } from '../../_lib/types';
 import { Quotation } from '../../_ui/quotation';
 
@@ -32,19 +33,7 @@ const Page = async ({ params }: { params: Promise<{ id: string }> }) => {
 
   // 選択肢は見積と同時に取る
   const [data, options] = await Promise.all([getChosenQuot(quotId), getQuotOptions()]);
-  const quot: QuotHeadValues = {
-    ...data.m,
-    kizaiChukeiAmt: (data.m.meisaiHeads?.kizai ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0),
-    chukeiAmt:
-      (data.m.meisaiHeads?.kizai ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0) +
-      (data.m.meisaiHeads?.labor ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0) +
-      (data.m.meisaiHeads?.other ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0),
-    preTaxGokeiAmt:
-      (data.m.meisaiHeads?.kizai ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0) +
-      (data.m.meisaiHeads?.labor ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0) +
-      (data.m.meisaiHeads?.other ?? []).reduce((acc, item) => acc + (item.nebikiAftAmt ?? 0), 0) -
-      (data.m.tokuNebikiAmt ?? 0),
-  };
+  const quot: QuotHeadValues = withQuotTotals(data.m);
   const order = data.j ?? {
     juchuHeadId: null,
     juchuSts: null,
