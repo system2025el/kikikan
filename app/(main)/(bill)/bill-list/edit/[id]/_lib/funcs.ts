@@ -219,14 +219,18 @@ const numberBillMeisai = async (
 
 /**
  * [保存4] 画面から消えた明細と明細ヘッドを削除する
- * DB にあって、更新する明細（updateMeisaiList）に無いものを消す。明細ヘッドは、更新する明細を1件も持たないものを消す
+ * DB にあって、更新する明細（updateMeisaiList）に無いものを消す。明細ヘッドは、更新する明細ヘッド（updateMHeadList）に無いものを消す
+ * 画面に残した明細ヘッドは、明細が無くても、明細がすべて新しい行に入れ替わっていても消さない
+ * （消すと後の段の upsert で作り直され、登録日時・登録者が空になる）
  * @param seikyuHeadId 請求ヘッドID
  * @param updateMeisaiList 更新する明細（既存の明細）
+ * @param updateMHeadIds 更新する明細ヘッド（画面に残した既存の明細ヘッド）の明細ヘッドid
  * @param connection トランザクションの接続
  */
 const delRemovedBillMeisai = async (
   seikyuHeadId: number | null | undefined,
   updateMeisaiList: SeikyuMeisai[],
+  updateMHeadIds: number[],
   connection: PoolClient
 ) => {
   // meisaiのIDの組み合わせ比較
@@ -253,20 +257,8 @@ const delRemovedBillMeisai = async (
   }
   // meisaiHeads
   const existingMeisaiHeadIds = await selectBillMeisaiHeadKeys(seikyuHeadId, connection);
-  const exHeads: { seikyu_head_id: number; seikyu_meisai_head_id: number }[] = Array.from(
-    new Set(existingMeisaiHeadIds.map((row) => JSON.stringify(row)))
-  ).map((str) => JSON.parse(str));
-  const formedHeads: { seikyu_head_id: number; seikyu_meisai_head_id: number }[] = Array.from(
-    new Set(formedMeisai.map(({ seikyu_meisai_id, ...rest }) => JSON.stringify(rest)))
-  ).map((str) => JSON.parse(str));
-
-  const HeadsToDelete = exHeads.filter(
-    (ex) =>
-      // incomingItemsの中に、existingとキーが完全一致するものが「一つも無い」(`!some`)場合にtrueを返す
-      !formedHeads.some(
-        (f) => ex.seikyu_head_id === f.seikyu_head_id && ex.seikyu_meisai_head_id === f.seikyu_meisai_head_id
-      )
-  );
+  const keepHeadIds = new Set(updateMHeadIds);
+  const HeadsToDelete = existingMeisaiHeadIds.filter((ex) => !keepHeadIds.has(ex.seikyu_meisai_head_id));
   // 明細ヘッド削除処理
   if (HeadsToDelete.length > 0) {
     await deleteBillMeisaiHeads(HeadsToDelete, connection);
@@ -316,7 +308,12 @@ export const updateBill = async (data: BillHeadValues): Promise<number | null> =
     );
 
     // 4. 画面から消えた明細・明細ヘッドの削除
-    await delRemovedBillMeisai(data.seikyuHeadId, updateMeisaiList, connection);
+    await delRemovedBillMeisai(
+      data.seikyuHeadId,
+      updateMeisaiList,
+      updateMHeadList.map((h) => h.seikyu_meisai_head_id),
+      connection
+    );
 
     // 5. 請求明細ヘッダ新規挿入
     if (insertMHeadList.length > 0) {

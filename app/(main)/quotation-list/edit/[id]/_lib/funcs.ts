@@ -216,14 +216,18 @@ const numberQuotMeisai = async (
 
 /**
  * [保存4] 画面から消えた明細と明細ヘッドを削除する
- * DB にあって、更新する明細（updateMeisaiList）に無いものを消す。明細ヘッドは、更新する明細を1件も持たないものを消す
+ * DB にあって、更新する明細（updateMeisaiList）に無いものを消す。明細ヘッドは、更新する明細ヘッド（updateMHeadList）に無いものを消す
+ * 画面に残した明細ヘッドは、明細が無くても、明細がすべて新しい行に入れ替わっていても消さない
+ * （消すと後の段の upsert で作り直され、登録日時・登録者が空になる）
  * @param mituHeadId 見積ヘッドID
  * @param updateMeisaiList 更新する明細（既存の明細）
+ * @param updateMHeadIds 更新する明細ヘッド（画面に残した既存の明細ヘッド）の明細ヘッドid
  * @param connection トランザクションの接続
  */
 const delRemovedQuotMeisai = async (
   mituHeadId: number | null | undefined,
   updateMeisaiList: MituMeisai[],
+  updateMHeadIds: number[],
   connection: PoolClient
 ) => {
   // meisaiのIDの組み合わせ比較
@@ -250,18 +254,8 @@ const delRemovedQuotMeisai = async (
   }
   // meisaiHeads
   const existingMeisaiHeadIds = await selectQuotMeisaiHeadKeys(mituHeadId, connection);
-  const exHeads: { mitu_head_id: number; mitu_meisai_head_id: number }[] = Array.from(
-    new Set(existingMeisaiHeadIds.map((row) => JSON.stringify(row)))
-  ).map((str) => JSON.parse(str));
-  const formedHeads: { mitu_head_id: number; mitu_meisai_head_id: number }[] = Array.from(
-    new Set(formedMeisai.map(({ mitu_meisai_id, ...rest }) => JSON.stringify(rest)))
-  ).map((str) => JSON.parse(str));
-
-  const HeadsToDelete = exHeads.filter(
-    (ex) =>
-      // incomingItemsの中に、existingとキーが完全一致するものが「一つも無い」(`!some`)場合にtrueを返す
-      !formedHeads.some((f) => ex.mitu_head_id === f.mitu_head_id && ex.mitu_meisai_head_id === f.mitu_meisai_head_id)
-  );
+  const keepHeadIds = new Set(updateMHeadIds);
+  const HeadsToDelete = existingMeisaiHeadIds.filter((ex) => !keepHeadIds.has(ex.mitu_meisai_head_id));
   // 明細ヘッド削除処理
   if (HeadsToDelete.length > 0) {
     await deleteQuotMeisaiHeads(HeadsToDelete, connection);
@@ -305,7 +299,12 @@ export const updateQuot = async (data: QuotHeadValues): Promise<number | null> =
     );
 
     // 4. 画面から消えた明細・明細ヘッドの削除
-    await delRemovedQuotMeisai(data.mituHeadId, updateMeisaiList, connection);
+    await delRemovedQuotMeisai(
+      data.mituHeadId,
+      updateMeisaiList,
+      updateMHeadList.map((h) => h.mitu_meisai_head_id),
+      connection
+    );
 
     // 5. 明細ヘッド新規挿入
     if (insertMHeadList.length > 0) {
