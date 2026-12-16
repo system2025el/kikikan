@@ -54,11 +54,9 @@ const Layout = async ({ children }: Readonly<{ children: React.ReactNode }>) => 
   //   permission: data.permission,
   // };
 
-  const userData = await getCurrentUser().catch((e) => {
-    // DB接続エラー等でユーザー情報が取得できない場合も、素のエラー画面ではなくログイン画面へ逃がす
-    console.error('[Layout] getCurrentUser failed:', e);
-    redirect('/login');
-  });
+  // DB接続エラーなどの例外は捕まえず、エラー画面（app/error.tsx）に任せる。
+  // /login へ逃がすと、middleware の「ログイン済みで /login → /dashboard」との間でリダイレクトが止まらなくなる
+  const userData = await getCurrentUser();
 
   if (!userData) {
     redirect('/login');
