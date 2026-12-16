@@ -32,6 +32,8 @@ export const TantoDialog = ({
   /* useState ---------------------------------------------------------------- */
   /** 処理中 */
   const [isProcessing, setIsProcessing] = useState(false);
+  /** 保存に失敗したか */
+  const [saveFailed, setSaveFailed] = useState(false);
 
   /* useForm ----------------------------------------------------------------- */
   const {
@@ -49,18 +51,26 @@ export const TantoDialog = ({
   /* methods ----------------------------------------------------------------- */
   const onSubmit = async (data: WeeklyValues) => {
     setIsProcessing(true);
-    await insertWeeklyData({
-      ...data,
-      dat: datas.dat,
-    });
+    setSaveFailed(false);
+    try {
+      await insertWeeklyData({
+        ...data,
+        dat: datas.dat,
+      });
+    } catch (e) {
+      setSaveFailed(true);
+      return;
+    } finally {
+      setIsProcessing(false);
+    }
     setOpen(false);
-    setIsProcessing(false);
     refetch();
   };
 
   /* useEffect --------------------------------------------------------------- */
   useEffect(() => {
     reset(datas);
+    setSaveFailed(false);
   }, [datas, reset]);
 
   return (
@@ -113,7 +123,12 @@ export const TantoDialog = ({
             disabled={!(user!.permission.schedule & permission.sche_upd)}
           />
         </Grid2>
-        <Box display={'flex'} justifyContent={'end'} width={'100%'}>
+        <Box display={'flex'} justifyContent={'end'} alignItems={'center'} width={'100%'}>
+          {saveFailed && (
+            <Typography color="error" variant="body2" mr={2}>
+              保存に失敗しました
+            </Typography>
+          )}
           <Button
             type="submit"
             loading={isProcessing}

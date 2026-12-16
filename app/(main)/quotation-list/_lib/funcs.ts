@@ -448,12 +448,16 @@ export const getJuchuIsshikiMeisai = async (juchuId: number, kizaiHeadId: number
  * @param {number[]} ids 選択された見積のヘッドIDの配列
  */
 export const updQuotDelFlg = async (ids: number[]) => {
-  await requirePermission('juchu', permission.juchu_upd);
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
 
   try {
-    await updQuotHeadDelFlg(ids);
+    const { error } = await updQuotHeadDelFlg(ids, { upd_dat: new Date().toISOString(), upd_user: user });
+    if (error) {
+      throw new Error('[updQuotDelFlg] DBエラー:', { cause: error });
+    }
     await revalidatePath('/quotation-list');
   } catch (e) {
+    logError(e);
     throw e;
   }
 };

@@ -7,20 +7,33 @@ import { createClient } from '../supabase-server';
 import { SeikyuDatJuchuKizai } from '../types/t-seikyu-date-juchu-kizai-type';
 
 /**
- * 受注請求完了日テーブル t_seikyu_date_juchu_kizai を更新する関数
+ * トランザクション用：受注請求完了日テーブル t_seikyu_date_juchu_kizai を更新する関数
+ *
+ * 該当行を削除してから入れ直す。削除だけ確定すると未請求に戻ってしまうので、
+ * 呼び出し側のトランザクションの中で実行する。
  * @param {SeikyuDatJuchuKizai} newData t_seikyu_date_juchu_kizaiの型
+ * @param connection トランザクション
  */
-export const upsertSeikyuDat = async (newData: SeikyuDatJuchuKizai) => {
-  const supabase = await createClient();
+export const upsertSeikyuDat = async (newData: SeikyuDatJuchuKizai, connection: PoolClient) => {
+  const deleteQuery = `
+    DELETE FROM
+      ${SCHEMA}.t_seikyu_date_juchu_kizai
+    WHERE
+      juchu_head_id = $1 AND juchu_kizai_head_id = $2
+  `;
+  const cols = Object.keys(newData) as (keyof SeikyuDatJuchuKizai)[];
+  const insertQuery = `
+    INSERT INTO
+      ${SCHEMA}.t_seikyu_date_juchu_kizai (${cols.join(',')})
+    VALUES
+      (${cols.map((_, index) => `$${index + 1}`).join(',')})
+  `;
   try {
-    await supabase
-      .schema(SCHEMA)
-      .from('t_seikyu_date_juchu_kizai')
-      .delete()
-      .eq('juchu_head_id', newData.juchu_head_id)
-      .eq('juchu_kizai_head_id', newData.juchu_kizai_head_id);
-
-    await supabase.schema(SCHEMA).from('t_seikyu_date_juchu_kizai').insert(newData);
+    await connection.query(deleteQuery, [newData.juchu_head_id, newData.juchu_kizai_head_id]);
+    await connection.query(
+      insertQuery,
+      cols.map((c) => newData[c] ?? null)
+    );
   } catch (e) {
     throw new Error('[upsertSeikyuDat] DBエラー:', { cause: e });
   }
@@ -33,7 +46,7 @@ export const upsertSeikyuDat = async (newData: SeikyuDatJuchuKizai) => {
 export const deleteSeikyuDat = async (target: { juchu_head_id: number; juchu_kizai_head_id: number }) => {
   const supabase = await createClient();
   try {
-    await supabase
+    return await supabase
       .schema(SCHEMA)
       .from('t_seikyu_date_juchu_kizai')
       .delete()

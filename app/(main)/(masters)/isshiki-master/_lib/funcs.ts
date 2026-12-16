@@ -116,7 +116,7 @@ export const addNewIsshiki = async (data: IsshikisMasterDialogValues) => {
   const connection = await pool.connect();
 
   try {
-    connection.query('BEGIN');
+    await connection.query('BEGIN');
     // 新規挿入した一式ID
     const newId = (await insertNewIsshiki(isshikiData, connection)).rows[0].issiki_id;
 
@@ -131,11 +131,11 @@ export const addNewIsshiki = async (data: IsshikisMasterDialogValues) => {
       await insertNewIsshikiSetList(isshikiSetDatas, connection);
     }
 
+    await connection.query('COMMIT');
     await revalidatePath('/isshiki-master');
-    connection.query('COMMIT');
   } catch (e) {
     logError(e);
-    connection.query('ROLLBACK');
+    await connection.query('ROLLBACK');
     throw e;
   } finally {
     connection.release();
@@ -211,10 +211,7 @@ export const updateIsshiki = async (
         upd_dat: now,
         upd_user: user,
       };
-      const { error } = await updateIsshikiDB(updData);
-      if (error) {
-        throw new Error('[updateIsshikiDB] DBエラー:', { cause: error });
-      }
+      await updateIsshikiDB(updData, connection);
     }
     if (delList && delList.length > 0) {
       // 削除実行
@@ -316,6 +313,7 @@ export const delIsshikiMaster = async (ids: number[]) => {
     await connection.query('COMMIT');
     await revalidatePath('/isshiki-master');
   } catch (e) {
+    logError(e);
     await connection.query('ROLLBACK');
     throw e;
   } finally {

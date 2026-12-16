@@ -87,18 +87,22 @@ export const insertNewIsshiki = async (data: MIsshikiDBValues, connection: PoolC
 };
 
 /**
- * 一式マスタを更新する関数
- * @param data 更新するデータ
- * @param id 更新する一式のissiki_id
+ * トランザクション用：一式マスタを更新する関数
+ * @param data 更新するデータ（issiki_id の行の一式名・メモ・無効フラグ・更新日時・更新者を書く）
+ * @param connection トランザクション
  */
-export const updateIsshikiDB = async (data: MIsshikiDBValues) => {
-  const supabase = await createClient();
+export const updateIsshikiDB = async (data: MIsshikiDBValues, connection: PoolClient) => {
+  const query = `
+    UPDATE
+      ${SCHEMA}.m_issiki
+    SET
+      issiki_nam = $1, mem = $2, del_flg = $3, upd_dat = $4, upd_user = $5
+    WHERE
+      issiki_id = $6
+  `;
+  const values = [data.issiki_nam, data.mem ?? null, data.del_flg, data.upd_dat, data.upd_user, data.issiki_id];
   try {
-    return await supabase
-      .schema(SCHEMA)
-      .from('m_issiki')
-      .update({ ...data })
-      .eq('issiki_id', data.issiki_id);
+    return await connection.query(query, values);
   } catch (e) {
     throw new Error('[updateIsshikiDB] DBエラー:', { cause: e });
   }

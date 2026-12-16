@@ -414,10 +414,13 @@ export const getJuchuKizaiMeisaiDetailsForBill = async (juchuHeadId: number, kiz
  * @param {number[]} ids 選択された請求のヘッドIDの配列
  */
 export const updBillDelFlg = async (ids: number[]) => {
-  await requirePermission('juchu', permission.juchu_upd);
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd);
 
   try {
-    await updBillHeadDelFlg(ids);
+    const { error } = await updBillHeadDelFlg(ids, { upd_dat: new Date().toISOString(), upd_user: user });
+    if (error) {
+      throw new Error('[updBillDelFlg] DBエラー:', { cause: error });
+    }
     await revalidatePath('/bill-list');
   } catch (e) {
     logError(e);

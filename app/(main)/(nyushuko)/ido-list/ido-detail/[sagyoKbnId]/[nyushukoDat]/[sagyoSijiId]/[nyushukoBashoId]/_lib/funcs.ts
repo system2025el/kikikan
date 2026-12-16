@@ -397,6 +397,7 @@ export const saveIdoMem = async (sagyoDenDat: string, sagyoSijiId: number, idoMe
 
   const connection = await pool.connect();
   try {
+    await connection.query('BEGIN');
     await upsertIdoMem(sagyoDenDat, sagyoSijiId, idoMem.trim(), userNam, connection);
     await connection.query('COMMIT');
 
@@ -434,6 +435,8 @@ export const saveIdoDen = async (
 
   const connection = await pool.connect();
   try {
+    await connection.query('BEGIN');
+
     // 移動伝票idは機材単位で1つ。同じ機材の明細行はすべて同じidを共有する。
     // ゲートが v_ido_den2_lst から読んだ ido_den_id を実績送信で送り返してくるので、
     // 1機材に複数のidができると読取が伝票に紐づかなくなる。

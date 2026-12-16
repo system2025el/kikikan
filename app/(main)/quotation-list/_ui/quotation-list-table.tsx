@@ -98,7 +98,13 @@ export const QuotationListTable = ({
   /* methods -------------------------------------------- */
   /** 削除ボタン押下時処理 */
   const handleClickDelete = async (mituIds: number[]) => {
-    await updQuotDelFlg(mituIds);
+    try {
+      await updQuotDelFlg(mituIds);
+    } catch (e) {
+      setSnackBarMessage('削除に失敗しました');
+      setSnackBarOpen(true);
+      return;
+    }
     setSelectedIds([]);
     setDeleteDialogOpen(false);
     setSnackBarMessage(`見積を${mituIds.length}件削除しました`);

@@ -175,7 +175,7 @@ export const addNewJuchuSharyoHead = async (data: JuchuSharyoHeadValues): Promis
     await connection.query('BEGIN');
 
     if (!sharyoHead) {
-      connection.query('ROLLBACK');
+      // ROLLBACK は catch で行う
       throw new Error('正しくない情報');
     }
     /** 車両明細ヘッダ登録して新規取得したヘッダID */
@@ -369,7 +369,7 @@ export const delJuchuSharyoMeisais = async (ids: { juchuHeadId: number; sharyoHe
     await deleteJuchuSharyoMeisais(delList, connection);
     await connection.query('COMMIT');
   } catch (e) {
-    connection.query('ROLLBACK');
+    await connection.query('ROLLBACK');
     throw e;
   } finally {
     connection.release();
