@@ -150,12 +150,13 @@ export const IdoDetail = (props: {
       return;
     }
 
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
     const result = await addIdoFix(
       SAGYO_KBN_ID.shukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
       idoDetailData.nyushukoBashoId
-    );
+    ).catch(() => false);
 
     if (result) {
       setFixFlag(true);
@@ -175,12 +176,13 @@ export const IdoDetail = (props: {
     if (!user || isProcessing) return;
     setIsProcessing(true);
 
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
     const result = await addIdoFix(
       SAGYO_KBN_ID.nyukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
       idoDetailData.nyushukoBashoId
-    );
+    ).catch(() => false);
 
     if (result) {
       setArrivalOpen(false);
@@ -205,12 +207,13 @@ export const IdoDetail = (props: {
 
     setIsProcessing(true);
 
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
     const result = await delIdoFix(
       SAGYO_KBN_ID.shukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
       idoDetailData.nyushukoBashoId
-    );
+    ).catch(() => false);
 
     if (result) {
       setFixFlag(false);
@@ -240,7 +243,10 @@ export const IdoDetail = (props: {
 
     // 出発後は移動明細を編集できないので、メモだけを保存する
     if (fixFlag) {
-      const result = await saveIdoMem(idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId, memToSave);
+      // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+      const result = await saveIdoMem(idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId, memToSave).catch(
+        () => false
+      );
 
       if (result) {
         setIdoMem(memToSave);
@@ -254,7 +260,13 @@ export const IdoDetail = (props: {
       return;
     }
 
-    const updateData = await saveIdoDen(idoDetailList, memToSave, idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId);
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+    const updateData = await saveIdoDen(
+      idoDetailList,
+      memToSave,
+      idoDetailData.nyushukoDat,
+      idoDetailData.sagyoSijiId
+    ).catch(() => null);
 
     if (updateData) {
       setOriginIdoDetailList(updateData);
