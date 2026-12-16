@@ -27,7 +27,8 @@ export const eqptSchema = z.object({
   shukei_bumon_nam: z.string().optional(),
   dsp_flg: z.number().int().nullish(),
   ctn_flg: z.number().int().max(1).min(0).nullish(),
-  def_dat_qty: z.number().nullish(),
+  // DB には整数で入れる（小数のまま通すと登録時の CAST で失敗する）
+  def_dat_qty: z.number().int().nullish(),
   reg_amt: z.number().max(9999999999).int().nullish(),
   // rank_amt_1: z.number().nullish(),
   // rank_amt_2: z.number().nullish(),
@@ -74,7 +75,8 @@ export const parseNumber = (input: number | null) => {
   if (input === null || input === undefined) return null;
   const inputString = String(input);
   const normalizedString = inputString.replace(/[０-９]/g, (s) => String.fromCharCode(s.charCodeAt(0) - 0xfee0));
-  const cleanString = normalizedString.replace(/[,\.]/g, '');
+  // 桁区切りのカンマだけ除く。小数点は残す（除くと 1.5 が 15 になる。整数の項目に小数が入っていれば schema の int() でエラーになる）
+  const cleanString = normalizedString.replace(/,/g, '');
   if (cleanString === '') return null;
   const result = Number(cleanString);
   return isNaN(result) ? null : result;
