@@ -290,7 +290,8 @@ export const Order = (props: {
 
     // 新規
     if (data.juchuHeadId === 0) {
-      const newOrderId = await addJuchuHead(data);
+      // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと下の処理中の解除まで進まず画面が固まる
+      const newOrderId = await addJuchuHead(data).catch(() => null);
       if (newOrderId) {
         router.replace(`/order/${newOrderId}/edit`);
       } else {
@@ -301,15 +302,22 @@ export const Order = (props: {
       // 更新
     } else {
       // 本番日は受注ヘッダーと同じトランザクションで保存される
-      const updateResult = await updJuchuHead(data);
+      // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと下の処理中の解除まで進まず画面が固まる
+      const updateResult = await updJuchuHead(data).catch(() => false);
 
       if (updateResult) {
         reset(data);
         // 本番日の展開で各ヘッダーの本番日数・金額が変わるため一覧を取り直す
-        const juchuKizaiHeadDatas = await getJuchuKizaiHeadList(data.juchuHeadId);
-        setEqHeaderList(juchuKizaiHeadDatas);
+        let message = '保存しました';
+        try {
+          const juchuKizaiHeadDatas = await getJuchuKizaiHeadList(data.juchuHeadId);
+          setEqHeaderList(juchuKizaiHeadDatas);
+        } catch (e) {
+          // 保存は済んでいるので、取り直しの失敗だけを伝える
+          message = '保存しましたが、明細一覧の再取得に失敗しました。画面を再読み込みしてください';
+        }
         setIsLoading(false);
-        setSnackBarMessage('保存しました');
+        setSnackBarMessage(message);
         setSnackBarOpen(true);
       } else {
         setIsLoading(false);
