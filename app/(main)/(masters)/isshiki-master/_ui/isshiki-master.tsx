@@ -94,7 +94,7 @@ export const IsshikisMaster = ({ user }: { user: User }) => {
       await delIsshikiMaster(ids);
       setSelectedIds([]);
       setDeleteDialogOpen(false);
-      refetchIsshikis();
+      await refetchIsshikis();
       setSnackBarMessage('削除しました');
       setSnackBarOpen(true);
     } catch (e) {

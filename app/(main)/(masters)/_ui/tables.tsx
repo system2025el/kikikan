@@ -35,7 +35,7 @@ export const MasterTable = ({
   rowsPerPage: number;
   handleOpenDialog: (id: number) => void;
 }) => {
-  const [rows] = useState(datas);
+  const rows = datas;
 
   // const moveRow = (index: number, direction: number) => {
   //   const newIndex = index + direction;
@@ -273,7 +273,7 @@ export const MasterTableOfIsshiki = ({
   handleSelectAllClick: (event: React.ChangeEvent<HTMLInputElement>) => void;
   handleSelect: (id: number) => void;
 }) => {
-  const [rows] = useState(datas);
+  const rows = datas;
 
   /* 表示するリスト */
   const list = useMemo(
