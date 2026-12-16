@@ -460,7 +460,12 @@ export const saveIdoDen = async (
     }
 
     const upsIdoDenData = saveIdoDenData.filter((d) => !d.delFlag);
-    const delIdoDenData = saveIdoDenData.filter((d) => d.saveFlag && d.delFlag);
+    // 同じ伝票（機材＋受注2列）に「削除」と「追加・更新」の両方が届いたら、削除しない。
+    // 下で削除→追加→更新の順に実行するので、両方を通すと更新が空振りして伝票が消える
+    const upsKeys = new Set(upsIdoDenData.map((d) => `${d.kizaiId}-${d.juchuHeadId}-${d.juchuKizaiHeadId}`));
+    const delIdoDenData = saveIdoDenData.filter(
+      (d) => d.saveFlag && d.delFlag && !upsKeys.has(`${d.kizaiId}-${d.juchuHeadId}-${d.juchuKizaiHeadId}`)
+    );
 
     const addIdoDenData: IdoDetailTableValues[] = [];
     const updIdoDenData: IdoDetailTableValues[] = [];
