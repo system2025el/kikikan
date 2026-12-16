@@ -103,9 +103,15 @@ export const RfidMaster = ({
   /** 情報が変わったときに更新される */
   const refetchRfids = async () => {
     setIsLoading(true);
-    const updated = await getRfidsOfTheKizai(kizaiId);
-    setTheRfids(updated);
-    setCurrentRfids(updated);
+    try {
+      const updated = await getRfidsOfTheKizai(kizaiId);
+      setTheRfids(updated);
+      setCurrentRfids(updated);
+    } catch (e) {
+      // 例外を受けないとローディングが消えず画面が固まる
+      setSnackBarMessage('一覧の再取得に失敗しました');
+      setSnackBarOpen(true);
+    }
     setIsLoading(false);
   };
 
@@ -285,9 +291,14 @@ export const RfidMaster = ({
     const getList = async () => {
       setIsLoading(true);
       // 機材名と状態の選択肢は page.tsx で取得済みなので、RFID一覧だけ取る
-      const rfids = await getRfidsOfTheKizai(Number(kizaiId));
-      setTheRfids(rfids);
-      setCurrentRfids(rfids);
+      try {
+        const rfids = await getRfidsOfTheKizai(Number(kizaiId));
+        setTheRfids(rfids);
+        setCurrentRfids(rfids);
+      } catch (e) {
+        setSnackBarMessage('一覧の取得に失敗しました');
+        setSnackBarOpen(true);
+      }
       setIsLoading(false);
     };
     getList();

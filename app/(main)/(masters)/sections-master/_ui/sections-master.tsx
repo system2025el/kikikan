@@ -44,6 +44,8 @@ export const SectionsMaster = ({ user }: { user: User }) => {
   const [page, setPage] = useState(1);
   /** ローディング */
   const [isLoading, setIsLoading] = useState(true);
+  // エラーハンドリング（ほかのマスタと同じく、取得の失敗はエラー画面に任せる）
+  const [error, setError] = useState<Error | null>(null);
   /** ダイアログ開く課のID、閉じるとき、未選択でFAKE_NEW_IDとする */
   const [openId, setOpenID] = useState<number>(FAKE_NEW_ID);
   /** 詳細ダイアログの開閉状態 */
@@ -61,9 +63,13 @@ export const SectionsMaster = ({ user }: { user: User }) => {
   /** 検索ボタン押下 */
   const onSubmit = async (data: { query: string | undefined }) => {
     setIsLoading(true);
-    const newList = await getFilteredSections(data.query);
-    setPage(1);
-    setSections(newList);
+    try {
+      const newList = await getFilteredSections(data.query);
+      setPage(1);
+      setSections(newList);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(String(e)));
+    }
     setIsLoading(false);
   };
   /** 選んだ課ダイアログを開く関数 */
@@ -78,8 +84,12 @@ export const SectionsMaster = ({ user }: { user: User }) => {
   /** 情報が変わったときに更新される */
   const refetchSections = async () => {
     setIsLoading(true);
-    const updated = await getFilteredSections(getValues().query);
-    setSections(updated);
+    try {
+      const updated = await getFilteredSections(getValues().query);
+      setSections(updated);
+    } catch (e) {
+      setError(e instanceof Error ? e : new Error(String(e)));
+    }
     setIsLoading(false);
   };
 
@@ -88,8 +98,12 @@ export const SectionsMaster = ({ user }: { user: User }) => {
   useEffect(() => {
     const getList = async () => {
       setIsLoading(true);
-      const dataList = await getFilteredSections();
-      setSections(dataList);
+      try {
+        const dataList = await getFilteredSections();
+        setSections(dataList);
+      } catch (e) {
+        setError(e instanceof Error ? e : new Error(String(e)));
+      }
       setIsLoading(false);
     };
     getList();
@@ -99,6 +113,8 @@ export const SectionsMaster = ({ user }: { user: User }) => {
   useEffect(() => {
     tableContainerRef.current?.scrollTo(0, 0);
   }, [page]);
+
+  if (error) throw error;
 
   return (
     <Container disableGutters sx={{ minWidth: '100%' }} maxWidth={'xl'}>

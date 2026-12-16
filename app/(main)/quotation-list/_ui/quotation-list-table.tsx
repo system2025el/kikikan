@@ -110,9 +110,15 @@ export const QuotationListTable = ({
     setSnackBarMessage(`見積を${mituIds.length}件削除しました`);
     setSnackBarOpen(true);
     setIsLoading(true);
-    const q = await getFilteredQuotList(searchParams);
-    setQuotList(q);
-    setIsLoading(false);
+    try {
+      const q = await getFilteredQuotList(searchParams);
+      setQuotList(q);
+    } catch (e) {
+      setSnackBarMessage('再取得に失敗しました');
+      setSnackBarOpen(true);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   /** チェックボックス押下（選択時）の処理 */
