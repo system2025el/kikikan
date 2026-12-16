@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 
 import pool from '@/app/_lib/db/postgres';
 import { deleteIdoCtnResult } from '@/app/_lib/db/tables/t-ido-ctn-result';
-import { updateIdoDen } from '@/app/_lib/db/tables/t-ido-den';
+import { updateIdoDen, updateIdoDenResultQtyByCount } from '@/app/_lib/db/tables/t-ido-den';
 import { selectIdoFix } from '@/app/_lib/db/tables/t-ido-fix';
 import { deleteIdoResult } from '@/app/_lib/db/tables/t-ido-result';
 import { selectIdoDenOne } from '@/app/_lib/db/tables/v-ido-den3-lst';
@@ -149,23 +149,24 @@ export const delIdoResult = async (idoDenDetailData: IdoEqptDetailValues, delete
       );
     }
 
-    const updateIdoDenData: IdoDen = {
-      ido_den_id: /*idoDenDetailData.idoDenId*/ 0,
-      kizai_id: idoDenDetailData.kizaiId,
-      juchu_head_id: idoDenDetailData.juchuHeadId,
-      juchu_kizai_head_id: idoDenDetailData.juchuKizaiHeadId,
-      result_qty: idoDenDetailData.resultQty && idoDenDetailData.resultQty - deleteTagIds.length,
-      sagyo_den_dat: idoDenDetailData.sagyoDenDat,
-      sagyo_id: idoDenDetailData.sagyoId,
-      sagyo_kbn_id: idoDenDetailData.sagyoKbnId,
-      sagyo_siji_id: idoDenDetailData.sagyoSijiId,
-      upd_dat: new Date().toISOString(),
-      upd_user: userNam,
-    };
+    // 読取数は画面の値から引かず、削除した後の実績の件数を入れる
+    // （開いている間にゲートが送信した、別のタブで先にクリアした、という場合にずれるため）
+    await updateIdoDenResultQtyByCount(
+      {
+        sagyo_kbn_id: idoDenDetailData.sagyoKbnId,
+        sagyo_siji_id: idoDenDetailData.sagyoSijiId,
+        sagyo_den_dat: idoDenDetailData.sagyoDenDat,
+        sagyo_id: idoDenDetailData.sagyoId,
+        kizai_id: idoDenDetailData.kizaiId,
+        juchu_head_id: idoDenDetailData.juchuHeadId,
+        juchu_kizai_head_id: idoDenDetailData.juchuKizaiHeadId,
+      },
+      Boolean(idoDenDetailData.ctnFlg),
+      userNam,
+      connection
+    );
 
-    await updateIdoDen(updateIdoDenData, connection);
-
-    await await connection.query('COMMIT');
+    await connection.query('COMMIT');
     revalidatePath(
       `ido-list/ido-detail/${idoDenDetailData.sagyoKbnId}/${idoDenDetailData.sagyoDenDat}/${idoDenDetailData.sagyoSijiId}/${idoDenDetailData.sagyoId}`
     );
