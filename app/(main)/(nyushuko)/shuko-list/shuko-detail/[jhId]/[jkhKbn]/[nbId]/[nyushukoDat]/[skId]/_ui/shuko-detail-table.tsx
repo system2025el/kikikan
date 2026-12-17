@@ -14,12 +14,13 @@ import {
   Typography,
 } from '@mui/material';
 import { grey, lightBlue } from '@mui/material/colors';
-import { usePathname, useRouter } from 'next/navigation';
-import { Dispatch, SetStateAction, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { Dispatch, SetStateAction } from 'react';
 
 import { isJizenSagyoKbn, JUCHU_KIZAI_HEAD_KBN, SAGYO_KBN_ID, toHonbanSagyoKbn } from '@/app/_lib/constants';
 import { dispColors, getDiffColor, sagyoKbnColors, sectionColors, statusColors } from '@/app/(main)/_lib/colors';
 import { User } from '@/app/(main)/_lib/types';
+import { useDirty } from '@/app/(main)/_ui/dirty-context';
 
 import { ShukoDetailTableValues } from '../_lib/types';
 
@@ -56,18 +57,16 @@ export const ShukoDetailTable = (props: {
 }) => {
   const { datas, sagyoKbnId, ctnEditable, fixedJuchuKizaiHeadIds, onPlanQtyChange, onMemChange, onDelete } = props;
 
-  const router = useRouter();
   const path = usePathname();
 
-  // 処理中制御
-  const [isProcessing, setIsProcessing] = useState(false);
+  // 未保存（コンテナの追加・予定数・メモ）があれば破棄の確認を挟む。二重押しは requestNavigation 側が止める
+  const { requestNavigation } = useDirty();
 
   const handleClick = (row: ShukoDetailTableValues) => {
     // 未保存のコンテナには読取の詳細が無い
     if (!row.saveFlag) return;
-    if (row.juchuKizaiHeadId && row.juchuKizaiMeisaiId && row.kizaiId && !isProcessing) {
-      setIsProcessing(true);
-      router.push(`${path}/shuko-eqpt-detail/${row.juchuKizaiHeadId}/${row.juchuKizaiMeisaiId}/${row.kizaiId}`);
+    if (row.juchuKizaiHeadId && row.juchuKizaiMeisaiId && row.kizaiId) {
+      requestNavigation(`${path}/shuko-eqpt-detail/${row.juchuKizaiHeadId}/${row.juchuKizaiMeisaiId}/${row.kizaiId}`);
     }
   };
 

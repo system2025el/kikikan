@@ -106,6 +106,8 @@ export const IdoDetail = (props: {
   const [deleteOpen, setDeleteOpen] = useState(false);
   // 保存ダイアログ制御
   const [saveOpen, setSaveOpen] = useState(false);
+  /** 未保存で止めた操作の名前（ダイアログの文言用） */
+  const [saveBlockedAction, setSaveBlockedAction] = useState('出発');
   // 出発ダイアログ制御
   const [departureOpen, setDepartureOpen] = useState(false);
   // 到着確認ダイアログ制御
@@ -130,6 +132,7 @@ export const IdoDetail = (props: {
     setIsProcessing(true);
 
     if (editFlag || !saveFlag) {
+      setSaveBlockedAction('出発');
       setSaveOpen(true);
       setIsProcessing(false);
       return;
@@ -204,6 +207,13 @@ export const IdoDetail = (props: {
    */
   const handleRelease = async () => {
     if (isProcessing) return;
+
+    // 出発後もメモは編集できる。未保存のまま解除すると確認なしで消えるので、出発と同じく止める
+    if (editFlag) {
+      setSaveBlockedAction('出発解除');
+      setSaveOpen(true);
+      return;
+    }
 
     setIsProcessing(true);
 
@@ -597,10 +607,10 @@ export const IdoDetail = (props: {
       <Dialog open={saveOpen}>
         <DialogTitle alignContent={'center'} display={'flex'} alignItems={'center'}>
           <WarningIcon color="error" />
-          <Box>出発できません</Box>
+          <Box>{saveBlockedAction}できません</Box>
         </DialogTitle>
         <DialogContentText m={2} p={2}>
-          未保存のデータがあるため、出発できません
+          未保存のデータがあるため、{saveBlockedAction}できません
         </DialogContentText>
         <DialogActions>
           <Button onClick={() => setSaveOpen(false)}>確認</Button>

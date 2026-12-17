@@ -31,8 +31,10 @@ import { grey } from '@mui/material/colors';
 import { useEffect, useMemo, useState } from 'react';
 
 import { toJapanTimeString } from '@/app/(main)/_lib/date-conversion';
+import { useUnsavedChangesWarning } from '@/app/(main)/_lib/hook';
 import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
+import { useDirty } from '@/app/(main)/_ui/dirty-context';
 import { selectNone, SelectTypes } from '@/app/(main)/_ui/form-box';
 import { Loading } from '@/app/(main)/_ui/loading';
 
@@ -90,9 +92,31 @@ export const RfidMaster = ({
   /** NGメモエラーメッセージ */
   const [errorMsg, setErrorMsg] = useState<string>('');
 
+  /** 一括変更を適用したまま保存していない（閉じる・再読み込み・遷移で警告する） */
+  const hasUnsaved = useMemo(
+    () => !saved && JSON.stringify(currentRfids) !== JSON.stringify(theRfids),
+    [saved, currentRfids, theRfids]
+  );
+  const { setIsDirty } = useDirty();
+  useUnsavedChangesWarning(hasUnsaved);
+  useEffect(() => {
+    setIsDirty(hasUnsaved);
+  }, [hasUnsaved, setIsDirty]);
+
   /* methods ------------------------------------------- */
+  /**
+   * 未保存の一括変更があれば止める。
+   * 登録・編集・削除は一覧を取り直すので、そのまま進めると適用した変更が黙って元に戻る
+   */
+  const blockIfUnsaved = () => {
+    if (!hasUnsaved) return false;
+    setSnackBarMessage('未保存のステータス変更があります。先に保存してください');
+    setSnackBarOpen(true);
+    return true;
+  };
   /** 詳細ダイアログを開く関数 */
   const handleOpenDialog = (id: string) => {
+    if (blockIfUnsaved()) return;
     setOpenID(id);
     setDialogOpen(true);
   };
@@ -404,7 +428,10 @@ export const RfidMaster = ({
           <Button
             color="error"
             variant="contained"
-            onClick={() => setDeleteDialogOpen(true)}
+            onClick={() => {
+              if (blockIfUnsaved()) return;
+              setDeleteDialogOpen(true);
+            }}
             disabled={!((user?.permission.masters ?? 0) & permission.mst_upd)}
           >
             <DeleteIcon fontSize="small" />
