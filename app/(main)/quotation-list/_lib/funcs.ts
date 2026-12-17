@@ -323,10 +323,11 @@ export const getChosenQuot = async (mituId: number) => {
       kokyakuId: mituData.kokyaku_id,
       kokyaku: mituData.kokyaku_nam ?? '',
       nyuryokuUser: mituData.nyuryoku_user,
-      mituRange:
-        mituData.mitu_str_dat && mituData.mitu_end_dat
-          ? { strt: new Date(mituData.mitu_str_dat), end: new Date(mituData.mitu_end_dat) }
-          : { strt: null, end: null },
+      // 開始・終了は片方だけでも保存できる（一覧・PDFも片方だけで出す）ので、別々に戻す
+      mituRange: {
+        strt: mituData.mitu_str_dat ? new Date(mituData.mitu_str_dat) : null,
+        end: mituData.mitu_end_dat ? new Date(mituData.mitu_end_dat) : null,
+      },
       kokyakuTantoNam: mituData.kokyaku_tanto_nam ?? '',
       koenNam: mituData.koen_nam ?? '',
       koenbashoNam: mituData.koenbasho_nam ?? '',
