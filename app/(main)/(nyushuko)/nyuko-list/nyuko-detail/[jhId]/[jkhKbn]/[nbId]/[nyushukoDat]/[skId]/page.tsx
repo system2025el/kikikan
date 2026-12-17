@@ -20,6 +20,11 @@ export const generateMetadata = async (props: {
     skId: string;
   }>;
 }): Promise<Metadata> => {
+  const description = '入庫明細ページです';
+  // getNyukoDetail は権限が無いと例外を投げ、Page の「権限がありません」より先にエラーページになるので先に確かめる
+  const user = await getCurrentUser();
+  if (!user || !(user.permission.nyushuko & permission.nyushuko_ref)) return { title: '入庫明細', description };
+
   const params = await props.params;
   const product = await getNyukoDetail(
     Number(params.jhId),
@@ -31,7 +36,7 @@ export const generateMetadata = async (props: {
 
   return {
     title: `入庫明細 ${product?.koenNam}`,
-    description: '入庫明細ページです',
+    description,
   };
 };
 

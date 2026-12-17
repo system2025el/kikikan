@@ -26,7 +26,11 @@ import {
   updateJuchuHeadWithTran,
 } from '@/app/_lib/db/tables/t-juchu-head';
 import { deleteJuchuHonbanbi, insertAllJuchuHonbanbi } from '@/app/_lib/db/tables/t-juchu-honbanbi';
-import { deleteJuchuKizaiHead, selectKizaiHeadRangesForHonbanbi } from '@/app/_lib/db/tables/t-juchu-kizai-head';
+import {
+  deleteJuchuKizaiHead,
+  lockJuchuKizaiHeadsTx,
+  selectKizaiHeadRangesForHonbanbi,
+} from '@/app/_lib/db/tables/t-juchu-kizai-head';
 import { deleteJuchuKizaiHonbanbiFromOrder } from '@/app/_lib/db/tables/t-juchu-kizai-honbanbi';
 import { deleteJuchuKizaiJizenFromOrder } from '@/app/_lib/db/tables/t-juchu-kizai-jizen';
 import {
@@ -568,6 +572,10 @@ export const delJuchuMeisai = async (juchuHeadId: number, juchuKizaiHeadId: numb
 
   try {
     await connection.query('BEGIN');
+
+    // 出発・出発解除と同時に走らないよう、最初にヘッダーの行をロックする
+    // （伝票・実績を消してから最後にヘッダーを消すので、ロックを後回しにすると出発と互いに待ち合ってしまう）
+    await lockJuchuKizaiHeadsTx(juchuHeadId, [juchuKizaiHeadId], connection);
 
     // 移動受注伝票削除
     await delIdoDenJuchu(juchuHeadId, juchuKizaiHeadId, connection);

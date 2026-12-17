@@ -119,7 +119,9 @@ npx tsc --noEmit          # 型チェックは全体で問題なく通る
 | `tab-focus`    | 既存タブの検出とフォーカス（`tab-focus.ts`）                                                                                                                   |
 | `nyushuko-fix` | 出発・出発解除を他タブの一覧に反映（`nyushuko-fix-notify.ts`。明細画面は処理後に `window.close()` するので**閉じる前に** `notifyNyushukoFixChanged()` を呼ぶ） |
 
-**入出庫の到着・出発（確定）**: 入出庫明細画面は同じ日時・場所の受注機材ヘッダーを**複数合体して**表示するが、確定（`t_nyushuko_fix`）はヘッダー単位なので「なし／一部／全部」の3状態になる。`app/(main)/_lib/nyushuko-fix-state.ts` の `getNyushukoFixState()` で状態と確定済みヘッダーidを取り、色は `fixStsColors` を使う。失敗理由はServer Actionの戻り値 `NyushukoFixResult`（`nyushuko-fix-error.ts` の `allFixed` / `noneFixed` / `diff` / `hasChild`（出発解除時に返却・キープの子伝票がある）/ `pickingDeleted`（出発時に同じ出庫のピッキングに受注削除の行が残っている）/ `other`）で返し、画面側で文言を出し分ける。**他の人が先に到着・出発している可能性があるので、例外ではなく理由付きの結果を返すこと。**
+**入出庫の到着・出発（確定）**: 入出庫明細画面は同じ日時・場所の受注機材ヘッダーを**複数合体して**表示するが、確定（`t_nyushuko_fix`）はヘッダー単位なので「なし／一部／全部」の3状態になる。`app/(main)/_lib/nyushuko-fix-state.ts` の `getNyushukoFixState()` で状態と確定済みヘッダーidを取り、色は `fixStsColors` を使う。失敗理由はServer Actionの戻り値 `NyushukoFixResult`（`nyushuko-fix-error.ts` の `allFixed` / `noneFixed` / `diff` / `hasChild`（出発解除時に返却・キープの子伝票がある）/ `pickingDeleted`（出発時に同じ出庫のピッキングに受注削除の行が残っている）/ `locked`（下記のロックを5秒待っても取れなかった）/ `other`）で返し、画面側で文言を出し分ける。**他の人が先に到着・出発している可能性があるので、例外ではなく理由付きの結果を返すこと。**
+
+- **出発・出発解除・受注画面の機材明細削除（`delJuchuMeisai`）は、`BEGIN` の直後に `lockJuchuKizaiHeadsTx`（`t-juchu-kizai-head.ts`）で受注機材ヘッダーの行をロックする**（2026-12-07）。同じヘッダーを K と Y が同時に出発すると、どちらも相手を未出発と見て入庫伝票の予定数を上書きし、片方の数量が消えるため。ロックはヘッダーidの昇順・`FOR NO KEY UPDATE`・待ち5秒まで。**ヘッダーの行を書く処理は、伝票・実績より先にヘッダーを書く（またはロックする）順番にそろえる**（逆にすると出発と互いに待ち合う。メイン・キープ・返却の保存と分離はヘッダーが先、受注画面の保存はヘッダーidの昇順で書いている）。
 
 **コンテナ管理と受注削除（2026-10-26 本番反映）**:
 

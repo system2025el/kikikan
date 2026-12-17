@@ -14,12 +14,17 @@ import EquipmentOrderDetail from './_ui/equipment-order-detail';
 export const generateMetadata = async (props: {
   params: Promise<{ juchuHeadId: string; juchuKizaiHeadId: string; mode: string }>;
 }): Promise<Metadata> => {
+  const description = '受注明細(メイン)ページです';
+  // getDetailJuchuHead は権限が無いと例外を投げ、Page の「権限がありません」より先にエラーページになるので先に確かめる
+  const user = await getCurrentUser();
+  if (!user || !(user.permission.juchu & permission.juchu_ref)) return { title: '受注明細', description };
+
   const params = await props.params;
   const product = await getDetailJuchuHead(Number(params.juchuHeadId));
 
   return {
     title: `受注明細 ${product?.koenNam}`,
-    description: '受注明細(メイン)ページです',
+    description,
   };
 };
 

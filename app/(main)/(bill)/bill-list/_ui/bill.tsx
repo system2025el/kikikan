@@ -41,6 +41,7 @@ import { PrefilledAutocomplete } from '@/app/(main)/_ui/prefilled-autocomplete';
 import { ReadOnlyYenField } from '@/app/(main)/_ui/yen-field';
 import { FAKE_NEW_ID } from '@/app/(main)/(masters)/_lib/constants';
 
+import { getChosenBill } from '../_lib/funcs';
 import { usePdf } from '../_lib/hooks/usePdf';
 import { BillHeadSchema, BillHeadValues } from '../_lib/types';
 import { addBill } from '../create/_lib/funcs';
@@ -180,9 +181,21 @@ export const Bill = ({
       } else {
         await updateBill(data);
       }
+      // 保存した請求を取り直してフォームに入れる。
+      // 画面で追加した明細ヘッド・明細は id を持たないので、送った内容のまま戻すと、
+      // 開き直さずに次の保存をしたとき新規と判定され、前の行を消して作り直してしまう
+      // （id が変わり、登録日時・登録者も変わる）
+      let saved = data;
+      if (data.seikyuHeadId != null) {
+        try {
+          saved = await getChosenBill(data.seikyuHeadId);
+        } catch (e) {
+          // 保存はできているので失敗にはしない。送った内容のまま戻す（開き直せば id が入る）
+        }
+      }
       setSnackBarMessage('保存しました');
       setSnackBarOpen(true);
-      reset(data);
+      reset(saved);
     } catch (e) {
       setSnackBarMessage('保存に失敗しました');
       setSnackBarOpen(true);

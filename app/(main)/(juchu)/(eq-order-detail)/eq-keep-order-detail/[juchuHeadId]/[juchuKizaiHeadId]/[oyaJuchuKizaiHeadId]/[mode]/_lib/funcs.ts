@@ -65,6 +65,7 @@ import {
 import { createNyukoDenMeisaiIdPicker } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/reuse-nyuko-den';
 import { SaveNewChildJuchuKizaiHeadResult } from '@/app/(main)/(juchu)/(eq-order-detail)/_lib/types';
 
+import { KeepSaveChanges } from './save-changes';
 import { KeepJuchuContainerMeisaiValues, KeepJuchuKizaiHeadValues, KeepJuchuKizaiMeisaiValues } from './types';
 
 /**
@@ -529,31 +530,18 @@ const rebuildKeepCtnShukoDen = async (
 
 /**
  * キープ受注機材ヘッダー保存
- * @param checkJuchuKizaiHead キープ受注機材ヘッダーが変わったか
- * @param checkKicsShukoDat KICS出庫日時が変わったか
- * @param checkKicsNyukoDat KICS入庫日時が変わったか
- * @param checkYardShukoDat YARD出庫日時が変わったか
- * @param checkYardNyukoDat YARD入庫日時が変わったか
- * @param checkJuchuKizaiMeisai キープ受注機材明細が変わったか
- * @param checkJuchuContainerMeisai キープ受注コンテナ明細が変わったか
+ * @param changes 何が変わったか（画面で detectKeepSaveChanges が求めたもの）
  * @param data キープ受注機材ヘッダー
  * @param originKeepJuchuKizaiMeisaiList 変更前のキープ受注機材明細（DBの状態）
  * @param keepJuchuKizaiMeisaiList 画面のキープ受注機材明細（削除した明細を含む）
  * @param keepJuchuContainerMeisaiList 画面のキープ受注コンテナ明細（削除したコンテナを含む）
- * @param userNam ユーザー名
  * @returns
  *
  * 処理は段ごとに関数に分けてあり、ここではどの段を動かすかの判定と、トランザクションだけを持つ。
  * 段の順番は変えないこと。
  */
 export const saveKeepJuchuKizai = async (
-  checkJuchuKizaiHead: boolean,
-  checkKicsShukoDat: boolean,
-  checkKicsNyukoDat: boolean,
-  checkYardShukoDat: boolean,
-  checkYardNyukoDat: boolean,
-  checkJuchuKizaiMeisai: boolean,
-  checkJuchuContainerMeisai: boolean,
+  changes: KeepSaveChanges,
   data: KeepJuchuKizaiHeadValues,
   originKeepJuchuKizaiMeisaiList: KeepJuchuKizaiMeisaiValues[],
   keepJuchuKizaiMeisaiList: KeepJuchuKizaiMeisaiValues[],
@@ -568,17 +556,17 @@ export const saveKeepJuchuKizai = async (
     await connection.query('BEGIN');
 
     // 1. キープ受注機材ヘッダー・入出庫日時
-    if (checkJuchuKizaiHead) {
+    if (changes.head) {
       await updKeepHeadAndNyushuko(ctx);
     }
 
     if (
-      checkKicsShukoDat ||
-      checkKicsNyukoDat ||
-      checkYardShukoDat ||
-      checkYardNyukoDat ||
-      checkJuchuKizaiMeisai ||
-      checkJuchuContainerMeisai
+      changes.kicsShukoDat ||
+      changes.kicsNyukoDat ||
+      changes.yardShukoDat ||
+      changes.yardNyukoDat ||
+      changes.meisai ||
+      changes.ctn
     ) {
       // HT・ゲートが親機材として読んで先に作った入庫伝票（受注明細なし）があれば、その明細idを使い回す（機材・コンテナ共通）
       const pickNyukoDenMeisaiId = createNyukoDenMeisaiIdPicker(
@@ -602,13 +590,18 @@ export const saveKeepJuchuKizai = async (
         kizai.addList,
         kizai.updateList,
         originKeepJuchuKizaiMeisaiList,
-        checkKicsShukoDat,
-        checkYardShukoDat
+        changes.kicsShukoDat,
+        changes.yardShukoDat
       );
 
       // 6・7. 日時が変わった場所の入庫伝票・コンテナの出庫伝票を削除してから、入庫伝票・コンテナの出庫伝票を作り直す
-      await delKeepNyukoDenForDatChange(ctx, kizai.savedList, checkKicsNyukoDat, checkYardNyukoDat);
-      await delKeepCtnShukoDenForDatChange(ctx, keepJuchuContainerMeisaiList, checkKicsShukoDat, checkYardShukoDat);
+      await delKeepNyukoDenForDatChange(ctx, kizai.savedList, changes.kicsNyukoDat, changes.yardNyukoDat);
+      await delKeepCtnShukoDenForDatChange(
+        ctx,
+        keepJuchuContainerMeisaiList,
+        changes.kicsShukoDat,
+        changes.yardShukoDat
+      );
       await rebuildKeepNyukoDen(ctx, kizai.savedList, ctn.savedList);
       await rebuildKeepCtnShukoDen(ctx, ctn.savedList);
     }

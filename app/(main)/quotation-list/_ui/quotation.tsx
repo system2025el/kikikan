@@ -40,7 +40,9 @@ import { permission } from '../../_lib/permission';
 import { User } from '../../_lib/types';
 import { useDirty } from '../../_ui/dirty-context';
 import { FAKE_NEW_ID } from '../../(masters)/_lib/constants';
+import { getChosenQuot } from '../_lib/funcs';
 import { usePdf } from '../_lib/hooks/usePdf';
+import { withQuotTotals } from '../_lib/quot-totals';
 import { JuchuValues, QuotHeadSchema, QuotHeadValues } from '../_lib/types';
 import { addQuot } from '../create/_lib/funcs';
 import { updateQuot } from '../edit/[id]/_lib/funcs';
@@ -220,9 +222,21 @@ export const Quotation = ({
       } else {
         await updateQuot(data);
       }
+      // 保存した見積を取り直してフォームに入れる。
+      // 画面で追加した明細ヘッド・明細は id を持たないので、送った内容のまま戻すと、
+      // 開き直さずに次の保存をしたとき新規と判定され、前の行を消して作り直してしまう
+      // （id が変わり、登録日時・登録者も変わる）
+      let saved = data;
+      if (data.mituHeadId != null) {
+        try {
+          saved = withQuotTotals((await getChosenQuot(data.mituHeadId)).m);
+        } catch (e) {
+          // 保存はできているので失敗にはしない。送った内容のまま戻す（開き直せば id が入る）
+        }
+      }
       setSnackBarMessage('保存しました');
       setSnackBarOpen(true);
-      reset(data);
+      reset(saved);
     } catch (e) {
       setSnackBarMessage('保存に失敗しました');
       setSnackBarOpen(true);

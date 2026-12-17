@@ -1,8 +1,9 @@
--- 適用状況: ロールバック用（2026-11-05 の事前準備の本番適用より前の定義。適用前の本番と一致することを確認済み）
+-- 適用状況: ロールバック用（LATERAL 化より前の定義＝2026-12-17 の本番適用より前の定義）
 -- =====================================================================
--- v_nyushuko_den2 のロールバック（本番の現在の定義）
--- 2026-10-21 にステージングから pg_get_viewdef で取得（applied/ と同じ定義。本番と同じかは本番に当てる前に確認すること）。
--- 列構成は変わらないので CREATE OR REPLACE で戻せる（v_nyushuko_den の列が増えたままでも動く）。
+-- v_nyushuko_den2 のロールバック（2026-12-17 の本番適用より前の定義）
+-- 2026-11-05 に本番へ適用した版と同じ定義。
+-- 2026-12-07 に本番・ステージングとも、2026-12-17 の適用直前に本番で、pg_get_viewdef がこの定義と一致することを確認済み。
+-- 列構成は変わらないので CREATE OR REPLACE で戻せる。
 -- =====================================================================
 
 CREATE OR REPLACE VIEW public.v_nyushuko_den2 WITH (security_invoker = on) AS
@@ -42,7 +43,7 @@ CREATE OR REPLACE VIEW public.v_nyushuko_den2 WITH (security_invoker = on) AS
     v_nyushuko_den.nyuko_fix_sts,
     v_nyushuko_den.shuko_fix_sts
    FROM v_nyushuko_den
-     LEFT JOIN v_get_juchu_kizai_head ON v_nyushuko_den.juchu_head_id = v_get_juchu_kizai_head.juchu_head_id AND v_nyushuko_den.nyushuko_dat = v_get_juchu_kizai_head.sagyo_den_dat AND v_nyushuko_den.nyushuko_basho_id = v_get_juchu_kizai_head.sagyo_id AND v_nyushuko_den.nyushuko_shubetu_id = v_get_juchu_kizai_head.nyushuko_shubetu_id AND v_nyushuko_den.juchu_kizai_head_kbn = v_get_juchu_kizai_head.juchu_kizai_head_kbn
+     LEFT JOIN v_get_juchu_kizai_head ON v_nyushuko_den.juchu_head_id = v_get_juchu_kizai_head.juchu_head_id AND v_nyushuko_den.nyushuko_dat = v_get_juchu_kizai_head.sagyo_den_dat AND v_nyushuko_den.nyushuko_basho_id = v_get_juchu_kizai_head.sagyo_id AND v_nyushuko_den.nyushuko_shubetu_id = v_get_juchu_kizai_head.nyushuko_shubetu_id AND v_nyushuko_den.juchu_kizai_head_kbn = v_get_juchu_kizai_head.juchu_kizai_head_kbn AND (v_nyushuko_den.nyushuko_shubetu_id IS DISTINCT FROM 3 OR v_get_juchu_kizai_head.juchu_kizai_head_idv = v_nyushuko_den.jizen_juchu_kizai_head_id::text)
      LEFT JOIN v_get_juchu_kizai_section ON v_nyushuko_den.juchu_head_id = v_get_juchu_kizai_section.juchu_head_id AND v_nyushuko_den.nyushuko_dat = v_get_juchu_kizai_section.sagyo_den_dat AND v_nyushuko_den.nyushuko_basho_id = v_get_juchu_kizai_section.sagyo_id AND v_nyushuko_den.nyushuko_shubetu_id = v_get_juchu_kizai_section.nyushuko_shubetu_id AND v_nyushuko_den.juchu_kizai_head_kbn = v_get_juchu_kizai_section.juchu_kizai_head_kbn
      LEFT JOIN t_juchu_head ON v_nyushuko_den.juchu_head_id = t_juchu_head.juchu_head_id
      LEFT JOIN t_juchu_kizai_head ON t_juchu_head.juchu_head_id = t_juchu_kizai_head.juchu_head_id

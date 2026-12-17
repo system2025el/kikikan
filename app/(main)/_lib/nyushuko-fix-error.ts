@@ -13,6 +13,8 @@ export const NYUSHUKO_FIX_ERROR = {
   hasChild: 'hasChild',
   /** ピッキングに受注削除の行（実績が残っている）がある（出発時に DB から取り直して確認した結果） */
   pickingDeleted: 'pickingDeleted',
+  /** 同じ受注機材ヘッダーをほかの処理が使っていて、ロックを待ちきれなかった（lockJuchuKizaiHeadsTx の5秒） */
+  locked: 'locked',
   /** それ以外（DB エラーなど） */
   other: 'other',
 } as const;
@@ -55,6 +57,12 @@ export const getNyushukoFixErrorMessage = (
   action: NyushukoFixAction,
   reason: NyushukoFixErrorReason
 ): { title: string; message: string } | null => {
+  if (reason === NYUSHUKO_FIX_ERROR.locked) {
+    return {
+      title: 'ほかの処理中です',
+      message: 'ほかの人が同じ受注を処理中です。少し待ってから、もう一度お試しください',
+    };
+  }
   if (action === 'arrival' && reason === NYUSHUKO_FIX_ERROR.allFixed) {
     return { title: '到着済みです', message: 'すでに到着済みです。画面を開き直してください' };
   }
@@ -86,9 +94,27 @@ export const getNyushukoFixErrorMessage = (
 };
 
 /**
- * 例外から失敗の理由を取り出す（NyushukoFixError 以外は other）
+ * ロック待ちの上限（lock_timeout）を超えた例外か（SQLSTATE 55P03。DB層が包んだ cause もたどる）
+ * @param e 例外
+ * @returns
+ */
+const isLockTimeoutError = (e: unknown): boolean => {
+  for (let cur: unknown = e; cur; cur = (cur as { cause?: unknown }).cause) {
+    if (typeof cur === 'object' && (cur as { code?: unknown }).code === '55P03') {
+      return true;
+    }
+  }
+  return false;
+};
+
+/**
+ * 例外から失敗の理由を取り出す（NyushukoFixError 以外は、ロック待ちの上限超えなら locked、それ以外は other）
  * @param e 例外
  * @returns
  */
 export const toNyushukoFixErrorReason = (e: unknown): NyushukoFixErrorReason =>
-  e instanceof NyushukoFixError ? e.reason : NYUSHUKO_FIX_ERROR.other;
+  e instanceof NyushukoFixError
+    ? e.reason
+    : isLockTimeoutError(e)
+      ? NYUSHUKO_FIX_ERROR.locked
+      : NYUSHUKO_FIX_ERROR.other;

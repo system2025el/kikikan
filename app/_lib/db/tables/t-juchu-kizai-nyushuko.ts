@@ -137,26 +137,43 @@ export const selectJuchuKizaiNyushukoConfirmSingle = async (data: {
 };
 
 /**
- * 受注機材入出庫データ確認(入出庫場所指定なし)
- * @param confirmData 受注機材入出庫確認データ
- * @returns
+ * 受注機材ヘッダーの入出庫場所と日時の一覧（入出庫場所指定なし。トランザクション内）
+ * @param juchuHeadId 受注ヘッダーid
+ * @param juchuKizaiHeadId 受注機材ヘッダーid
+ * @param nyushukoShubetuId 入出庫種別id（出庫 1 / 入庫 2）
+ * @param connection
+ * @returns 入出庫場所id と入出庫日時（ISO 形式の文字列）
  */
-export const selectJuchuKizaiNyushukoConfirmList = async (data: {
-  juchu_head_id: number;
-  juchu_kizai_head_id: number;
-  nyushuko_shubetu_id: number;
-}) => {
-  const supabase = await createClient();
+export const selectJuchuKizaiNyushukoConfirmListTx = async (
+  juchuHeadId: number,
+  juchuKizaiHeadId: number,
+  nyushukoShubetuId: number,
+  connection: PoolClient
+) => {
+  const query = `
+    SELECT
+      nyushuko_basho_id,
+      nyushuko_dat
+    FROM
+      ${SCHEMA}.t_juchu_kizai_nyushuko
+    WHERE
+      juchu_head_id = $1
+      AND juchu_kizai_head_id = $2
+      AND nyushuko_shubetu_id = $3
+  `;
+
   try {
-    return await supabase
-      .schema(SCHEMA)
-      .from('t_juchu_kizai_nyushuko')
-      .select('*')
-      .eq('juchu_head_id', data.juchu_head_id)
-      .eq('juchu_kizai_head_id', data.juchu_kizai_head_id)
-      .eq('nyushuko_shubetu_id', data.nyushuko_shubetu_id);
+    const result = await connection.query<{ nyushuko_basho_id: number; nyushuko_dat: Date }>(query, [
+      juchuHeadId,
+      juchuKizaiHeadId,
+      nyushukoShubetuId,
+    ]);
+    return result.rows.map((r) => ({
+      nyushuko_basho_id: r.nyushuko_basho_id,
+      nyushuko_dat: r.nyushuko_dat.toISOString(),
+    }));
   } catch (e) {
-    throw new Error('[selectJuchuKizaiNyushukoConfirmList] DBエラー:', { cause: e });
+    throw new Error('[selectJuchuKizaiNyushukoConfirmListTx] DBエラー:', { cause: e });
   }
 };
 

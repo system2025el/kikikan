@@ -98,6 +98,42 @@ export const selectBillMeisaiHead = async (id: number) => {
 };
 
 /**
+ * 請求の明細ヘッドidの最大値を取得する（請求の保存で、新しい明細ヘッドのidを振る）
+ * @param seikyuHeadId 請求ヘッドID
+ * @param connection トランザクションの接続
+ * @returns 明細ヘッドidの最大値（明細ヘッドが無ければ null）
+ */
+export const selectBillMeisaiHeadMaxId = async (seikyuHeadId: number | null | undefined, connection: PoolClient) => {
+  try {
+    const result = await connection.query<{ max_id: number | null }>(
+      `SELECT MAX(seikyu_meisai_head_id) as max_id FROM ${SCHEMA}.t_seikyu_meisai_head WHERE seikyu_head_id = $1`,
+      [seikyuHeadId]
+    );
+    return result.rows[0].max_id;
+  } catch (e) {
+    throw new Error('[selectBillMeisaiHeadMaxId] DBエラー:', { cause: e });
+  }
+};
+
+/**
+ * 請求の明細ヘッドのキーを取得する（請求の保存で、画面から消えた明細ヘッドを削除する）
+ * @param seikyuHeadId 請求ヘッドID
+ * @param connection トランザクションの接続
+ * @returns 明細ヘッドのキーの配列
+ */
+export const selectBillMeisaiHeadKeys = async (seikyuHeadId: number | null | undefined, connection: PoolClient) => {
+  try {
+    const result = await connection.query<{ seikyu_head_id: number; seikyu_meisai_head_id: number }>(
+      `SELECT seikyu_head_id, seikyu_meisai_head_id FROM ${SCHEMA}.t_seikyu_meisai_head WHERE seikyu_head_id = $1`,
+      [seikyuHeadId]
+    );
+    return result.rows;
+  } catch (e) {
+    throw new Error('[selectBillMeisaiHeadKeys] DBエラー:', { cause: e });
+  }
+};
+
+/**
  * 明細ID合致するものをt_seikyu_meisai_headから削除する関数
  * @param ids 削除する明細ヘッダのIDの組み合わせの配列
  */

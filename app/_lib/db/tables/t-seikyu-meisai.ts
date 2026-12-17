@@ -89,6 +89,57 @@ export const selectBillMeisai = async (id: number) => {
 };
 
 /**
+ * 明細ヘッドごとの明細idの最大値を取得する（請求の保存で、新しい明細のidを振る）
+ * @param seikyuMeisaiHeadIds 明細ヘッドidの配列
+ * @param seikyuHeadId 請求ヘッドID
+ * @param connection トランザクションの接続
+ * @returns 明細ヘッドidと明細idの最大値の配列（明細の無い明細ヘッドは含まない）
+ */
+export const selectBillMeisaiMaxIds = async (
+  seikyuMeisaiHeadIds: number[],
+  seikyuHeadId: number,
+  connection: PoolClient
+) => {
+  const query = `
+    SELECT seikyu_meisai_head_id, MAX(seikyu_meisai_id) as max_id
+    FROM ${SCHEMA}.t_seikyu_meisai
+    WHERE seikyu_meisai_head_id = ANY($1::bigint[]) AND seikyu_head_id = $2
+    GROUP BY seikyu_meisai_head_id;
+  `;
+  try {
+    const result = await connection.query<{ seikyu_meisai_head_id: number; max_id: number }>(query, [
+      seikyuMeisaiHeadIds,
+      seikyuHeadId,
+    ]);
+    return result.rows;
+  } catch (e) {
+    throw new Error('[selectBillMeisaiMaxIds] DBエラー:', { cause: e });
+  }
+};
+
+/**
+ * 請求の明細のキーを取得する（請求の保存で、画面から消えた明細を削除する）
+ * @param seikyuHeadId 請求ヘッドID
+ * @param connection トランザクションの接続
+ * @returns 明細のキーの配列
+ */
+export const selectBillMeisaiKeys = async (seikyuHeadId: number | null | undefined, connection: PoolClient) => {
+  try {
+    const result = await connection.query<{
+      seikyu_head_id: number;
+      seikyu_meisai_head_id: number;
+      seikyu_meisai_id: number;
+    }>(
+      `SELECT seikyu_head_id, seikyu_meisai_head_id, seikyu_meisai_id FROM ${SCHEMA}.t_seikyu_meisai WHERE seikyu_head_id = $1`,
+      [seikyuHeadId]
+    );
+    return result.rows;
+  } catch (e) {
+    throw new Error('[selectBillMeisaiKeys] DBエラー:', { cause: e });
+  }
+};
+
+/**
  * 明細ID合致するものをt_seikyu_meisaiから削除する関数
  * @param ids 削除する明細のIDの組み合わせの配列
  */
