@@ -285,7 +285,7 @@ const VehicleOrderDetail = ({
           setSnackBarOpen(true);
           return;
         }
-        await updateJuchuSharyoHead(data, currentMeisai, user?.name ?? '');
+        await updateJuchuSharyoHead(data, currentMeisai);
         const newData = getValues();
         reset(newData);
         setCurrentMeisai(newData);

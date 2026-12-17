@@ -213,17 +213,14 @@ export const addNewJuchuSharyoHead = async (data: JuchuSharyoHeadValues): Promis
  * 車両明細を更新する関数
  * @param newData
  * @param currentData
- * @param user
  */
 export const updateJuchuSharyoHead = async (
   /** 編集後データ */
   newData: JuchuSharyoHeadValues,
   /** 編集前データ */
-  currentData: JuchuSharyoHeadValues,
-  /** ログインユーザ */
-  user: string
+  currentData: JuchuSharyoHeadValues
 ) => {
-  await requirePermission('juchu', permission.juchu_upd);
+  const { name: user } = await requirePermission('juchu', permission.juchu_upd); // 更新者名は画面から受け取らない
 
   const now = new Date().toISOString();
 
