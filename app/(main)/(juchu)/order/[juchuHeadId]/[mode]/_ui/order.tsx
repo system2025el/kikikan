@@ -255,7 +255,10 @@ export const Order = (props: {
         getValues('juchuHeadId')
       );
       if (!juchuHeadData) {
-        return <div>受注情報が見つかりません。</div>;
+        // ロックは取れていない。画面の部品を返すと呼び出し側が「取れた」と判定して処理を続けてしまう
+        setAlertTitle('受注情報が見つかりません');
+        setAlertMessage('この受注は削除された可能性があります');
+        return false;
       }
       reset(juchuHeadData);
       setEqHeaderList(juchuKizaiHeadDatas);

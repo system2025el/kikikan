@@ -186,7 +186,11 @@ const VehicleOrderDetail = ({
       // 受注ヘッダーデータ、受注車両明細（1回の Server Action で取る。選択肢は page.tsx で取得済み）
       const { juchuHead, meisais } = await getVehicleLockReloadData(getValues('juchuHeadId'), sharyoHeadId);
       if (!juchuHead) {
-        return <div>受注情報が見つかりません。</div>;
+        // ロックは取れていない。画面の部品を返すと呼び出し側が「取れた」と判定して処理を続けてしまう
+        setIsLoading(false);
+        setSnackBarMessage('受注情報が見つかりません');
+        setSnackBarOpen(true);
+        return false;
       }
       setJuchuHead(juchuHead);
 
