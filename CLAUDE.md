@@ -67,6 +67,7 @@ npx tsc --noEmit          # 型チェックは全体で問題なく通る
     - 2026-10-28: `t_nyushuko_den` / `v_nyushuko_den2_lst` の `plan_chg_flg`
 - `app/_lib/db/storage/*.ts` — Supabase Storage へのアクセス層。**このファイル群には `'use server'` を付けない**（付けるとexportが外部から直接叩けるServer Actionsになり、任意のパスに対しservice_role権限の署名付きURLを発行できてしまう）。呼び出しは必ず権限チェックを行う feature 側の `_lib/*-funcs.ts` を経由させる。
 - DBのカラムはsnake_case、アプリコードはcamelCase。変換は自動レイヤーがなく、クエリごと（SQLのエイリアス指定や手動マッピング）に行っている。
+- **DBのタイムゾーンは `Asia/Tokyo`**（本番・ステージングとも、データベース単位の設定 `ALTER DATABASE postgres SET TimeZone`。ロール単位の上書きは無い。2026-12-17 確認）。日時の列は `timestamp with time zone` で、ダッシュボード（`tables/dashboard.ts`）や本番日の範囲（`t-juchu-kizai-head.ts`）などの SQL は、タイムゾーンを書かずに `::date`・`::time` へ変換したり、`YYYY-MM-DD` だけの文字列と比べたりしている。これらは**この設定があるから日本時間で評価される**。設定が外れてもエラーにはならず、0:00〜8:59 の日時が前日扱いになって日付だけがずれる。確認は `SHOW timezone;`。新しく書く SQL は設定に頼らず `AT TIME ZONE 'Asia/Tokyo'` を明示する（事前準備のビューはこの書き方）。
 
 **Supabase Storage（受注添付ファイル）**: バケット `juchu-tempu` に受注ヘッダー単位でPDFを置く（`t_juchu_tempu`、UIは受注画面）。Storageを使っているのは現状ここだけ。
 
