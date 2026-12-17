@@ -145,10 +145,11 @@ export const BillingStsList = ({
     // メモリ上に検索条件があれば実行
     if (searchParams) {
       reset(searchParams);
+      // 取得は getList の中で終わりを待ってから解除する（ここで解除すると、結果が届くまで「該当なし」が出る）
       getList();
+    } else {
+      setIsLoading(false);
     }
-
-    setIsLoading(false);
   }, [reset]);
 
   if (isError) throw isError;

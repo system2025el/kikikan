@@ -113,10 +113,11 @@ export const BillList = ({
     // メモリ上に検索条件があればセットして実行
     if (searchParams) {
       reset(searchParams);
-      // 実行
+      // 取得は getList の中で終わりを待ってから解除する（ここで解除すると、結果が届くまで「該当なし」が出る）
       getList();
+    } else {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, [getValues, reset]);
 
   if (isError) throw isError;

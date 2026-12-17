@@ -102,9 +102,10 @@ export const EqptSearchPanel = ({
         setSnackBarMessage('サーバー接続エラー');
         setSnackBarOpen(true);
       }
+      // 取得が終わってから解除する（外で解除すると、結果が届くまで「該当なし」が出る）
+      setIsLoading(false);
     };
     getEqpts();
-    setIsLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
