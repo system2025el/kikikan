@@ -800,7 +800,7 @@ export const getShukoCtnSelection = async (): Promise<ShukoCtnSelectionValues[]>
  * @param shukoDetailData 出庫データ
  * @param ctnRows 保存するコンテナの行（追加・削除・変更があった行だけ）
  * @param userNam ユーザー名
- * @returns 成功したときは取り直した出庫明細テーブルデータ、失敗したときは画面に出す文言
+ * @returns 成功したときは取り直した出庫明細テーブルデータ（取り直しだけ失敗したら null）、失敗したときは画面に出す文言
  */
 export const saveShukoCtn = async (
   shukoDetailData: ShukoDetailValues,
@@ -829,6 +829,8 @@ export const saveShukoCtn = async (
   }
 
   const connection = await pool.connect();
+  /** COMMIT 済みか（確定後の失敗を保存の失敗として返さないため） */
+  let committed = false;
 
   try {
     await connection.query('BEGIN');
@@ -996,6 +998,7 @@ export const saveShukoCtn = async (
     await syncNyukoCtnAfterDelete(delRows, bashoId, userNam, connection);
 
     await connection.query('COMMIT');
+    committed = true;
 
     await revalidatePath('/shuko-list');
 
@@ -1010,6 +1013,8 @@ export const saveShukoCtn = async (
     return { ok: true, data };
   } catch (e) {
     logError(e);
+    // 確定後（明細の取り直しなど）の失敗は、保存の失敗ではない。失敗と返すと利用者がもう一度保存してしまう
+    if (committed) return { ok: true, data: null };
     await connection.query('ROLLBACK');
     return { ok: false, message: e instanceof ShukoCtnSaveError ? e.message : '保存に失敗しました' };
   } finally {

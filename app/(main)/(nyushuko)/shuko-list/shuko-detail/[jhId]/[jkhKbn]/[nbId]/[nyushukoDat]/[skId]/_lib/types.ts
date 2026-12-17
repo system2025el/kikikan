@@ -62,5 +62,8 @@ export type ShukoCtnSelectionValues = {
   kizaiNam: string;
 };
 
-/** コンテナ保存の結果（失敗したときは画面に出す文言） */
-export type ShukoCtnSaveResult = { ok: true; data: ShukoDetailTableValues[] } | { ok: false; message: string };
+/**
+ * コンテナ保存の結果（失敗したときは画面に出す文言）
+ * 保存は確定したが明細の取り直しだけ失敗したときは ok: true で data が null
+ */
+export type ShukoCtnSaveResult = { ok: true; data: ShukoDetailTableValues[] | null } | { ok: false; message: string };

@@ -461,11 +461,18 @@ export const ShukoDetail = (props: {
     setIsLoading(true);
     try {
       const result = await saveShukoCtn(shukoDetailData, changedRows);
-      if (result.ok) {
+      if (result.ok && result.data) {
         setShukoDetailList(result.data);
         setOriginShukoDetailList(result.data);
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
+      } else if (result.ok) {
+        // 保存は確定したが、明細の取り直しに失敗した（画面は保存前の表示のまま）
+        setAlertTitle('保存しました');
+        setAlertMessage(
+          '保存は完了しましたが、明細の再取得に失敗しました。もう一度保存せず、画面を再読み込みしてください'
+        );
+        setAlertOpen(true);
       } else {
         setAlertTitle('保存できませんでした');
         setAlertMessage(result.message);
