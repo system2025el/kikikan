@@ -74,6 +74,15 @@ export const QuotationListTable = ({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   /** 選択された見積Idの配列 */
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+
+  // 再検索などで一覧が変わったら、一覧に無くなった行の選択を外す（画面に無い行を削除・コピーできてしまうため）
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const ids = new Set(quots.map((r) => r.mituHeadId));
+      const next = prev.filter((id) => ids.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [quots]);
   /** スナックバーの表示するかしないか */
   const [snackBarOpen, setSnackBarOpen] = useState(false);
   /** スナックバーのメッセージ */
