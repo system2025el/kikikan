@@ -29,12 +29,12 @@ npx tsc --noEmit          # 型チェックは全体で問題なく通る
 
 ## ブランチ運用・デプロイ
 
-- `main` → 本番環境、`v0.0.0` → ステージング環境。Vercelが実際にビルドするのはこの2つのみ：`vercel-ignored-build-step.sh` が `VERCEL_GIT_COMMIT_REF` を見て、`main` または `v#.#.#` 形式（例: v0.0.0）に一致しない場合はビルドをキャンセルする。
+- `main` → 本番環境、`v0.0.0` → ステージング環境。ビルドとデプロイは **GitHub Actions** が行う（`.github/workflows/vercel-production.yaml` が `main` への push、`vercel-preview.yaml` が `v#.#.#` 形式（例: v0.0.0）のブランチへの push で、`vercel build` → `vercel deploy --prebuilt` を実行する）。Vercel 側の Git 連携による自動デプロイは `vercel.json` の `deploymentEnabled: false` で止めてあるので、この2種類以外のブランチは push してもデプロイされない。デプロイの成否は GitHub の Actions で確認する。ルート直下の `vercel-ignored-build-step.sh` は Vercel の自動デプロイを使っていた頃のもので、今の仕組みでは通らない（Vercel 側の設定で参照しているかは未確認。2026-12-18）。
 - 通常の作業は `v0.0.0` またはそこから切ったfeatureブランチで行い、ステージングで検証してから `main` に反映する。明示的な確認なしに `main` への直接pushやforce pushは行わない。
 
 ## アーキテクチャ
 
-**技術スタック**: Next.js 15（App Router）/ React 19 / TypeScript / MUI v6。UIライブラリはMUIに統一しているが、**日付ピッカーだけ rsuite** を使っている（`app/(main)/_ui/date.tsx` と、そのロケール設定のための `layout.tsx` の `CustomProvider` のみ。他では使わない）。PDF生成は `pdf-lib` + `@pdf-lib/fontkit`、Excel入出力は `xlsx`。**`xlsx` は npm レジストリではなく SheetJS のCDN tarball から入れている**（`package.json` のURL指定）ので、オフライン環境やレジストリをミラーしている環境ではインストール（`yarn install`）が失敗する。
+**技術スタック**: Next.js 15（App Router）/ React 19 / TypeScript / MUI v6。UIライブラリはMUIに統一している。日付の入力も `@mui/x-date-pickers`（`app/(main)/_ui/date.tsx`・`_ui/honbanbi-calendar.tsx`、ロケールは `app/_ui/theme-provider.tsx` の `LocalizationProvider`）だが、**期間（開始〜終了）を選ぶピッカーだけ rsuite** の `DateRangePicker` を使っている（`app/(main)/_ui/date.tsx` と、そのロケール設定のための `layout.tsx` の `CustomProvider` のみ。他では使わない）。PDF生成は `pdf-lib` + `@pdf-lib/fontkit`、Excel入出力は `xlsx`。**`xlsx` は npm レジストリではなく SheetJS のCDN tarball から入れている**（`package.json` のURL指定）ので、オフライン環境やレジストリをミラーしている環境ではインストール（`yarn install`）が失敗する。
 
 **ルーティング**: `app/` 配下の Next.js App Router。`app/(main)/` が認証済みユーザー向けのアプリ本体で、`login`・`signup` は認証不要のトップレベルルート。`auth/callback` は Supabase の認証コールバック用 Route Handler（後述のとおりここだけ例外的にRoute Handlerを使う）。
 
