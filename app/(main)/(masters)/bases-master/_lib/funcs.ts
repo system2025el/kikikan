@@ -26,7 +26,7 @@ export const getBasesSelections = async (): Promise<SelectTypes[]> => {
     const { data, error } = await selectActiveShozokus();
 
     if (error) {
-      throw new Error('[selectActiveShozokus] DBエラー:', { cause: error });
+      throw new Error('[getBasesSelections] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -49,7 +49,7 @@ export const getFilteredBases = async (query: string = '') => {
   try {
     const { data, error } = await selectFilteredShozokus(query);
     if (error) {
-      throw new Error('[selectFilteredShozokus] DBエラー:', { cause: error });
+      throw new Error('[getFilteredBases] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -79,7 +79,7 @@ export const getChosenBase = async (id: number) => {
   try {
     const { data, error } = await selectOneShozoku(id);
     if (error) {
-      throw new Error('[selectOneShozoku] DBエラー:', { cause: error });
+      throw new Error('[getChosenBase] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyBase;
@@ -135,7 +135,7 @@ export const updateBase = async (rawData: BasesMasterDialogValues, id: number) =
   try {
     const { error } = await upDateShozokuDB(updateData);
     if (error) {
-      throw new Error('[upDateShozokuDB] DBエラー:', { cause: error });
+      throw new Error('[updateBase] DBエラー:', { cause: error });
     }
     await revalidatePath('/bases-master');
   } catch (e) {

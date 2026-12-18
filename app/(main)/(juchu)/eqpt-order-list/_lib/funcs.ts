@@ -39,7 +39,7 @@ export const getFilteredOrderList = async (
     //
     const { data, error } = await selectFilteredKizaiHead(query);
     if (error) {
-      throw new Error('[selectFilteredKizaiHead] DBエラー:', { cause: error });
+      throw new Error('[getFilteredOrderList] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];

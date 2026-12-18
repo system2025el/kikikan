@@ -49,7 +49,7 @@ export const getFilteredEqpts = async (
     const { data, error } = kizai;
     const options = { d: doptions, s: soptions, b: boption };
     if (error) {
-      throw new Error('[selectFilteredEqpts] DBエラー:', { cause: error });
+      throw new Error('[getFilteredEqpts] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return { data: [], options: options };
@@ -112,7 +112,7 @@ const getChosenEqpt = async (id: number) => {
     const [kizai, qty] = await Promise.all([selectOneEqpt(id), getEqptsQty(id)]);
     const { data, error } = kizai;
     if (error) {
-      throw new Error('[selectOneEqpt] DBエラー:', { cause: error });
+      throw new Error('[getChosenEqpt] DBエラー:', { cause: error });
     }
     if (!data) {
       return { data: emptyEqpt, qty: qty };
@@ -243,7 +243,7 @@ const getEqptsQty = async (id: number) => {
   try {
     const { data, error } = await selectCountOfTheEqpt(id);
     if (error) {
-      throw new Error('[selectCountOfTheEqpt] DBエラー:', { cause: error });
+      throw new Error('[getEqptsQty] DBエラー:', { cause: error });
     }
     return { yuko: data.kizai_qty ?? 0, ng: data.kizai_ng_qty ?? 0 };
   } catch (e) {

@@ -19,7 +19,7 @@ export const getFilteredEqpts = async (query: string = '', section: string[] = [
     const { data, error } = await selectFilteredEqpts({ q: query, d: null, s: null, b: null, section });
 
     if (error) {
-      throw new Error('[selectFilteredEqpts] DBエラー:', { cause: error });
+      throw new Error('[getFilteredEqpts] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];

@@ -72,7 +72,7 @@ export const getEqptNam = async (id: number): Promise<string> => {
   try {
     const { data, error } = await selectOneEqpt(id);
     if (error) {
-      throw new Error('[selectOneEqpt] DBエラー:', { cause: error });
+      throw new Error('[getEqptNam] DBエラー:', { cause: error });
     }
     return data.kizai_nam ?? '';
   } catch (e) {
@@ -93,7 +93,7 @@ export const getChosenRfid = async (id: string) => {
     const { data, error } = await selectOneRfid(id);
 
     if (error) {
-      throw new Error('[selectOneRfid] DBエラー:', { cause: error });
+      throw new Error('[getChosenRfid] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyRfid;
@@ -313,7 +313,7 @@ export const updRfidDelFlg = async (tagId: string, flg: boolean) => {
   try {
     const { error } = await updRfidDelFlgDB(tagId, data);
     if (error) {
-      throw new Error('[updRfidDelFlgDB] DBエラー:', { cause: error });
+      throw new Error('[updRfidDelFlg] DBエラー:', { cause: error });
     }
     await revalidatePath('/rfid-master');
     await revalidatePath('/eqpt-master');

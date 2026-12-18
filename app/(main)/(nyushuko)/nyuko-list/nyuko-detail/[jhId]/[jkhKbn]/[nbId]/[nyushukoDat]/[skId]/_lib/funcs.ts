@@ -800,7 +800,7 @@ const getOyaJuchuContainerMeisai = async (juchuHeadId: number, juchuKizaiHeadId:
       juchuKizaiHeadId
     );
     if (containerError) {
-      throw new Error('[selectJuchuContainerMeisai] DBエラー:', { cause: containerError });
+      throw new Error('[getOyaJuchuContainerMeisai] DBエラー:', { cause: containerError });
     }
 
     const oyaJuchuContainerMeisaiData = containerData.map((d) => ({

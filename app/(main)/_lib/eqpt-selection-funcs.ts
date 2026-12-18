@@ -22,7 +22,7 @@ const getBumonsForEqptSelection = async (): Promise<EqptBumon[]> => {
   try {
     const { data, error } = await selectActiveBumons();
     if (error) {
-      throw new Error('[selectActiveBumons] DBエラー:', { cause: error });
+      throw new Error('[getBumonsForEqptSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -105,7 +105,7 @@ export const getSelectedEqpts = async (idList: number[]) => {
   try {
     const { data, error } = await selectChosenEqptsDetails(idList);
     if (error) {
-      throw new Error('[selectChosenEqptsDetails] DBエラー:', { cause: error });
+      throw new Error('[getSelectedEqpts] DBエラー:', { cause: error });
     }
     if (!data) return [];
     const selectedEqpts: SelectedEqptsValues[] = data.map((d) => ({

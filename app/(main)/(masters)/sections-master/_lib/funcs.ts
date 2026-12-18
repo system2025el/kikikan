@@ -26,7 +26,7 @@ export const getSectionShortSelections = async () => {
   try {
     const { data, error } = await selectActiveSections();
     if (error) {
-      throw new Error('[selectActiveSections] DBエラー:', { cause: error });
+      throw new Error('[getSectionShortSelections] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -47,7 +47,7 @@ export const getSectionSelections = async () => {
   try {
     const { data, error } = await selectActiveSections();
     if (error) {
-      throw new Error('[selectActiveSections] DBエラー:', { cause: error });
+      throw new Error('[getSectionSelections] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -71,7 +71,7 @@ export const getFilteredSections = async (query: string = '') => {
   try {
     const { data, error } = await selectFilteredSections(query);
     if (error) {
-      throw new Error('[selectFilteredSections] DBエラー:', { cause: error });
+      throw new Error('[getFilteredSections] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -102,7 +102,7 @@ export const getChosenSection = async (id: number) => {
   try {
     const { data, error } = await selectOneSection(id);
     if (error) {
-      throw new Error('[selectOneSection] DBエラー:', { cause: error });
+      throw new Error('[getChosenSection] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptySection;
@@ -158,7 +158,7 @@ export const updateSection = async (rawData: SectionsMasterDialogValues, id: num
   try {
     const { error } = await upDateSectionDB(updateDate);
     if (error) {
-      throw new Error('[upDateSectionDB] DBエラー:', { cause: error });
+      throw new Error('[updateSection] DBエラー:', { cause: error });
     }
     await revalidatePath('/sections-master');
   } catch (e) {

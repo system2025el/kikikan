@@ -638,7 +638,7 @@ export const getKeepJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHeadI
         console.error('受注ヘッダーが存在しません');
         return null;
       }
-      throw new Error('[selectKeepJuchuKizaiHead] DBエラー:', { cause: error });
+      throw new Error('[getKeepJuchuKizaiHead] DBエラー:', { cause: error });
     }
 
     if (data.oya_juchu_kizai_head_id === null) {
@@ -753,10 +753,10 @@ export const getKeepJuchuKizaiMeisai = async (
       selectOyaJuchuKizaiMeisai(juchuHeadId, oyaJuchuKizaiHeadId),
     ]);
     if (keepError) {
-      throw new Error('[selectKeepJuchuKizaiMeisai] DBエラー:', { cause: keepError });
+      throw new Error('[getKeepJuchuKizaiMeisai] DBエラー（selectKeepJuchuKizaiMeisai）:', { cause: keepError });
     }
     if (oyaError) {
-      throw new Error('[selectOyaJuchuKizaiMeisai] DBエラー:', { cause: oyaError });
+      throw new Error('[getKeepJuchuKizaiMeisai] DBエラー（selectOyaJuchuKizaiMeisai）:', { cause: oyaError });
     }
 
     const eqIds = [...new Set(keepData.map((data) => data.kizai_id))];
@@ -764,7 +764,7 @@ export const getKeepJuchuKizaiMeisai = async (
     const { data: mKizai, error: mKizaiError } = await selectMeisaiEqts(eqIds);
 
     if (mKizaiError) {
-      throw new Error('[selectMeisaiEqts] DBエラー:', { cause: mKizaiError });
+      throw new Error('[getKeepJuchuKizaiMeisai] DBエラー（selectMeisaiEqts）:', { cause: mKizaiError });
     }
 
     const keepJuchuKizaiMeisaiData: KeepJuchuKizaiMeisaiValues[] = keepData.map((d) => ({
@@ -910,10 +910,10 @@ export const getKeepJuchuContainerMeisai = async (
       selectJuchuContainerMeisai(juchuHeadId, oyaJuchuKizaiHeadId),
     ]);
     if (containerError) {
-      throw new Error('[selectJuchuContainerMeisai] DBエラー:', { cause: containerError });
+      throw new Error('[getKeepJuchuContainerMeisai] DBエラー:', { cause: containerError });
     }
     if (oyaError) {
-      throw new Error('[selectJuchuContainerMeisai] DBエラー:', { cause: oyaError });
+      throw new Error('[getKeepJuchuContainerMeisai] DBエラー:', { cause: oyaError });
     }
 
     const keepJuchuContainerMeisaiData: KeepJuchuContainerMeisaiValues[] = containerData.map((d) => ({

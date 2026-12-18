@@ -25,7 +25,7 @@ export const getLoanKizaiData = async (kizaiId: number) => {
     const { data, error } = await selectLoanKizai(kizaiId);
 
     if (error) {
-      throw new Error('[selectLoanKizai] DBエラー:', { cause: error });
+      throw new Error('[getLoanKizaiData] DBエラー:', { cause: error });
     }
 
     const kizaiData: LoanKizai = {
@@ -54,7 +54,7 @@ export const getLoanJuchuData = async (kizaiId: number, strDat: Date) => {
     const { data, error } = await selectLoanJuchuData(kizaiId, strDat);
 
     if (error) {
-      throw new Error('[selectLoanJuchuData] DBエラー:', { cause: error });
+      throw new Error('[getLoanJuchuData] DBエラー:', { cause: error });
     }
 
     const loanJuchuData: LoanJuchu[] = data.map((d) => ({
@@ -94,7 +94,7 @@ export const getLoanJuchuReturnData = async (kizaiId: number, strDat: Date) => {
     const { data, error } = await selectLoanJuchuReturnData(kizaiId, strDat);
 
     if (error) {
-      throw new Error('[selectLoanJuchuReturnData] DBエラー:', { cause: error });
+      throw new Error('[getLoanJuchuReturnData] DBエラー:', { cause: error });
     }
 
     const loanJuchuData: LoanJuchu[] = data.map((d) => ({
@@ -264,7 +264,7 @@ export const getColor = async () => {
   try {
     const { data, error } = await selectColor();
     if (error) {
-      throw new Error('[selectColor] DBエラー:', { cause: error });
+      throw new Error('[getColor] DBエラー:', { cause: error });
     }
 
     const honbanbiColor: HonbanbiColorValues[] = data.map((d) => ({

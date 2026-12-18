@@ -35,7 +35,7 @@ const getVehsSelections = async (): Promise<SelectTypes[]> => {
   try {
     const { data, error } = await selectActiveVehs();
     if (error) {
-      throw new Error('[selectActiveVehs] DBエラー:', { cause: error });
+      throw new Error('[getVehsSelections] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];

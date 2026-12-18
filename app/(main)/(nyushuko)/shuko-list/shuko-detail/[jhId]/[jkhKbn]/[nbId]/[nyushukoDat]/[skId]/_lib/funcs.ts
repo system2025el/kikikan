@@ -383,7 +383,7 @@ const syncCtnNyukoDenForHead = async (
     const otherShukoDat = shukoDat.find((d) => d.nyushuko_basho_id !== shukoDetailData.nyushukoBashoId);
     // ここで return するとトランザクションを開いたまま接続を返してしまうため、例外にして ROLLBACK させる
     if (!otherShukoDat) {
-      throw new Error('[updShukoDetail] もう一方の出庫場所の出庫日が見つかりません');
+      throw new Error('[syncCtnNyukoDenForHead] もう一方の出庫場所の出庫日が見つかりません');
     }
 
     // もう一方の出庫場所の数量を足すのは、その場所が出発済みのときだけ（確定した数量だけを入庫予定にする）

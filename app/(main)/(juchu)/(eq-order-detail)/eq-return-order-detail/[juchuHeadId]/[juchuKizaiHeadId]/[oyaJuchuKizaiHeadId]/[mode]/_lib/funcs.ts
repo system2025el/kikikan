@@ -555,7 +555,7 @@ export const getReturnJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHea
       if (error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectReturnJuchuKizaiHead] DBエラー:', { cause: error });
+      throw new Error('[getReturnJuchuKizaiHead] DBエラー:', { cause: error });
     }
 
     if (data?.oya_juchu_kizai_head_id === null) {
@@ -676,13 +676,15 @@ const getReturnJuchuKizaiMeisai = async (
       selectOyaJuchuKizaiMeisai(juchuHeadId, oyaJuchuKizaiHeadId),
     ]);
     if (returnError) {
-      throw new Error('[selectReturnJuchuKizaiMeisai] DBエラー:', { cause: returnError });
+      throw new Error('[getReturnJuchuKizaiMeisai] DBエラー（selectReturnJuchuKizaiMeisai）:', { cause: returnError });
     }
     if (eqTankaError) {
-      throw new Error('[selectJuchuKizaiMeisaiKizaiTanka] DBエラー:', { cause: eqTankaError });
+      throw new Error('[getReturnJuchuKizaiMeisai] DBエラー（selectJuchuKizaiMeisaiKizaiTanka）:', {
+        cause: eqTankaError,
+      });
     }
     if (oyaError) {
-      throw new Error('[selectOyaJuchuKizaiMeisai] DBエラー:', { cause: oyaError });
+      throw new Error('[getReturnJuchuKizaiMeisai] DBエラー（selectOyaJuchuKizaiMeisai）:', { cause: oyaError });
     }
 
     const eqIds = [...new Set(returnData.map((data) => data.kizai_id))];
@@ -690,7 +692,7 @@ const getReturnJuchuKizaiMeisai = async (
     const { data: mKizai, error: mKizaiError } = await selectMeisaiEqts(eqIds);
 
     if (mKizaiError) {
-      throw new Error('[selectMeisaiEqts] DBエラー:', { cause: mKizaiError });
+      throw new Error('[getReturnJuchuKizaiMeisai] DBエラー（selectMeisaiEqts）:', { cause: mKizaiError });
     }
 
     const returnJuchuKizaiMeisaiData: ReturnJuchuKizaiMeisaiValues[] = returnData.map((d) => ({
@@ -838,10 +840,10 @@ export const getReturnJuchuContainerMeisai = async (
       selectJuchuContainerMeisai(juchuHeadId, oyaJuchuKizaiHeadId),
     ]);
     if (containerError) {
-      throw new Error('[selectJuchuContainerMeisai] DBエラー:', { cause: containerError });
+      throw new Error('[getReturnJuchuContainerMeisai] DBエラー:', { cause: containerError });
     }
     if (oyaError) {
-      throw new Error('[selectJuchuContainerMeisai] DBエラー:', { cause: oyaError });
+      throw new Error('[getReturnJuchuContainerMeisai] DBエラー:', { cause: oyaError });
     }
 
     const returnJuchuContainerMeisaiData: ReturnJuchuContainerMeisaiValues[] = containerData.map((d) => ({

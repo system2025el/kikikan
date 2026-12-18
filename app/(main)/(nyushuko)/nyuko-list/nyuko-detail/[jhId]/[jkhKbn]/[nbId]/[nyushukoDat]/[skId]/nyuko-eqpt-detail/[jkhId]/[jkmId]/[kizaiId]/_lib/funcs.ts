@@ -52,7 +52,7 @@ export const getNyukoEqptDetail = async (
       if (error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectNyushukoDetailOne] DBエラー:', { cause: error });
+      throw new Error('[getNyukoEqptDetail] DBエラー:', { cause: error });
     }
 
     const nyukoEqptDetailData: NyukoEqptDetailValues = {
@@ -117,7 +117,7 @@ export const getNyukoEqptDetailTable = async (
     );
 
     if (error) {
-      throw new Error('[selectNyushukoEqptDetail] DBエラー:', { cause: error });
+      throw new Error('[getNyukoEqptDetailTable] DBエラー:', { cause: error });
     }
 
     const nyukoEqptDetailTableData: NyukoEqptDetailTableValues[] = data.map((d) => ({
@@ -204,7 +204,7 @@ export const delNyukoResult = async (
 
     await connection.query('COMMIT');
     revalidatePath(
-      `nyuko-list/nyuko-detail/${nyukoEqptDetailData.juchuHeadId}/${nyukoEqptDetailData.nyushukoBashoId}/${nyukoEqptDetailData.nyushukoDat}/${nyukoEqptDetailData.sagyoKbnId}`
+      `/nyuko-list/nyuko-detail/${nyukoEqptDetailData.juchuHeadId}/${nyukoEqptDetailData.juchuKizaiHeadKbnId}/${nyukoEqptDetailData.nyushukoBashoId}/${nyukoEqptDetailData.nyushukoDat}/${nyukoEqptDetailData.sagyoKbnId}`
     );
     return true;
   } catch (e) {
@@ -240,11 +240,11 @@ export const updNyukoResultAdjQty = async (nyukoEqptDetailData: NyukoEqptDetailV
   try {
     const { error } = await updateResultAdjQty(updateData);
     if (error) {
-      throw new Error('[updateResultAdjQty] DBエラー:', { cause: error });
+      throw new Error('[updNyukoResultAdjQty] DBエラー:', { cause: error });
     }
 
     revalidatePath(
-      `nyuko-list/nyuko-detail/${nyukoEqptDetailData.juchuHeadId}/${nyukoEqptDetailData.nyushukoBashoId}/${nyukoEqptDetailData.nyushukoDat}/${nyukoEqptDetailData.sagyoKbnId}`
+      `/nyuko-list/nyuko-detail/${nyukoEqptDetailData.juchuHeadId}/${nyukoEqptDetailData.juchuKizaiHeadKbnId}/${nyukoEqptDetailData.nyushukoBashoId}/${nyukoEqptDetailData.nyushukoDat}/${nyukoEqptDetailData.sagyoKbnId}`
     );
     return true;
   } catch (e) {
@@ -284,7 +284,7 @@ export const getNyukoFixFlag = async (
       if (error.code === 'PGRST116') {
         return false;
       }
-      throw new Error('[selectSagyoIdFilterNyushukoFixFlag] DBエラー:', { cause: error });
+      throw new Error('[getNyukoFixFlag] DBエラー:', { cause: error });
     }
 
     return data.sagyo_fix_flg === 0 ? false : true;

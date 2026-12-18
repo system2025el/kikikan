@@ -26,7 +26,7 @@ export const getFilteredDaibumons = async (query: string = '') => {
   try {
     const { data, error } = await selectFilteredDaibumons(query);
     if (error) {
-      throw new Error('[selectFilteredDaibumons] DBエラー:', { cause: error });
+      throw new Error('[getFilteredDaibumons] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -57,7 +57,7 @@ export const getChosenDaibumon = async (id: number) => {
   try {
     const { data, error } = await selectOneDaibumon(id);
     if (error) {
-      throw new Error('[selectOneDaibumon] DBエラー:', { cause: error });
+      throw new Error('[getChosenDaibumon] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyDaibumon;
@@ -113,7 +113,7 @@ export const updateDaibumon = async (rawData: DaibumonsMasterDialogValues, id: n
   try {
     const { error } = await updateDaibumonDB(updateData);
     if (error) {
-      throw new Error('[updateDaibumonDB] DBエラー:', { cause: error });
+      throw new Error('[updateDaibumon] DBエラー:', { cause: error });
     }
     await revalidatePath('/bumons-master');
     await revalidatePath('/daibumons-master');

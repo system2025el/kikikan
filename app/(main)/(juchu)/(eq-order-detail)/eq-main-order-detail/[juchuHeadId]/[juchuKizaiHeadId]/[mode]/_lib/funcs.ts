@@ -121,7 +121,7 @@ export const getJuchuKizaiHead = async (juchuHeadId: number, juchuKizaiHeadId: n
     const juchuKizaiHeadData = await selectJuchuKizaiHead(juchuHeadId, juchuKizaiHeadId);
 
     if (juchuKizaiHeadData.error) {
-      throw new Error('[selectJuchuKizaiHead] DBエラー:', { cause: juchuKizaiHeadData.error });
+      throw new Error('[getJuchuKizaiHead] DBエラー:', { cause: juchuKizaiHeadData.error });
     }
 
     const juchuDate = await getJuchuKizaiNyushuko(juchuHeadId, juchuKizaiHeadId);
@@ -200,7 +200,7 @@ const getJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number
     //   throw eqListError;
     // }
     if (eqTankaError) {
-      throw new Error('[selectJuchuKizaiMeisaiKizaiTanka] DBエラー:', { cause: eqTankaError });
+      throw new Error('[getJuchuKizaiMeisai] DBエラー（selectJuchuKizaiMeisaiKizaiTanka）:', { cause: eqTankaError });
     }
 
     const uniqueIds = new Set();
@@ -217,7 +217,7 @@ const getJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number
     const { data: mKizai, error: mKizaiError } = await selectMeisaiEqts(eqIds);
 
     if (mKizaiError) {
-      throw new Error('[selectMeisaiEqts] DBエラー:', { cause: mKizaiError });
+      throw new Error('[getJuchuKizaiMeisai] DBエラー（selectMeisaiEqts）:', { cause: mKizaiError });
     }
 
     const juchuKizaiMeisaiData: JuchuKizaiMeisaiValues[] = uniqueEqList.map((d) => {
@@ -283,7 +283,7 @@ const getIdoJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: num
     const { data: mKizai, error: mKizaiError } = await selectMeisaiEqts(eqIds);
 
     if (mKizaiError) {
-      throw new Error('[selectMeisaiEqts] DBエラー:', { cause: mKizaiError });
+      throw new Error('[getIdoJuchuKizaiMeisai] DBエラー:', { cause: mKizaiError });
     }
 
     const juchuKizaiMeisaiData: IdoJuchuKizaiMeisaiValues[] = uniqueEqList.map((d) => ({
@@ -1255,7 +1255,7 @@ export const getHonbanbi = async (juchuHeadId: number, juchuKizaiHeadId: number)
   try {
     const { data, error } = await selectHonbanbi(juchuHeadId, juchuKizaiHeadId);
     if (error) {
-      throw new Error('[selectHonbanbi] DBエラー:', { cause: error });
+      throw new Error('[getHonbanbi] DBエラー:', { cause: error });
     }
 
     const juchuKizaiHonbanbiData: JuchuKizaiHonbanbiValues[] = data.map((d) => ({

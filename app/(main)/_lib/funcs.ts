@@ -21,7 +21,7 @@ export const getDic = async (dicId: number) => {
       if (error.code === 'PGRST116') {
         return '';
       }
-      throw new Error('[selectDic] DBエラー:', { cause: error });
+      throw new Error('[getDic] DBエラー:', { cause: error });
     }
 
     return data.dic_val as string;
@@ -43,7 +43,7 @@ export const getKeisho = async (kokyakuId: number) => {
   try {
     const { data, error } = await selectOneCustomer(kokyakuId);
     if (error) {
-      throw new Error('[selectOneCustomer] DBエラー:', { cause: error });
+      throw new Error('[getKeisho] DBエラー:', { cause: error });
     }
     return data.keisho ?? '';
   } catch (e) {
@@ -60,6 +60,6 @@ export const logout = async () => {
   const { error } = await supabase.auth.signOut();
   if (error) {
     console.error(error);
-    throw new Error('[supabase.auth.signOut] DBエラー:', { cause: error });
+    throw new Error('[logout] DBエラー（supabase.auth.signOut）:', { cause: error });
   }
 };

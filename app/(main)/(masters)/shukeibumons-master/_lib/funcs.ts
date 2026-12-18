@@ -26,7 +26,7 @@ export const getFilteredShukeibumons = async (query: string = '') => {
   try {
     const { data, error } = await selectFilteredShukeibumons(query);
     if (error) {
-      throw new Error('[selectFilteredShukeibumons] DBエラー:', { cause: error });
+      throw new Error('[getFilteredShukeibumons] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -57,7 +57,7 @@ export const getChosenShukeibumon = async (id: number) => {
   try {
     const { data, error } = await selectOneShukeibumon(id);
     if (error) {
-      throw new Error('[selectOneShukeibumon] DBエラー:', { cause: error });
+      throw new Error('[getChosenShukeibumon] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyShukeibumon;
@@ -113,7 +113,7 @@ export const updateShukeibumon = async (rawData: ShukeibumonsMasterDialogValues,
   try {
     const { error } = await upDateShukeibumonDB(updateData);
     if (error) {
-      throw new Error('[upDateShukeibumonDB] DBエラー:', { cause: error });
+      throw new Error('[updateShukeibumon] DBエラー:', { cause: error });
     }
     await revalidatePath('/bumons-master');
     await revalidatePath('/shukeibumons-master');

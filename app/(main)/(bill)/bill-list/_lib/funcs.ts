@@ -43,7 +43,7 @@ export const getBillingStsSelection = async (): Promise<SelectTypes[]> => {
   try {
     const { data, error } = await selectActiveSeikyuSts();
     if (error) {
-      throw new Error('[selectActiveSeikyuSts] DBエラー:', { cause: error });
+      throw new Error('[getBillingStsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -157,7 +157,7 @@ export const getChosenBill = async (seikyuId: number) => {
     // 見積ヘッドの取得
     const { data: seikyuData, error: seikyuError } = await selectChosenSeikyu(seikyuId);
     if (seikyuError) {
-      throw new Error('[selectChosenSeikyu] DBエラー:', { cause: seikyuError });
+      throw new Error('[getChosenBill] DBエラー（selectChosenSeikyu）:', { cause: seikyuError });
     }
 
     // 受注情報と明細情報を並列を取得
@@ -169,10 +169,10 @@ export const getChosenBill = async (seikyuId: number) => {
     const { data: meisaiHeads, error: meisaiHeadError } = meisaiHeadResult;
     const { data: meisais, error: meisaiError } = meisaiResult;
     if (meisaiHeadError) {
-      throw new Error('[selectBillMeisaiHead] DBエラー:', { cause: meisaiHeadError });
+      throw new Error('[getChosenBill] DBエラー（selectBillMeisaiHead）:', { cause: meisaiHeadError });
     }
     if (meisaiError) {
-      throw new Error('[selectBillMeisai] DBエラー:', { cause: meisaiError });
+      throw new Error('[getChosenBill] DBエラー（selectBillMeisai）:', { cause: meisaiError });
     }
     // 明細をヘッダIDごとにグループ化
     const meisaisByHeadId = meisais.reduce((acc: Record<number, SeikyuMeisai[]>, current: SeikyuMeisai) => {
@@ -266,7 +266,7 @@ export const getJuchuKizaiHeadNamListForBill = async (queries: {
   try {
     const { data, error } = await selectJuchuKizaiHeadNamListFormBill(queries);
     if (error) {
-      throw new Error('[selectJuchuKizaiHeadNamListFormBill] DB情報取得エラー:', { cause: error });
+      throw new Error('[getJuchuKizaiHeadNamListForBill] DB情報取得エラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -354,7 +354,7 @@ export const getJuchuKizaiMeisaiDetailsForBill = async (juchuHeadId: number, kiz
     const data = await selectJuchuKizaiMeisaiDetailsForBill(juchuHeadId, kizaiHeadId, dat);
 
     if (!data) {
-      throw new Error('[selectJuchuKizaiMeisaiDetailsForBills] DBエラー:', { cause: '空データ' });
+      throw new Error('[getJuchuKizaiMeisaiDetailsForBill] DBエラー:', { cause: '空データ' });
     }
     if (!data.rows || data.rows.length === 0) {
       return [];

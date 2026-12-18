@@ -27,7 +27,7 @@ export const getFilteredCustomers = async (query: string | undefined = '') => {
   try {
     const { data, error } = await selectFilteredCustomers(query);
     if (error) {
-      throw new Error('[selectFilteredCustomers] DBエラー:', { cause: error });
+      throw new Error('[getFilteredCustomers] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -63,7 +63,7 @@ export const getChosenCustomer = async (id: number) => {
   try {
     const { data, error } = await selectOneCustomer(id);
     if (error) {
-      throw new Error('[selectOneCustomer] DBエラー:', { cause: error });
+      throw new Error('[getChosenCustomer] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyCustomer;
@@ -107,7 +107,7 @@ export const getChosenCustomerIdAndName = async (id: number) => {
   try {
     const { data, error } = await selectOneCustomer(id);
     if (error) {
-      throw new Error('[selectOneCustomer] DBエラー:', { cause: error });
+      throw new Error('[getChosenCustomerIdAndName] DBエラー:', { cause: error });
     }
     if (!data) {
       return {
@@ -212,7 +212,7 @@ export const updateCustomer = async (rawData: CustomersMasterDialogValues, id: n
   try {
     const { error } = await upDateCustomerDB(updateData);
     if (error) {
-      throw new Error('[upDateCustomerDB] DBエラー:', { cause: error });
+      throw new Error('[updateCustomer] DBエラー:', { cause: error });
     }
     await revalidatePath('/customer-master');
   } catch (e) {

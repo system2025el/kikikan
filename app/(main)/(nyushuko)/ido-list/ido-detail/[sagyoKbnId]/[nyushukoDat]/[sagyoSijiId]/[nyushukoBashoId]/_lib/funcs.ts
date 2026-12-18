@@ -31,7 +31,7 @@ const getIdoDenMaxId = async () => {
       if (error.code === 'PGRST116') {
         return 0;
       }
-      throw new Error('[selectIdoDenMaxId] DBエラー:', { cause: error });
+      throw new Error('[getIdoDenMaxId] DBエラー:', { cause: error });
     }
     return data.ido_den_id;
   } catch (e) {
@@ -54,7 +54,7 @@ export const getIdoDen = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
   try {
     const { data, error } = await selectIdoDen(sagyoKbnId, sagyoSijiId, sagyoDenDat, sagyoId);
     if (error) {
-      throw new Error('[selectIdoDen] DBエラー:', { cause: error });
+      throw new Error('[getIdoDen] DBエラー:', { cause: error });
     }
 
     const idoDetailTableList: IdoDetailTableValues[] = data.map((d) => ({
@@ -104,7 +104,7 @@ export const getIdoMem = async (sagyoDenDat: string, sagyoSijiId: number) => {
   try {
     const { data, error } = await selectIdoMem(sagyoDenDat, sagyoSijiId);
     if (error) {
-      throw new Error('[selectIdoMem] DBエラー:', { cause: error });
+      throw new Error('[getIdoMem] DBエラー:', { cause: error });
     }
     return data?.mem ?? '';
   } catch (e) {
@@ -281,7 +281,7 @@ const getIdoFixMaxId = async () => {
       if (error.code === 'PGRST116') {
         return 0;
       }
-      throw new Error('[selectIdoFixMaxId] DBエラー:', { cause: error });
+      throw new Error('[getIdoFixMaxId] DBエラー:', { cause: error });
     }
     return data.ido_den_id;
   } catch (e) {
@@ -307,7 +307,7 @@ export const getIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
       if (error.code === 'PGRST116') {
         return false;
       }
-      throw new Error('[selectIdoFix] DBエラー:', { cause: error });
+      throw new Error('[getIdoFix] DBエラー:', { cause: error });
     }
 
     return true;
@@ -345,7 +345,7 @@ export const addIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
   try {
     const { error } = await insertIdoFix(newData);
     if (error) {
-      throw new Error('[insertIdoFix] DBエラー:', { cause: error });
+      throw new Error('[addIdoFix] DBエラー:', { cause: error });
     }
     return true;
   } catch (e) {
@@ -372,7 +372,7 @@ export const delIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
   try {
     const { error } = await deleteIdoFix(sagyoKbnId, sagyoSijiId, sagyoDenDatDat, sagyoId);
     if (error) {
-      throw new Error('[deleteIdoFix] DBエラー:', { cause: error });
+      throw new Error('[delIdoFix] DBエラー:', { cause: error });
     }
     return true;
   } catch (e) {
@@ -401,7 +401,7 @@ export const saveIdoMem = async (sagyoDenDat: string, sagyoSijiId: number, idoMe
     await upsertIdoMem(sagyoDenDat, sagyoSijiId, idoMem.trim(), userNam, connection);
     await connection.query('COMMIT');
 
-    revalidatePath('ido-list');
+    revalidatePath('/ido-list');
 
     return true;
   } catch (e) {
@@ -513,7 +513,7 @@ export const saveIdoDen = async (
 
     await connection.query('COMMIT');
 
-    revalidatePath('ido-list');
+    revalidatePath('/ido-list');
 
     const updateIdoDenData = saveIdoDenData.filter((d) => !d.delFlag).map((d) => ({ ...d, saveFlag: true }));
     return updateIdoDenData;
@@ -565,7 +565,7 @@ export const getIdoSelectedEqpts = async (idList: number[]) => {
   try {
     const { data, error } = await selectChosenIdoEqptsDetails(idList);
     if (error) {
-      throw new Error('[selectChosenIdoEqptsDetails] DBエラー:', { cause: error });
+      throw new Error('[getIdoSelectedEqpts] DBエラー:', { cause: error });
     }
     if (!data) return [];
     const selectedEqpts: SelectedIdoEqptsValues[] = data.map((d) => ({
