@@ -20,7 +20,7 @@ const getLock = async (lockShubetu: number, headId: number) => {
     if (error.code === 'PGRST116') {
       return null;
     }
-    throw new Error('[selectLock] DBエラー:', { cause: error });
+    throw new Error('[getLock] DBエラー:', { cause: error });
   }
   const lockData: LockValues = {
     lockShubetu: data.lock_shubetu,
@@ -49,7 +49,7 @@ const addLock = async (lockShubetu: number, headId: number, date: string, userNa
     mail_adr: mailAdr,
   });
   if (error) {
-    throw new Error('[insertLock] DBエラー:', { cause: error });
+    throw new Error('[addLock] DBエラー:', { cause: error });
   }
 };
 
@@ -70,7 +70,7 @@ const updLock = async (lockShubetu: number, headId: number, date: string, userNa
     mail_adr: mailAdr,
   });
   if (error) {
-    throw new Error('[updateLock] DBエラー:', { cause: error });
+    throw new Error('[updLock] DBエラー:', { cause: error });
   }
 };
 

@@ -263,7 +263,7 @@ export const deleteUsers = async (mailAdr: string) => {
   try {
     const { data: users, error: listError } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (listError) {
-      throw new Error('[supabaseAdmin.auth.admin.listUsers] DBエラー:', { cause: listError });
+      throw new Error('[deleteUsers] DBエラー（supabaseAdmin.auth.admin.listUsers）:', { cause: listError });
     }
     const targetUser = users.users.find((u) => u.email === mailAdr);
     if (!targetUser) {
@@ -284,7 +284,7 @@ export const deleteUsers = async (mailAdr: string) => {
 
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId);
     if (deleteError) {
-      throw new Error('[supabaseAdmin.auth.admin.deleteUser] DBエラー:', { cause: deleteError });
+      throw new Error('[deleteUsers] DBエラー（supabaseAdmin.auth.admin.deleteUser）:', { cause: deleteError });
     }
     await connection.query('COMMIT');
   } catch (e) {
@@ -339,7 +339,7 @@ export const restoreUsers = async (mailAdr: string) => {
     });
 
     if (error) {
-      throw new Error('[supabase.auth.signUp] DBエラー:', { cause: error });
+      throw new Error('[restoreUsers] DBエラー（supabase.auth.signUp）:', { cause: error });
     }
     await connection.query('COMMIT');
   } catch (e) {
@@ -396,7 +396,7 @@ export const restoreUsersAndShainCod = async (mailAdr: string, shainCod: string 
     });
 
     if (error) {
-      throw new Error('[supabase.auth.signUp] DBエラー:', { cause: error });
+      throw new Error('[restoreUsersAndShainCod] DBエラー（supabase.auth.signUp）:', { cause: error });
     }
     await connection.query('COMMIT');
   } catch (e) {

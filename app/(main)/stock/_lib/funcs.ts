@@ -22,7 +22,7 @@ export const getBumonsData = async () => {
     const { data, error } = await selectActiveBumons();
 
     if (error) {
-      throw new Error('[selectActiveBumons] DBエラー:', { cause: error });
+      throw new Error('[getBumonsData] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -50,7 +50,7 @@ const getEqData = async (bumonId: number, keyword: string) => {
     const { data, error } = await selectStockKizai(bumonId, keyword);
 
     if (error) {
-      throw new Error('[selectStockKizai] DBエラー:', { cause: error });
+      throw new Error('[getEqData] DBエラー:', { cause: error });
     }
 
     const eqList: EqTableValues[] = data.map((d) => ({

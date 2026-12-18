@@ -101,7 +101,7 @@ export const getJuchuHead = async (juchuHeadId: number) => {
       if (juchuData.error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectJuchuHead] DBエラー:', { cause: juchuData.error });
+      throw new Error('[getJuchuHead] DBエラー（selectJuchuHead）:', { cause: juchuData.error });
     }
 
     if (!juchuData.data.kokyaku_id) {
@@ -114,7 +114,7 @@ export const getJuchuHead = async (juchuHeadId: number) => {
       if (kokyakuData.error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectKokyaku] DBエラー:', { cause: kokyakuData.error });
+      throw new Error('[getJuchuHead] DBエラー（selectKokyaku）:', { cause: kokyakuData.error });
     }
     const order: OrderValues = {
       juchuHeadId: juchuData.data.juchu_head_id,
@@ -207,7 +207,7 @@ export const addJuchuHead = async (juchuHeadData: OrderValues) => {
     const { error } = await insertJuchuHead(newData);
 
     if (error) {
-      throw new Error('[insertJuchuHead] DBエラー:', { cause: error });
+      throw new Error('[addJuchuHead] DBエラー:', { cause: error });
     } else {
       await revalidatePath('/eqpt-order-list');
       return newOrderId;
@@ -391,7 +391,7 @@ export const getJuchuKizaiHeadList = async (juchuHeadId: number) => {
     const { data, error } = await selectJuchuKizaiHeadList(juchuHeadId);
 
     if (error) {
-      throw new Error('[selectJuchuKizaiHeadList] DBエラー:', { cause: error });
+      throw new Error('[getJuchuKizaiHeadList] DBエラー:', { cause: error });
     }
 
     if (!data || data.length === 0) return [];
@@ -459,7 +459,7 @@ export const getJuchuSharyoHeadList = async (juchuHeadId: number) => {
   try {
     const { data, error } = await selectJuchuSharyoHeadList(juchuHeadId);
     if (error) {
-      throw new Error('[selectJuchuSharyoHeadList] DBエラー:', { cause: error });
+      throw new Error('[getJuchuSharyoHeadList] DBエラー:', { cause: error });
     }
 
     if (!data || data.length === 0) return [];
@@ -513,7 +513,7 @@ export const getFilteredOrderCustomers = async (query: string) => {
         return filteredCustomers;
       }
     } else {
-      throw new Error('[selectFilteredCustomers] DBエラー:', { cause: error });
+      throw new Error('[getFilteredOrderCustomers] DBエラー:', { cause: error });
     }
   } catch (e) {
     logError(e);
@@ -532,7 +532,7 @@ export const getFilteredOrderLocs = async (query: string = '') => {
   try {
     const { data, error } = await selectFilteredLocs(query);
     if (error) {
-      throw new Error('[selectFilteredLocs] DBエラー:', { cause: error });
+      throw new Error('[getFilteredOrderLocs] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -910,7 +910,7 @@ const getKizaiRegAmts = async (kizaiIds: number[]) => {
 
   const { data, error } = await selectKizaiRegAmts(kizaiIds);
   if (error) {
-    throw new Error('[selectKizaiRegAmts] DBエラー:', { cause: error });
+    throw new Error('[getKizaiRegAmts] DBエラー:', { cause: error });
   }
   return new Map(data.map((d) => [d.kizai_id, d.reg_amt ?? 0]));
 };
@@ -919,7 +919,7 @@ const getKizaiRegAmts = async (kizaiIds: number[]) => {
 const getNebikiRatByKokyakuId = async (kokyakuId: number) => {
   const kokyakuData = await selectKokyaku(kokyakuId);
   if (kokyakuData.error) {
-    throw new Error('[selectKokyaku] DBエラー:', { cause: kokyakuData.error });
+    throw new Error('[getNebikiRatByKokyakuId] DBエラー:', { cause: kokyakuData.error });
   }
   return kokyakuData.data.nebiki_rat;
 };
@@ -928,7 +928,7 @@ const getNebikiRatByKokyakuId = async (kokyakuId: number) => {
 const getKokyakuNebikiRat = async (juchuHeadId: number) => {
   const juchuData = await selectJuchuHead(juchuHeadId);
   if (juchuData.error) {
-    throw new Error('[selectJuchuHead] DBエラー:', { cause: juchuData.error });
+    throw new Error('[getKokyakuNebikiRat] DBエラー:', { cause: juchuData.error });
   }
   if (!juchuData.data.kokyaku_id) return null;
 
@@ -1336,7 +1336,7 @@ const getJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number
     const { data: mKizai, error: mKizaiError } = await selectMeisaiEqts(eqIds);
 
     if (mKizaiError) {
-      throw new Error('[selectMeisaiEqts] DBエラー:', { cause: mKizaiError });
+      throw new Error('[getJuchuKizaiMeisai] DBエラー（selectMeisaiEqts）:', { cause: mKizaiError });
     }
 
     const { data: eqTanka, error: eqTankaError } = await selectJuchuKizaiMeisaiKizaiTanka(
@@ -1344,7 +1344,7 @@ const getJuchuKizaiMeisai = async (juchuHeadId: number, juchuKizaiHeadId: number
       juchuKizaiHeadId
     );
     if (eqTankaError) {
-      throw new Error('[selectJuchuKizaiMeisaiKizaiTanka] DBエラー:', { cause: eqTankaError });
+      throw new Error('[getJuchuKizaiMeisai] DBエラー（selectJuchuKizaiMeisaiKizaiTanka）:', { cause: eqTankaError });
     }
 
     const juchuKizaiMeisaiData: CopyMeisaiRow[] = uniqueEqList.map((d, i) => ({

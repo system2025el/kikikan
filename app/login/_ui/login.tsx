@@ -54,7 +54,7 @@ const Login = () => {
     try {
       const { ok, registered } = await login(data);
       if (!ok) {
-        const errorLog = new Error('[supabase.auth.signInWithPassword] DBエラー');
+        const errorLog = new Error('[onSubmit] DBエラー（supabase.auth.signInWithPassword）');
         serverErrorLog(errorLog.message);
         setError('メールアドレスかパスワードがちがいます。');
         setIsLoading(false);

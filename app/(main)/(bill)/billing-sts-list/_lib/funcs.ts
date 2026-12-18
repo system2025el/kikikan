@@ -37,7 +37,7 @@ export const getFilteredBillingSituations = async (
   try {
     const { data, error } = await selectFilteredBillingSituations({ ...queries, kokyaku: queries.kokyaku });
     if (error) {
-      throw new Error('[selectFilteredBillingSituations] DBエラー:', { cause: error });
+      throw new Error('[getFilteredBillingSituations] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -132,7 +132,7 @@ export const getUnbilledCusts = async (
   try {
     const { data, error } = await selectUnbilledCusts(queries);
     if (error) {
-      throw new Error('[selectUnbilledCusts] DBエラー:', { cause: error });
+      throw new Error('[getUnbilledCusts] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];

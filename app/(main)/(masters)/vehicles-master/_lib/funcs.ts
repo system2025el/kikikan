@@ -22,7 +22,7 @@ export const getFilteredVehs = async (query: string = '') => {
     const { data, error } = await SelectFilteredVehs(/*query*/);
 
     if (error) {
-      throw new Error('[SelectFilteredVehs] DBエラー:', { cause: error });
+      throw new Error('[getFilteredVehs] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -53,7 +53,7 @@ export const getChosenVeh = async (id: number) => {
   try {
     const { data, error } = await selectOneVeh(id);
     if (error) {
-      throw new Error('[selectOneVeh] DBエラー:', { cause: error });
+      throw new Error('[getChosenVeh] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyVeh;
@@ -108,7 +108,7 @@ export const updateVeh = async (data: VehsMasterDialogValues, id: number) => {
   try {
     const { error } = await upDateVehDB(updateData);
     if (error) {
-      throw new Error('[upDateVehDB] DBエラー:', { cause: error });
+      throw new Error('[updateVeh] DBエラー:', { cause: error });
     }
     await revalidatePath('/vehicles-master');
   } catch (e) {

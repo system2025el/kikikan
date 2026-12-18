@@ -20,7 +20,7 @@ export const getDaibumonsSelection = async () => {
   try {
     const { data, error } = await selectActiveDaibumons();
     if (error) {
-      throw new Error('[selectActiveDaibumons] DBエラー:', { cause: error });
+      throw new Error('[getDaibumonsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -45,7 +45,7 @@ export const getShukeibumonsSelection = async () => {
   try {
     const { data, error } = await selectActiveShukeibumons();
     if (error) {
-      throw new Error('[selectActiveShukeibumons] DBエラー:', { cause: error });
+      throw new Error('[getShukeibumonsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -70,7 +70,7 @@ export const getBumonsSelection = async () => {
   try {
     const { data, error } = await selectActiveBumons();
     if (error) {
-      throw new Error('[selectActiveBumons] DBエラー:', { cause: error });
+      throw new Error('[getBumonsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -97,7 +97,7 @@ export const getShozokuSelection = async () => {
   try {
     const { data, error } = await selectActiveShozokus();
     if (error) {
-      throw new Error('[selectActiveShozokus] DBエラー:', { cause: error });
+      throw new Error('[getShozokuSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -171,7 +171,7 @@ export const getCustomerSelection = async (): Promise<SelectTypes[]> => {
   try {
     const { data, error } = await selectActiveCustomers();
     if (error) {
-      throw new Error('[selectActiveCustomers] DBエラー:', { cause: error });
+      throw new Error('[getCustomerSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -197,7 +197,7 @@ export const getRfidKizaiStsSelection = async () => {
   try {
     const { data, error } = await selectActiveSagyoSts();
     if (error) {
-      throw new Error('[selectActiveSagyoSts] DBエラー:', { cause: error });
+      throw new Error('[getRfidKizaiStsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];

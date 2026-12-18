@@ -49,6 +49,6 @@ export const selectLoanJuchuReturnData = async (kizaiId: number, date: Date) => 
       // 入庫日がカレンダー開始日以上
       .or(`kics_nyuko_dat.lte.${endDat},yard_nyuko_dat.lte.${endDat}`);
   } catch (e) {
-    throw new Error('[selectLoanJuchuData] DBエラー:', { cause: e });
+    throw new Error('[selectLoanJuchuReturnData] DBエラー:', { cause: e });
   }
 };

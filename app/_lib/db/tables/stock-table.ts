@@ -518,7 +518,7 @@ export const selectMergeUseListBulk = async (
 
     return await pool.query(query, values);
   } catch (e) {
-    throw new Error('[selectUseListBulk] DBエラー:', { cause: e });
+    throw new Error('[selectMergeUseListBulk] DBエラー:', { cause: e });
   }
 };
 

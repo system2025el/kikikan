@@ -49,7 +49,7 @@ export const getFilteredQuotList = async (
   try {
     const { data, error } = await selectFilteredQuot(queries);
     if (error) {
-      throw new Error('[selectFilteredQuot] DBエラー:', { cause: error });
+      throw new Error('[getFilteredQuotList] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -109,7 +109,7 @@ const getMituStsSelection = async () => {
   try {
     const { data, error } = await selectActiveMituSts();
     if (error) {
-      throw new Error('[selectActiveMituSts] DBエラー:', { cause: error });
+      throw new Error('[getMituStsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -157,7 +157,7 @@ export const getOrderForQuotation = async (id: number): Promise<JuchuValues | nu
       if (error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectJuchu] DBエラー:', { cause: error });
+      throw new Error('[getOrderForQuotation] DBエラー:', { cause: error });
     }
     const order: JuchuValues = {
       juchuHeadId: juchuData.juchu_head_id,
@@ -193,7 +193,7 @@ export const getMaxHonbanbiQty = async (juchuId: number) => {
   try {
     const { data, error } = await selectMaxJuchuHonbanbiQty(juchuId);
     if (error) {
-      throw new Error('[selectMaxJuchuHonbanbiQty] DBエラー:', { cause: error });
+      throw new Error('[getMaxHonbanbiQty] DBエラー:', { cause: error });
     }
     return data[0].juchu_honbanbi_qty ?? null;
   } catch (e) {
@@ -236,7 +236,7 @@ export const getChosenQuot = async (mituId: number) => {
     // 見積ヘッドの取得
     const { data: mituData, error: mituError } = await selectChosenMitu(mituId);
     if (mituError) {
-      throw new Error('[selectChosenMitu] DBエラー:', { cause: mituError });
+      throw new Error('[getChosenQuot] DBエラー（selectChosenMitu）:', { cause: mituError });
     }
 
     // 受注情報と明細情報を並列を取得
@@ -249,13 +249,14 @@ export const getChosenQuot = async (mituId: number) => {
     const { data: juchuData, error: juchuError } = juchuResult;
     if (juchuError) {
       if (juchuError.code !== 'PGRST116') {
-        throw new Error('[selectJuchu] DBエラー:', { cause: juchuError });
+        throw new Error('[getChosenQuot] DBエラー（selectJuchu）:', { cause: juchuError });
       }
     }
     const { data: meisaiHeads, error: meisaiHeadError } = meisaiHeadResult;
     const { data: meisais, error: meisaiError } = meisaiResult;
-    if (meisaiHeadError) throw new Error('[selectQuotMeisaiHead] DBエラー:', { cause: meisaiHeadError });
-    if (meisaiError) throw new Error('[selectQuotMeisai] DBエラー:', { cause: meisaiError });
+    if (meisaiHeadError)
+      throw new Error('[getChosenQuot] DBエラー（selectQuotMeisaiHead）:', { cause: meisaiHeadError });
+    if (meisaiError) throw new Error('[getChosenQuot] DBエラー（selectQuotMeisai）:', { cause: meisaiError });
 
     // 受注情報の整形
     const juchus: JuchuValues | null = juchuData
@@ -362,7 +363,7 @@ export const getJuchuKizaiHeadNamListForQuot = async (juchuId: number) => {
   try {
     const { data, error } = await selectJuchuKizaiHeadNamList(juchuId);
     if (error) {
-      throw new Error('[selectJuchuKizaiHeadNamList] DBエラー:', { cause: error });
+      throw new Error('[getJuchuKizaiHeadNamListForQuot] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -392,7 +393,7 @@ export const getJuchuKizaiMeisaiList = async (juchuId: number, kizaiHeadId: numb
   try {
     const { data, error } = await selectKizaiHeadListForMitu(juchuId, kizaiHeadId);
     if (error) {
-      throw new Error('[selectKizaiHeadListForMitu] DBエラー:', { cause: error });
+      throw new Error('[getJuchuKizaiMeisaiList] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -424,7 +425,7 @@ export const getJuchuIsshikiMeisai = async (juchuId: number, kizaiHeadId: number
   try {
     const { data, error } = await selectKizaiHeadListWithIsshikiForMitu(juchuId, kizaiHeadId);
     if (error) {
-      throw new Error('[selectKizaiHeadListWithIsshikiForMitu] DBエラー:', { cause: error });
+      throw new Error('[getJuchuIsshikiMeisai] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];

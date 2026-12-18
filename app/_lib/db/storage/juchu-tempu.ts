@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { JUCHU_TEMPU } from '@/app/_lib/constants';
 
 import { createAdminClient } from '../supabase-admin';

@@ -41,7 +41,7 @@ export const getFilteredIsshikis = async () => {
   try {
     const { data, error } = await selectFilteredIsshikis();
     if (error) {
-      throw new Error('[selectFilteredIsshikis] DBエラー:', { cause: error });
+      throw new Error('[getFilteredIsshikis] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -262,7 +262,7 @@ export const checkExistingIsshiki = async (isshikiId: number, kizaiIds: number[]
   try {
     const { data, error } = await checkExIsshiki(isshikiId, kizaiIds);
     if (error) {
-      throw new Error('[checkExIsshiki] DBエラー:', { cause: error });
+      throw new Error('[checkExistingIsshiki] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -286,7 +286,7 @@ export const updIsshikiDelFlg = async (id: number, flg: boolean) => {
   try {
     const { error } = await updIsshikiDelFlgDB(id, data);
     if (error) {
-      throw new Error('[updIsshikiDelFlgDB] DBエラー:', { cause: error });
+      throw new Error('[updIsshikiDelFlg] DBエラー:', { cause: error });
     }
     await revalidatePath('/isshiki-master');
   } catch (e) {

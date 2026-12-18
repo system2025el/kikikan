@@ -76,7 +76,7 @@ export const getPdfData = async (
   try {
     const { data: juchuHeadData, error: juchuHeadDataError } = await selectPdfJuchuHead(juchuHeadId);
     if (juchuHeadDataError) {
-      throw new Error('[selectPdfJuchuHead] DBエラー:', { cause: juchuHeadDataError });
+      throw new Error('[getPdfData] DBエラー（selectPdfJuchuHead）:', { cause: juchuHeadDataError });
     }
 
     if (!juchuHeadData.kokyaku_id) {
@@ -91,7 +91,7 @@ export const getPdfData = async (
       nyushukoBashoId
     );
     if (juchuKizaiHeadDataError) {
-      throw new Error('[selectPdfJuchuKizaiHead] DBエラー:', { cause: juchuKizaiHeadDataError });
+      throw new Error('[getPdfData] DBエラー（selectPdfJuchuKizaiHead）:', { cause: juchuKizaiHeadDataError });
     }
 
     const honbanbiCalcQty =

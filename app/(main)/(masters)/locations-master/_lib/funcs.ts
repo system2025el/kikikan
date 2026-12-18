@@ -23,7 +23,7 @@ export const getLocsSelection = async (): Promise<SelectTypes[]> => {
   try {
     const { data, error } = await selectActiveLocations();
     if (error) {
-      throw new Error('[selectActiveLocations] DBエラー:', { cause: error });
+      throw new Error('[getLocsSelection] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -46,7 +46,7 @@ export const getFilteredLocs = async (query: string = '') => {
   try {
     const { data, error } = await selectFilteredLocs(query);
     if (error) {
-      throw new Error('[selectFilteredLocs] DBエラー:', { cause: error });
+      throw new Error('[getFilteredLocs] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return [];
@@ -82,7 +82,7 @@ export const getChosenLoc = async (id: number) => {
   try {
     const { data, error } = await selectOneLoc(id);
     if (error) {
-      throw new Error('[selectOneLoc] DBエラー:', { cause: error });
+      throw new Error('[getChosenLoc] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyLoc;
@@ -154,7 +154,7 @@ export const updateLoc = async (data: LocsMasterDialogValues, id: number) => {
   try {
     const { error } = await upDateLocDB(updateData);
     if (error) {
-      throw new Error('[upDateLocDB] DBエラー:', { cause: error });
+      throw new Error('[updateLoc] DBエラー:', { cause: error });
     }
     await revalidatePath('/locations-master');
   } catch (e) {

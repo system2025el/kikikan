@@ -249,7 +249,7 @@ export const getIdoDenJuchuMaxId = async () => {
       if (error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectIdoDenJuchuMaxId] DBエラー:', { cause: error });
+      throw new Error('[getIdoDenJuchuMaxId] DBエラー:', { cause: error });
     }
     return data.ido_den_id;
   } catch (e) {

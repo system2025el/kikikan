@@ -9,7 +9,7 @@ import { getDashboardData } from '../_lib/funcs';
 import { DashboardTableValues, MinusZaikoValues } from '../_lib/types';
 import { EqptTable } from './eqpt-table';
 import { ShukoTable } from './shuko-table';
-import { VehiclesTable } from './vehicles-table ';
+import { VehiclesTable } from './vehicles-table';
 
 export const Dashboard = () => {
   const [dateRange, setDateRange] = useState({

@@ -32,7 +32,7 @@ export const getFilteredBumons = async (
     const { data, error } = bumons;
     const options = { d: doptions, s: soptions };
     if (error) {
-      throw new Error('[selectFilteredBumons] DBエラー:', { cause: error });
+      throw new Error('[getFilteredBumons] DBエラー:', { cause: error });
     }
     if (!data || data.length === 0) {
       return { data: [], options: options };
@@ -77,7 +77,7 @@ const getChosenbumon = async (id: number) => {
   try {
     const { data, error } = await selectOneBumon(id);
     if (error) {
-      throw new Error('[selectOneBumon] DBエラー:', { cause: error });
+      throw new Error('[getChosenbumon] DBエラー:', { cause: error });
     }
     if (!data) {
       return emptyBumon;
@@ -138,7 +138,7 @@ export const updateBumon = async (rawData: BumonsMasterDialogValues, id: number)
   try {
     const { error } = await upDateBumonDB(updateDate);
     if (error) {
-      throw new Error('[upDateBumonDB] DBエラー:', { cause: error });
+      throw new Error('[updateBumon] DBエラー:', { cause: error });
     }
     await revalidatePath('/bumons-master');
     await revalidatePath('/daibumons-master');

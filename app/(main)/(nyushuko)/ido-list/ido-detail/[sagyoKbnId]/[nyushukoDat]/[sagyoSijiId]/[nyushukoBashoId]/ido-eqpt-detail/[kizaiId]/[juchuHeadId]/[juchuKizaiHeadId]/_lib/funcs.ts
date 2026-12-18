@@ -39,7 +39,7 @@ export const getIdoDenDetail = async (
     );
 
     if (error) {
-      throw new Error('[selectIdoDenOne] DBエラー:', { cause: error });
+      throw new Error('[getIdoDenDetail] DBエラー:', { cause: error });
     }
 
     const idoEqptDetailData: IdoEqptDetailValues = {
@@ -94,7 +94,7 @@ export const getIdoEqptDetail = async (
     );
 
     if (error) {
-      throw new Error('[selectIdoEqptDetail] DBエラー:', { cause: error });
+      throw new Error('[getIdoEqptDetail] DBエラー:', { cause: error });
     }
 
     const idoEqptDetailData: IdoEqptDetailTableValues[] = data.map((d) => ({
@@ -168,7 +168,7 @@ export const delIdoResult = async (idoDenDetailData: IdoEqptDetailValues, delete
 
     await connection.query('COMMIT');
     revalidatePath(
-      `ido-list/ido-detail/${idoDenDetailData.sagyoKbnId}/${idoDenDetailData.sagyoDenDat}/${idoDenDetailData.sagyoSijiId}/${idoDenDetailData.sagyoId}`
+      `/ido-list/ido-detail/${idoDenDetailData.sagyoKbnId}/${idoDenDetailData.sagyoDenDat}/${idoDenDetailData.sagyoSijiId}/${idoDenDetailData.sagyoId}`
     );
     return true;
   } catch (e) {
@@ -202,7 +202,7 @@ export const updIdoResultAdjQty = async (idoDenDetailData: IdoEqptDetailValues, 
   try {
     await updateIdoDen(updateData, connection);
     revalidatePath(
-      `ido-list/ido-detail/${idoDenDetailData.sagyoKbnId}/${idoDenDetailData.sagyoDenDat}/${idoDenDetailData.sagyoSijiId}/${idoDenDetailData.sagyoId}`
+      `/ido-list/ido-detail/${idoDenDetailData.sagyoKbnId}/${idoDenDetailData.sagyoDenDat}/${idoDenDetailData.sagyoSijiId}/${idoDenDetailData.sagyoId}`
     );
     return true;
   } catch (e) {
@@ -230,7 +230,7 @@ export const getIdoFix = async (sagyoKbnId: number, sagyoSijiId: number, sagyoDe
       if (error.code === 'PGRST116') {
         return false;
       }
-      throw new Error('[selectIdoFix] DBエラー:', { cause: error });
+      throw new Error('[getIdoFix] DBエラー:', { cause: error });
     }
 
     return true;

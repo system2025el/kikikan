@@ -63,7 +63,7 @@ export const getShukoEqptDetail = async (
       if (error.code === 'PGRST116') {
         return null;
       }
-      throw new Error('[selectNyushukoDetailOne] DBエラー:', { cause: error });
+      throw new Error('[getShukoEqptDetail] DBエラー:', { cause: error });
     }
 
     const shukoEqptDetaildata: ShukoEqptDetailValues = {
@@ -128,7 +128,7 @@ export const getShukoEqptDetailTable = async (
     );
 
     if (error) {
-      throw new Error('[selectNyushukoEqptDetail] DBエラー:', { cause: error });
+      throw new Error('[getShukoEqptDetailTable] DBエラー:', { cause: error });
     }
 
     const shukoEqptDetailTableData: ShukoEqptDetailTableValues[] = data.map((d) => ({
@@ -297,7 +297,7 @@ export const delshukoResult = async (
 
     await connection.query('COMMIT');
     revalidatePath(
-      `shuko-list/shuko-detail/${shukoEqptDetailData.juchuHeadId}/${shukoEqptDetailData.nyushukoBashoId}/${shukoEqptDetailData.nyushukoDat}/${shukoEqptDetailData.sagyoKbnId}`
+      `/shuko-list/shuko-detail/${shukoEqptDetailData.juchuHeadId}/${shukoEqptDetailData.juchuKizaiHeadKbnId}/${shukoEqptDetailData.nyushukoBashoId}/${shukoEqptDetailData.nyushukoDat}/${shukoEqptDetailData.sagyoKbnId}`
     );
     return true;
   } catch (e) {
@@ -338,7 +338,7 @@ export const updShukoResultAdjQty = async (shukoEqptDetailData: ShukoEqptDetailV
 
     const { error } = await updateResultAdjQty(updateData);
     if (error) {
-      throw new Error('[updateResultAdjQty] DBエラー:', { cause: error });
+      throw new Error('[updShukoResultAdjQty] DBエラー:', { cause: error });
     }
 
     // 補正数を0に戻したことで、受注明細が無い伝票が空になる場合は消す
@@ -369,7 +369,7 @@ export const updShukoResultAdjQty = async (shukoEqptDetailData: ShukoEqptDetailV
     }
 
     revalidatePath(
-      `shuko-list/shuko-detail/${shukoEqptDetailData.juchuHeadId}/${shukoEqptDetailData.juchuKizaiHeadKbnId}/${shukoEqptDetailData.nyushukoBashoId}/${shukoEqptDetailData.nyushukoDat}/${shukoEqptDetailData.sagyoKbnId}`
+      `/shuko-list/shuko-detail/${shukoEqptDetailData.juchuHeadId}/${shukoEqptDetailData.juchuKizaiHeadKbnId}/${shukoEqptDetailData.nyushukoBashoId}/${shukoEqptDetailData.nyushukoDat}/${shukoEqptDetailData.sagyoKbnId}`
     );
     return true;
   } catch (e) {
