@@ -74,6 +74,15 @@ export const QuotationListTable = ({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   /** 選択された見積Idの配列 */
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+
+  // 再検索などで一覧が変わったら、一覧に無くなった行の選択を外す（画面に無い行を削除・コピーできてしまうため）
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const ids = new Set(quots.map((r) => r.mituHeadId));
+      const next = prev.filter((id) => ids.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [quots]);
   /** スナックバーの表示するかしないか */
   const [snackBarOpen, setSnackBarOpen] = useState(false);
   /** スナックバーのメッセージ */
@@ -98,15 +107,27 @@ export const QuotationListTable = ({
   /* methods -------------------------------------------- */
   /** 削除ボタン押下時処理 */
   const handleClickDelete = async (mituIds: number[]) => {
-    await updQuotDelFlg(mituIds);
+    try {
+      await updQuotDelFlg(mituIds);
+    } catch (e) {
+      setSnackBarMessage('削除に失敗しました');
+      setSnackBarOpen(true);
+      return;
+    }
     setSelectedIds([]);
     setDeleteDialogOpen(false);
     setSnackBarMessage(`見積を${mituIds.length}件削除しました`);
     setSnackBarOpen(true);
     setIsLoading(true);
-    const q = await getFilteredQuotList(searchParams);
-    setQuotList(q);
-    setIsLoading(false);
+    try {
+      const q = await getFilteredQuotList(searchParams);
+      setQuotList(q);
+    } catch (e) {
+      setSnackBarMessage('再取得に失敗しました');
+      setSnackBarOpen(true);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   /** チェックボックス押下（選択時）の処理 */

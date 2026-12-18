@@ -23,6 +23,7 @@ import {
   getNyushukoFixErrorMessage,
   NyushukoFixAction,
   NyushukoFixErrorReason,
+  NyushukoFixResult,
 } from '@/app/(main)/_lib/nyushuko-fix-error';
 import { permission } from '@/app/(main)/_lib/permission';
 import { User } from '@/app/(main)/_lib/types';
@@ -81,7 +82,10 @@ export const NyukoDetail = (props: {
       return;
     }
 
-    const updateResult = await updNyukoDetail(nyukoDetailData, nyukoDetailTableData);
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+    const updateResult = await updNyukoDetail(nyukoDetailData, nyukoDetailTableData).catch(
+      (): NyushukoFixResult => ({ ok: false, reason: 'other' })
+    );
 
     if (updateResult.ok) {
       setArrivalOpen(false);
@@ -126,7 +130,10 @@ export const NyukoDetail = (props: {
 
     // 一覧が空でも解除する（返却を読取・補正0で到着すると予定数が0になり一覧に出なくなるが、
     // 解除できないと返却明細を二度と編集できなくなるため。対象のヘッダーは画面のヘッダー情報から取る）
-    const releaseResult = await delNyukoFix(nyukoDetailData, nyukoDetailTableData);
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+    const releaseResult = await delNyukoFix(nyukoDetailData, nyukoDetailTableData).catch(
+      (): NyushukoFixResult => ({ ok: false, reason: 'other' })
+    );
 
     if (releaseResult.ok) {
       setFixSts(FIX_STS.none);

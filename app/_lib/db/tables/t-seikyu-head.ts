@@ -93,11 +93,16 @@ export const selectChosenSeikyu = async (id: number) => {
 /**
  * t_seikyu_headのdel_flgを1にする関数
  * @param {number[]}ids 請求ヘッダIDの配列
+ * @param upd 更新日時・更新者
  */
-export const updBillHeadDelFlg = async (ids: number[]) => {
+export const updBillHeadDelFlg = async (ids: number[], upd: { upd_dat: string; upd_user: string }) => {
   const supabase = await createClient();
   try {
-    await supabase.schema(SCHEMA).from('t_seikyu_head').update({ del_flg: 1 }).in('seikyu_head_id', ids);
+    return await supabase
+      .schema(SCHEMA)
+      .from('t_seikyu_head')
+      .update({ del_flg: 1, ...upd })
+      .in('seikyu_head_id', ids);
   } catch (e) {
     throw new Error('[updBillHeadDelFlg] DBエラー:', { cause: e });
   }

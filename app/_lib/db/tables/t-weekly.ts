@@ -15,13 +15,13 @@ export const upsertTWeekly = async (data: TWeeklyValues) => {
       .eq('weekly_dat', data.weekly_dat);
 
     if (error) {
-      throw error;
+      return { error };
     }
 
     if (rows && rows?.length > 0) {
       const { weekly_dat, add_dat, add_user, ...rest } = data;
       // 更新
-      await supabase.schema(SCHEMA).from('t_weekly').update(rest).eq('weekly_dat', data.weekly_dat);
+      return await supabase.schema(SCHEMA).from('t_weekly').update(rest).eq('weekly_dat', data.weekly_dat);
     } else {
       const { upd_dat, upd_user, ...rest } = data;
 
@@ -33,8 +33,10 @@ export const upsertTWeekly = async (data: TWeeklyValues) => {
         )
       ) {
         // 新規挿入
-        await supabase.schema(SCHEMA).from('t_weekly').insert(rest);
+        return await supabase.schema(SCHEMA).from('t_weekly').insert(rest);
       }
+      // 空の内容なので行を作らない
+      return { error: null };
     }
   } catch (e) {
     throw new Error('[upsertTWeekly] DBエラー:', { cause: e });

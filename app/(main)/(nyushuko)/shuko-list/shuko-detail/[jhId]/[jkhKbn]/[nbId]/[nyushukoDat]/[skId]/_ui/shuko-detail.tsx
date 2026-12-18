@@ -36,6 +36,7 @@ import {
   getNyushukoFixErrorMessage,
   NyushukoFixAction,
   NyushukoFixErrorReason,
+  NyushukoFixResult,
 } from '@/app/(main)/_lib/nyushuko-fix-error';
 import { notifyNyushukoFixChanged } from '@/app/(main)/_lib/nyushuko-fix-notify';
 import { permission } from '@/app/(main)/_lib/permission';
@@ -197,7 +198,10 @@ export const ShukoDetail = (props: {
       return;
     }
 
-    const updateResult = await updShukoDetail(shukoDetailData, shukoDetailList);
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+    const updateResult = await updShukoDetail(shukoDetailData, shukoDetailList).catch(
+      (): NyushukoFixResult => ({ ok: false, reason: 'other' })
+    );
 
     if (updateResult.ok) {
       setFixSts(FIX_STS.all);
@@ -252,7 +256,10 @@ export const ShukoDetail = (props: {
     const juchuKizaiHeadIds = [...new Set(shukoDetailList.map((d) => d.juchuKizaiHeadId).filter((id) => id !== null))];
 
     // 子伝票（返却・キープ）があるときは delShukoFix がトランザクション内で確かめて理由 hasChild を返す
-    const updateResult = await delShukoFix(shukoDetailData, shukoDetailList);
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+    const updateResult = await delShukoFix(shukoDetailData, shukoDetailList).catch(
+      (): NyushukoFixResult => ({ ok: false, reason: 'other' })
+    );
 
     if (updateResult.ok) {
       setFixSts(FIX_STS.none);
@@ -454,11 +461,18 @@ export const ShukoDetail = (props: {
     setIsLoading(true);
     try {
       const result = await saveShukoCtn(shukoDetailData, changedRows);
-      if (result.ok) {
+      if (result.ok && result.data) {
         setShukoDetailList(result.data);
         setOriginShukoDetailList(result.data);
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
+      } else if (result.ok) {
+        // 保存は確定したが、明細の取り直しに失敗した（画面は保存前の表示のまま）
+        setAlertTitle('保存しました');
+        setAlertMessage(
+          '保存は完了しましたが、明細の再取得に失敗しました。もう一度保存せず、画面を再読み込みしてください'
+        );
+        setAlertOpen(true);
       } else {
         setAlertTitle('保存できませんでした');
         setAlertMessage(result.message);

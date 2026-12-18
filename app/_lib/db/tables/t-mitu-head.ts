@@ -93,11 +93,16 @@ export const selectChosenMitu = async (id: number) => {
 /**
  * t_mitu_headのdel_flgを1にする関数
  * @param {number[]}ids 見積ヘッダIDの配列
+ * @param upd 更新日時・更新者
  */
-export const updQuotHeadDelFlg = async (ids: number[]) => {
+export const updQuotHeadDelFlg = async (ids: number[], upd: { upd_dat: string; upd_user: string }) => {
   const supabase = await createClient();
   try {
-    await supabase.schema(SCHEMA).from('t_mitu_head').update({ del_flg: 1 }).in('mitu_head_id', ids);
+    return await supabase
+      .schema(SCHEMA)
+      .from('t_mitu_head')
+      .update({ del_flg: 1, ...upd })
+      .in('mitu_head_id', ids);
   } catch (e) {
     throw new Error('[updQuotHeadDelFlg] DBエラー:', { cause: e });
   }

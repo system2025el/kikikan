@@ -106,6 +106,8 @@ export const IdoDetail = (props: {
   const [deleteOpen, setDeleteOpen] = useState(false);
   // 保存ダイアログ制御
   const [saveOpen, setSaveOpen] = useState(false);
+  /** 未保存で止めた操作の名前（ダイアログの文言用） */
+  const [saveBlockedAction, setSaveBlockedAction] = useState('出発');
   // 出発ダイアログ制御
   const [departureOpen, setDepartureOpen] = useState(false);
   // 到着確認ダイアログ制御
@@ -130,6 +132,7 @@ export const IdoDetail = (props: {
     setIsProcessing(true);
 
     if (editFlag || !saveFlag) {
+      setSaveBlockedAction('出発');
       setSaveOpen(true);
       setIsProcessing(false);
       return;
@@ -150,12 +153,13 @@ export const IdoDetail = (props: {
       return;
     }
 
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
     const result = await addIdoFix(
       SAGYO_KBN_ID.shukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
       idoDetailData.nyushukoBashoId
-    );
+    ).catch(() => false);
 
     if (result) {
       setFixFlag(true);
@@ -175,12 +179,13 @@ export const IdoDetail = (props: {
     if (!user || isProcessing) return;
     setIsProcessing(true);
 
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
     const result = await addIdoFix(
       SAGYO_KBN_ID.nyukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
       idoDetailData.nyushukoBashoId
-    );
+    ).catch(() => false);
 
     if (result) {
       setArrivalOpen(false);
@@ -203,14 +208,22 @@ export const IdoDetail = (props: {
   const handleRelease = async () => {
     if (isProcessing) return;
 
+    // 出発後もメモは編集できる。未保存のまま解除すると確認なしで消えるので、出発と同じく止める
+    if (editFlag) {
+      setSaveBlockedAction('出発解除');
+      setSaveOpen(true);
+      return;
+    }
+
     setIsProcessing(true);
 
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
     const result = await delIdoFix(
       SAGYO_KBN_ID.shukoConfirmed,
       idoDetailData.sagyoSijiId,
       idoDetailData.nyushukoDat,
       idoDetailData.nyushukoBashoId
-    );
+    ).catch(() => false);
 
     if (result) {
       setFixFlag(false);
@@ -240,7 +253,10 @@ export const IdoDetail = (props: {
 
     // 出発後は移動明細を編集できないので、メモだけを保存する
     if (fixFlag) {
-      const result = await saveIdoMem(idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId, memToSave);
+      // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+      const result = await saveIdoMem(idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId, memToSave).catch(
+        () => false
+      );
 
       if (result) {
         setIdoMem(memToSave);
@@ -254,7 +270,13 @@ export const IdoDetail = (props: {
       return;
     }
 
-    const updateData = await saveIdoDen(idoDetailList, memToSave, idoDetailData.nyushukoDat, idoDetailData.sagyoSijiId);
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+    const updateData = await saveIdoDen(
+      idoDetailList,
+      memToSave,
+      idoDetailData.nyushukoDat,
+      idoDetailData.sagyoSijiId
+    ).catch(() => null);
 
     if (updateData) {
       setOriginIdoDetailList(updateData);
@@ -315,13 +337,27 @@ export const IdoDetail = (props: {
    * 手動追加は受注に紐づかないので juchuHeadId / juchuKizaiHeadId は 0。
    * 既に同じ機材の手動追加行があれば足さない（受注に紐づく行とは別枠なので、
    * 受注側で同じ機材が入っていても手動で1行足せる）。
+   *
+   * 保存済みの手動追加行を削除したあと（未保存）に同じ機材を選んだときは、新しい行を足さずに
+   * 削除を取り消して元の行を戻す。別の行として足すと、保存で「削除」と「追加」が同じ伝票に当たり、
+   * 伝票が消えてしまうため。移動数は保存されている値に戻す。
    * @param data 選択された機材データ
    */
   const setEqpts = async (data: SelectedIdoEqptsValues[]) => {
     const manualKizaiIds = new Set(
       idoDetailList.filter((d) => !d.delFlag && d.juchuHeadId === 0).map((d) => d.kizaiId)
     );
-    const filterKizaiData = data.filter((d) => !manualKizaiIds.has(d.kizaiId));
+    /** 削除を取り消して戻す行か（削除済み・保存済みの手動追加行で、今回選ばれた機材） */
+    const selectedKizaiIds = new Set(data.map((d) => d.kizaiId));
+    const isRevived = (d: IdoDetailTableValues) =>
+      d.delFlag &&
+      d.saveFlag &&
+      d.juchuHeadId === 0 &&
+      selectedKizaiIds.has(d.kizaiId) &&
+      !manualKizaiIds.has(d.kizaiId);
+    const revivedKizaiIds = new Set(idoDetailList.filter(isRevived).map((d) => d.kizaiId));
+
+    const filterKizaiData = data.filter((d) => !manualKizaiIds.has(d.kizaiId) && !revivedKizaiIds.has(d.kizaiId));
     const selectIdoEqpt: IdoDetailTableValues[] = filterKizaiData.map((d) => ({
       idoDenId: 0,
       sagyoKbnId: idoDetailData.sagyoKbnId,
@@ -348,7 +384,16 @@ export const IdoDetail = (props: {
       saveFlag: false,
     }));
 
-    setIdoDetailList((prev) => [...prev, ...selectIdoEqpt]);
+    setIdoDetailList((prev) => [
+      ...prev.map((d) => {
+        if (!isRevived(d)) return d;
+        // 削除前に移動数を書き換えていても、保存されている値に戻す
+        const origin = originIdoDetailList.find((o) => isSameIdoRow(o, d));
+        const planQty = origin?.planQty ?? d.planQty;
+        return { ...d, delFlag: false, planQty, diffQty: d.resultQty + d.resultAdjQty - planQty };
+      }),
+      ...selectIdoEqpt,
+    ]);
   };
 
   // 移動メモの編集可否。保存ボタンがあるのは移動出庫の画面だけなので、移動入庫では表示専用にする。
@@ -562,10 +607,10 @@ export const IdoDetail = (props: {
       <Dialog open={saveOpen}>
         <DialogTitle alignContent={'center'} display={'flex'} alignItems={'center'}>
           <WarningIcon color="error" />
-          <Box>出発できません</Box>
+          <Box>{saveBlockedAction}できません</Box>
         </DialogTitle>
         <DialogContentText m={2} p={2}>
-          未保存のデータがあるため、出発できません
+          未保存のデータがあるため、{saveBlockedAction}できません
         </DialogContentText>
         <DialogActions>
           <Button onClick={() => setSaveOpen(false)}>確認</Button>

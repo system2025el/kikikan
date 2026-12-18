@@ -124,6 +124,79 @@ export const updateIdoDen = async (data: IdoDen, connection: PoolClient) => {
 };
 
 /**
+ * 移動伝票1行の読取数を実績から数え直す（トランザクション内で使う）
+ *
+ * 機材詳細の実績クリアで、画面を開いたときの読取数から引くと、開いている間にゲートが送信したときや
+ * 別のタブで先にクリアしたときにずれるため、削除した後の実績の件数をそのまま入れる
+ * （出庫・入庫の updateNyushukoDenResultQtyByCount と同じ考え方）。
+ * 作業区分・場所まで指定するので、更新するのは開いている側（移動出庫か移動入庫）の1行だけ。
+ * @param data 伝票のキー
+ * @param ctn コンテナの伝票か（実績は t_ido_ctn_result にある）
+ * @param userNam 更新者
+ * @param connection
+ */
+export const updateIdoDenResultQtyByCount = async (
+  data: {
+    sagyo_kbn_id: number;
+    sagyo_siji_id: number;
+    sagyo_den_dat: string;
+    sagyo_id: number;
+    kizai_id: number;
+    juchu_head_id: number;
+    juchu_kizai_head_id: number;
+  },
+  ctn: boolean,
+  userNam: string,
+  connection: PoolClient
+) => {
+  const resultTable = ctn ? 't_ido_ctn_result' : 't_ido_result';
+  const query = `
+    UPDATE
+      ${SCHEMA}.t_ido_den AS d
+    SET
+      result_qty = (
+        SELECT
+          count(*)
+        FROM
+          ${SCHEMA}.${resultTable} AS r
+        WHERE
+          r.sagyo_kbn_id = d.sagyo_kbn_id
+          AND r.sagyo_siji_id = d.sagyo_siji_id
+          AND r.sagyo_den_dat = d.sagyo_den_dat
+          AND r.sagyo_id = d.sagyo_id
+          AND r.kizai_id = d.kizai_id
+          AND r.juchu_head_id = d.juchu_head_id
+          AND r.juchu_kizai_head_id = d.juchu_kizai_head_id
+      )::integer
+      ,upd_dat = now()
+      ,upd_user = $8
+    WHERE
+      d.sagyo_kbn_id = $1
+      AND d.sagyo_siji_id = $2
+      AND d.sagyo_den_dat = $3
+      AND d.sagyo_id = $4
+      AND d.kizai_id = $5
+      AND d.juchu_head_id = $6
+      AND d.juchu_kizai_head_id = $7
+  `;
+
+  try {
+    await connection.query(query, [
+      data.sagyo_kbn_id,
+      data.sagyo_siji_id,
+      data.sagyo_den_dat,
+      data.sagyo_id,
+      data.kizai_id,
+      data.juchu_head_id,
+      data.juchu_kizai_head_id,
+      userNam,
+    ]);
+  } catch (e) {
+    throw new Error('[updateIdoDenResultQtyByCount] DBエラー:', { cause: e });
+  }
+};
+
+/**
  * 移動伝票削除（受注機材ヘッダー単位）
  *
  * 作業区分を絞っていないので、移動出庫(40)と移動入庫(50)の両方がまとめて消える。

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 
+import pool from '@/app/_lib/db/postgres';
 import { deleteSeikyuDat, upsertSeikyuDat } from '@/app/_lib/db/tables/t-seikyu-date-juchu-kizai';
 import { selectFilteredBillingSituations, selectUnbilledCusts } from '@/app/_lib/db/tables/v-seikyu-date-lst';
 import { logError } from '@/app/_lib/log-error';
@@ -84,16 +85,33 @@ export const changeSeikyuDat = async ({
 
   try {
     if (newDat) {
-      await upsertSeikyuDat({
-        juchu_head_id: juchuId,
-        juchu_kizai_head_id: kziHeadId,
-        seikyu_dat: toJapanYMDString(newDat, '-'),
-        add_dat: new Date().toISOString(),
-        add_user: user,
-      });
+      // 削除→追加の2文なので、片方だけ確定しないよう1トランザクションで行う
+      const connection = await pool.connect();
+      try {
+        await connection.query('BEGIN');
+        await upsertSeikyuDat(
+          {
+            juchu_head_id: juchuId,
+            juchu_kizai_head_id: kziHeadId,
+            seikyu_dat: toJapanYMDString(newDat, '-'),
+            add_dat: new Date().toISOString(),
+            add_user: user,
+          },
+          connection
+        );
+        await connection.query('COMMIT');
+      } catch (e) {
+        await connection.query('ROLLBACK');
+        throw e;
+      } finally {
+        connection.release();
+      }
     } else {
       // 未請求に戻す（該当行を削除）
-      await deleteSeikyuDat({ juchu_head_id: juchuId, juchu_kizai_head_id: kziHeadId });
+      const { error } = await deleteSeikyuDat({ juchu_head_id: juchuId, juchu_kizai_head_id: kziHeadId });
+      if (error) {
+        throw new Error('[changeSeikyuDat] DBエラー:', { cause: error });
+      }
     }
     await revalidatePath('/billing-sts-list');
   } catch (e) {

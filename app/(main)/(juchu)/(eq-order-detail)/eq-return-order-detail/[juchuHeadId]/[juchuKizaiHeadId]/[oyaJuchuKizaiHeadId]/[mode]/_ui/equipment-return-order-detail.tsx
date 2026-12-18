@@ -820,7 +820,7 @@ export const EquipmentReturnOrderDetail = (props: {
             }
           }
 
-          // 選択されたindexと一致するデータを削除し、同じ機材idがあれば在庫数を削除された合計数分増やす
+          // 選択されたindexと一致するデータを削除し、同じ機材idがあれば在庫数を削除された返却数の合計分減らす（返却が無くなる＝在庫が戻らない）
           const updatedEqStockData = eqStockListRef.current[0];
           const targetIndex =
             updatedEqStockData
@@ -832,7 +832,7 @@ export const EquipmentReturnOrderDetail = (props: {
               .map((data) =>
                 map.get(data[0].kizaiId)
                   ? data.map((d, i) =>
-                      targetIndex.includes(i) ? { ...d, zaikoQty: d.zaikoQty + (map.get(data[0].kizaiId) || 0) } : d
+                      targetIndex.includes(i) ? { ...d, zaikoQty: d.zaikoQty - (map.get(data[0].kizaiId) || 0) } : d
                     )
                   : data
               )

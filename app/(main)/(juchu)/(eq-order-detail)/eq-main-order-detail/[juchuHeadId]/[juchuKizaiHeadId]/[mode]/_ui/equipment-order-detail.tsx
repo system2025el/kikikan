@@ -2162,6 +2162,7 @@ const EquipmentOrderDetail = (props: {
     const { newIdoList: idoList } = buildNewHeadIdoList(selectEq, idoJuchuKizaiMeisaiList);
 
     // コピー処理
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと下の処理中の解除まで進まず画面が固まる
     const newJuchuKizaiHeadId = await juchuMeisaiCopy(
       newJuchuKizaiHead,
       shukoDate,
@@ -2171,7 +2172,7 @@ const EquipmentOrderDetail = (props: {
       selectCtn,
       idoList,
       juchuHonbanbiList
-    );
+    ).catch(() => null);
 
     if (newJuchuKizaiHeadId) {
       setCopyDialogOpen(false);
@@ -2270,6 +2271,7 @@ const EquipmentOrderDetail = (props: {
     const motoJuchuKizaiHead = { ...getValues(), nebikiAmt: motoNebikiAmt };
 
     // 分離処理
+    // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと下の処理中の解除まで進まず画面が固まる
     const newJuchuKizaiHeadId = await juchuMeisaiSeparation(
       newJuchuKizaiHead,
       motoJuchuKizaiHead,
@@ -2283,7 +2285,7 @@ const EquipmentOrderDetail = (props: {
       motoCtnList,
       motoIdoList,
       juchuHonbanbiList
-    );
+    ).catch(() => null);
 
     if (newJuchuKizaiHeadId) {
       applySeparatedMoto(motoJuchuKizaiHead, motoMeisaiList, motoCtnList, motoIdoList);

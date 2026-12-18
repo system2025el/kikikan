@@ -9,6 +9,7 @@ import {
   checkShukeibumon,
   checkTanaban,
 } from '@/app/_lib/db/tables/masters-import';
+import { logError } from '@/app/_lib/log-error';
 import { requirePermission } from '@/app/(main)/_lib/auth';
 import { permission } from '@/app/(main)/_lib/permission';
 
@@ -20,6 +21,9 @@ import { EqptImportType, KizaiImportTypes, RfidImportTypes, TanabanImportTypes }
 
 /**
  * エクセルインポートしたものをDBに収納する処理
+ *
+ * 画面は1000件ごとに分けて呼ぶ（1回の呼び出しが1トランザクション）。v_rfid の更新はここでは行わず、
+ * 画面が全部を送り終えてから refreshRfidAfterImport を1回呼ぶ。
  * @param data エクセルから取得したデータの配列
  */
 export const ImportEqptRfidData = async (data: EqptImportType[]) => {
@@ -137,14 +141,22 @@ export const ImportEqptRfidData = async (data: EqptImportType[]) => {
   } catch (e) {
     // エラーでロールバック
     await connection.query('ROLLBACK');
-    console.error('インポートエラー', e);
+    logError(e);
     throw e;
   } finally {
-    // コミット確定後の状態でリフレッシュする（失敗してもインポート自体は成功扱いのまま）
-    refreshVRfid().catch((err) => {
-      console.error('バックグラウンドでのマテビュー更新に失敗:', err);
-    });
     // なんにしてもpool解放
     connection.release();
   }
+};
+
+/**
+ * インポートの後に v_rfid を更新する
+ *
+ * 1000件ごとの登録のたびに更新すると重いので、画面が最後に1回だけ呼ぶ。
+ * refreshVRfid は失敗してもログを出すだけで例外にしない。
+ */
+export const refreshRfidAfterImport = async () => {
+  await requirePermission('masters', permission.mst_upd);
+
+  await refreshVRfid();
 };

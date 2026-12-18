@@ -102,7 +102,8 @@ export const IdoEqptDetail = (props: {
   const onSubmit = async (data: { resultAdjQty: number }) => {
     if (user && !isProcessing) {
       setIsProcessing(true);
-      const updateResult = await updIdoResultAdjQty(idoDenDetailData, data.resultAdjQty);
+      // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+      const updateResult = await updIdoResultAdjQty(idoDenDetailData, data.resultAdjQty).catch(() => false);
       if (updateResult) {
         setSnackBarMessage('保存しました');
         setSnackBarOpen(true);
@@ -141,7 +142,8 @@ export const IdoEqptDetail = (props: {
 
       setIsLoading(true);
       const deleteTagIds = idoEqptDetailList.filter((_, index) => selected.includes(index)).map((d) => d.rfidTagId);
-      const deleteResult = await delIdoResult(idoDenDetailData, deleteTagIds);
+      // 例外（セッション切れ・通信断など）は失敗として扱う。受けないと処理中の解除まで進まず画面が固まる
+      const deleteResult = await delIdoResult(idoDenDetailData, deleteTagIds).catch(() => false);
       if (deleteResult) {
         const newList = idoEqptDetailList.filter((_, index) => !selected.includes(index));
         setIdoEqptDetailList(newList);

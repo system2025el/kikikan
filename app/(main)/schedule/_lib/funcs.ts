@@ -172,7 +172,10 @@ export const insertWeeklyData = async (data: WeeklyValues) => {
     upd_user: user,
   };
   try {
-    await upsertTWeekly(newData);
+    const { error } = await upsertTWeekly(newData);
+    if (error) {
+      throw new Error('[insertWeeklyData] DBエラー:', { cause: error });
+    }
   } catch (e) {
     logError(e);
     throw e;
