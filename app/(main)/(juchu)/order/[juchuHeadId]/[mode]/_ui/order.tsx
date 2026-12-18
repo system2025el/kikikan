@@ -1364,7 +1364,8 @@ export const Order = (props: {
                 <Typography>本番日</Typography>
               </Grid2>
               <Grid2 mr={2}>
-                <Badge badgeContent={tempuList.length} color="primary">
+                {/* バッジは既定だとボタンの右上の角に半分はみ出し、高さ30pxの見出し（overflow: hidden）で上半分が切れるので、切れない高さまで下げる（バッジの高さ20pxの半分＋1px） */}
+                <Badge badgeContent={tempuList.length} color="primary" sx={{ '& .MuiBadge-badge': { top: 11 } }}>
                   <Button
                     onClick={(e) => {
                       e.stopPropagation();
